@@ -4,7 +4,7 @@ import unicodedata
 
 MAX_PASSAGES = 2000  # passages examinés par recherche
 MAX_OTHERS = 12      # autres passages signalés pour un même document
-RESULT_FIELDS = ('doc_id', 'title', 'formation', 'module', 'kind', 'rel_path', 'loc', 'page', 'extrait')
+RESULT_FIELDS = ('doc_id', 'title', 'formation', 'module', 'kind', 'category', 'rel_path', 'loc', 'page', 'extrait')
 
 STOPWORDS = set("""
 a afin ai au aux avec c ce ces cet cette chez comme comment d dans de des donc dont du elle elles en entre est et
@@ -36,14 +36,17 @@ def match_expression(terms, operator='AND'):
     return f' {operator} '.join(parts)
 
 
-def search(conn, query, source='', kind='', limit=20, offset=0):
-    """Documents classés par leur meilleur passage ; tous les mots d'abord, sinon au moins un."""
+def search(conn, query, source='', kind='', include_admin=False, limit=20, offset=0):
+    """Documents classés par leur meilleur passage ; tous les mots d'abord, sinon au moins un.
+
+    Les documents administratifs n'apparaissent que si `include_admin` est vrai.
+    """
     terms = query_terms(query)
     if not terms:
         return {'total': 0, 'operator': None, 'truncated': False, 'results': []}
     rows, operator = [], 'AND'
     for operator in ('AND', 'OR') if len(terms) > 1 else ('AND',):
-        rows = _passages(conn, match_expression(terms, operator), source, kind)
+        rows = _passages(conn, match_expression(terms, operator), source, kind, include_admin)
         if rows:
             break
     # Un titre qui contient les mots fait correspondre toutes les pages du document : seuls les
@@ -77,7 +80,7 @@ def search(conn, query, source='', kind='', limit=20, offset=0):
     }
 
 
-def _passages(conn, expression, source, kind):
+def _passages(conn, expression, source, kind, include_admin):
     filters, params = ['passages MATCH ?'], [expression]
     if source:
         filters.append('d.source = ?')
@@ -85,10 +88,13 @@ def _passages(conn, expression, source, kind):
     if kind:
         filters.append('d.kind = ?')
         params.append(kind)
+    if not include_admin:
+        filters.append("d.category = ''")
     return conn.execute(f"""
         SELECT passages.doc_id AS doc_id, passages.loc AS loc, passages.page AS page,
                snippet(passages, 0, char(2), char(3), ' … ', 32) AS extrait,
-               d.title AS title, d.formation AS formation, d.module AS module, d.kind AS kind, d.rel_path AS rel_path
+               d.title AS title, d.formation AS formation, d.module AS module, d.kind AS kind,
+               d.category AS category, d.rel_path AS rel_path
         FROM passages JOIN documents d ON d.id = passages.doc_id
         WHERE {' AND '.join(filters)}
         ORDER BY bm25(passages, 1.0, 4.0, 0.3)
@@ -96,12 +102,14 @@ def _passages(conn, expression, source, kind):
 
 
 def state(conn):
-    """Chiffres de l'index pour l'en-tête et les filtres de la page."""
-    sources = conn.execute("SELECT source AS code, formation, SUM(status = 'INDEXE') AS documents "
+    """Chiffres de l'index pour l'en-tête et les filtres de la page (documents administratifs à part)."""
+    visible = "status = 'INDEXE' AND category = ''"
+    sources = conn.execute(f'SELECT source AS code, formation, SUM({visible}) AS documents '
                            'FROM documents GROUP BY source ORDER BY formation').fetchall()
-    kinds = conn.execute("SELECT kind, COUNT(*) AS documents FROM documents WHERE status = 'INDEXE' "
+    kinds = conn.execute(f'SELECT kind, COUNT(*) AS documents FROM documents WHERE {visible} '
                          'GROUP BY kind ORDER BY documents DESC').fetchall()
-    totals = conn.execute("SELECT SUM(status = 'INDEXE') AS documents, SUM(passage_count) AS passages "
+    totals = conn.execute(f'SELECT SUM({visible}) AS documents, SUM(CASE WHEN {visible} THEN passage_count END) '
+                          "AS passages, SUM(status = 'INDEXE' AND category != '') AS administratifs "
                           'FROM documents').fetchone()
     last = conn.execute('SELECT ended_at FROM runs ORDER BY id DESC LIMIT 1').fetchone()
     return {
@@ -109,5 +117,6 @@ def state(conn):
         'kinds': [dict(row) for row in kinds],
         'documents': totals['documents'] or 0,
         'passages': totals['passages'] or 0,
+        'administratifs': totals['administratifs'] or 0,
         'derniere': last['ended_at'] if last else None,
     }

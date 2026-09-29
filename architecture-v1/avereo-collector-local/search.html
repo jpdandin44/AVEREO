@@ -28,6 +28,7 @@
   button { cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 6px 12px; }
   button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); padding: 10px 18px; }
   button:disabled { opacity: .6; cursor: default; }
+  .toggle:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
   #info { min-height: 24px; margin: 14px 0 4px; font-size: 14px; }
   .result { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
   .result h2 { font-size: 17px; margin: 0 0 2px; overflow-wrap: anywhere; }
@@ -51,6 +52,7 @@
     <select id="source" aria-label="Formation"><option value="">Toutes les formations</option></select>
     <select id="kind" aria-label="Type de document"><option value="">Tous les types</option></select>
     <button class="primary" type="submit">Rechercher</button>
+    <label id="adminBox" class="toggle" hidden><input id="admin" type="checkbox"> Inclure les documents administratifs (<span id="adminCount"></span>)</label>
   </form>
   <p id="info" class="meta" aria-live="polite"></p>
   <div id="results"></div>
@@ -82,9 +84,11 @@ function card(result) {
     ? `<a href="/fichier/${result.doc_id}#page=${other.page}" target="_blank" rel="noopener">${escapeHtml(other.loc)}</a>`
     : `<span>${escapeHtml(other.loc)}</span>`).join('');
   const more = result.count > 1 + result.autres.length ? ` et ${result.count - 1 - result.autres.length} de plus` : '';
+  const archive = result.rel_path.includes(' › ') ? result.rel_path.split(' › ')[0].split('/').pop() : '';
+  const details = [result.kind, result.loc, result.category, archive && `dans « ${archive} »`].filter(Boolean);
   return `<article class="result">
     <h2>${escapeHtml(result.title)}</h2>
-    <div class="meta">${escapeHtml([result.formation, result.module].filter(Boolean).join(' › '))} · ${escapeHtml(result.kind)} · ${escapeHtml(result.loc)}</div>
+    <div class="meta">${escapeHtml([result.formation, result.module].filter(Boolean).join(' › '))} · ${escapeHtml(details.join(' · '))}</div>
     <p class="extrait">${highlighted(result.extrait)}</p>
     <div class="actions">${openAction(result)}
       <button type="button" data-copy="${escapeHtml(reference(result))}">Copier la référence</button>
@@ -94,7 +98,9 @@ function card(result) {
 }
 
 async function runSearch(append = false) {
-  const params = append ? current.params : new URLSearchParams({ q: $('#q').value.trim(), source: $('#source').value, kind: $('#kind').value });
+  const params = append ? current.params : new URLSearchParams({
+    q: $('#q').value.trim(), source: $('#source').value, kind: $('#kind').value, admin: $('#admin').checked ? '1' : '',
+  });
   if (!params.get('q')) { $('#info').textContent = 'Tapez un ou plusieurs mots.'; return; }
   const offset = append ? current.offset : 0;
   if (!append) history.replaceState(null, '', `?${params}`);
@@ -130,6 +136,8 @@ async function loadState() {
   const state = await (await fetch('/api/etat')).json();
   for (const source of state.sources) $('#source').add(new Option(`${source.formation} (${source.documents})`, source.code));
   for (const kind of state.kinds) $('#kind').add(new Option(`${kind.kind} (${kind.documents})`, kind.kind));
+  $('#adminCount').textContent = state.administratifs;
+  $('#adminBox').hidden = !state.administratifs;
   const last = state.derniere ? new Date(state.derniere.replace(' ', 'T')).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
   $('#etat').textContent = `${state.documents} documents indexés · ${state.passages} passages · dernière indexation : ${last}`;
 }
@@ -148,6 +156,7 @@ loadState().then(() => {
   $('#q').value = params.get('q');
   $('#source').value = params.get('source') || '';
   $('#kind').value = params.get('kind') || '';
+  $('#admin').checked = params.get('admin') === '1';
   runSearch();
 });
 </script>

@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 import indexer
@@ -12,27 +13,22 @@ def silent(*args):
     pass
 
 
-class IndexerTest(unittest.TestCase):
+class IndexTestCase(unittest.TestCase):
+    """Sources de test écrites dans un dossier temporaire, puis indexées."""
+
+    files = {}
+    source_rules = {}
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
         self.sources, self.data = root / 'sources', root / 'donnees'
-        fiche = samples.docx([('Étanchéité à l’air', 'Titre1'), ('Traiter les interfaces des menuiseries.', '')])
-        files = {
-            'J11_Ventilation/cours-transcript.txt': samples.TRANSCRIPT.encode('utf-8'),
-            'J16_Etancheite/fiche.docx': fiche,
-            'J16_Etancheite/fiche - copie.docx': fiche,
-            'thermique.pdf': samples.pdf(['Les ponts thermiques du plancher', '']),
-            'schema.png': b'\x89PNG\r\n\x1a\n',
-            'Contrat-Signed-2025.pdf': samples.pdf(['Contrat de formation']),
-            'vide.docx': b'',
-        }
-        for rel_path, data in files.items():
+        for rel_path, data in self.files.items():
             path = self.sources / rel_path
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        self.config = {'sources': [{'code': 'TEST', 'formation': 'Formation test',
-                                    'chemin': str(self.sources), 'exclure': ['*Signed-*']}]}
+        self.config = {'sources': [{'code': 'TEST', 'formation': 'Formation test', 'chemin': str(self.sources),
+                                    **self.source_rules}]}
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -47,12 +43,31 @@ class IndexerTest(unittest.TestCase):
         finally:
             conn.close()
 
-    def statuses(self):
-        return self.query(lambda conn: {row['rel_path']: row['status']
-                                        for row in conn.execute('SELECT rel_path, status FROM documents')})
+    def documents(self):
+        return self.query(lambda conn: {row['rel_path']: dict(row) for row in conn.execute('SELECT * FROM documents')})
 
-    def find(self, text):
-        return self.query(lambda conn: search.search(conn, text))
+    def statuses(self):
+        return {rel_path: doc['status'] for rel_path, doc in self.documents().items()}
+
+    def find(self, text, **options):
+        return self.query(lambda conn: search.search(conn, text, **options))
+
+
+FICHE = samples.docx([('Étanchéité à l’air', 'Titre1'), ('Traiter les interfaces des menuiseries.', '')])
+PLAN = samples.pdf(['Plan de rapport de thermographie'])
+
+
+class IndexerTest(IndexTestCase):
+    files = {
+        'J11_Ventilation/cours-transcript.txt': samples.TRANSCRIPT.encode('utf-8'),
+        'J16_Etancheite/fiche.docx': FICHE,
+        'J16_Etancheite/fiche - copie.docx': FICHE,
+        'thermique.pdf': samples.pdf(['Les ponts thermiques du plancher', '']),
+        'schema.png': b'\x89PNG\r\n\x1a\n',
+        'Contrat-Signed-2025.pdf': samples.pdf(['Contrat de formation']),
+        'vide.docx': b'',
+    }
+    source_rules = {'exclure': ['*Signed-*']}
 
     def test_every_file_gets_a_status(self):
         self.index()
@@ -96,7 +111,7 @@ class IndexerTest(unittest.TestCase):
 
     def test_excluded_files_are_never_searchable(self):
         self.index()
-        self.assertEqual(self.find('contrat')['total'], 0)
+        self.assertEqual(self.find('contrat', include_admin=True)['total'], 0)
 
     def test_second_run_only_reads_changes(self):
         self.index()
@@ -140,6 +155,83 @@ class IndexerTest(unittest.TestCase):
         report = next((self.data / '90_EXPORTS').glob('rapport-indexation-*.md')).read_text(encoding='utf-8')
         self.assertIn('`schema.png`', report)
         self.assertIn('Exclus par la configuration (1)', report)
+
+
+class ArchiveTest(IndexTestCase):
+    files = {
+        # « a_archive.zip » vient avant « z_dossier » dans l'ordre alphabétique : la copie du dossier
+        # doit pourtant rester l'original, car les archives sont lues en dernier.
+        'a_archive.zip': samples.zip_bytes({
+            'Ressources/plan.pdf': PLAN,
+            'Ressources/combles.pdf': samples.pdf(['Isolation des combles perdus']),
+            'Ressources/photo.png': b'\x89PNG\r\n\x1a\n',
+            'Ressources/imbrique.zip': samples.zip_bytes({'note.txt': 'Note'}),
+            '__MACOSX/Ressources/._combles.pdf': b'metadonnees macOS',
+        }),
+        'z_dossier/plan.pdf': PLAN,
+    }
+
+    def test_each_archive_member_gets_a_status(self):
+        self.index()
+        member = 'a_archive.zip › Ressources/'
+        self.assertEqual(self.statuses(), {
+            'a_archive.zip': 'ARCHIVE',
+            member + 'plan.pdf': 'DOUBLON',
+            member + 'combles.pdf': 'INDEXE',
+            member + 'photo.png': 'NON_PRIS_EN_CHARGE',
+            member + 'imbrique.zip': 'NON_PRIS_EN_CHARGE',
+            'z_dossier/plan.pdf': 'INDEXE',
+        })
+
+    def test_archive_member_is_searchable_and_readable(self):
+        self.index()
+        result = self.find('combles')['results'][0]
+        self.assertEqual((result['title'], result['module'], result['loc']), ('combles', 'a archive', 'p. 1'))
+        path = self.documents()[result['rel_path']]['path']
+        self.assertIn(indexer.MEMBER_SEPARATOR, path)
+        self.assertIn(b'combles', indexer.read_document(path))
+
+    def test_archive_is_read_again_only_when_it_changes(self):
+        self.index()
+        self.assertEqual(self.index()['traités'], 0)
+        (self.sources / 'a_archive.zip').write_bytes(samples.zip_bytes({'Ressources/plan.pdf': PLAN}))
+        self.assertEqual(self.index()['traités'], 1)
+        self.assertEqual(self.find('combles')['total'], 0)
+        self.assertNotIn('a_archive.zip › Ressources/combles.pdf', self.documents())
+
+    def test_member_names_written_without_the_utf8_flag(self):
+        utf8 = zipfile.ZipInfo('Réponse.pdf'.encode('utf-8').decode('cp437'))
+        oem = zipfile.ZipInfo('Réponse.pdf'.encode('cp850').decode('cp437'))
+        self.assertEqual((indexer.member_name(utf8), indexer.member_name(oem)), ('Réponse.pdf', 'Réponse.pdf'))
+
+
+class AdministrativeTest(IndexTestCase):
+    files = {
+        'Convocation _ stagiaire.pdf': samples.pdf(['Convocation a la formation de telepilote']),
+        'cours.pdf': samples.pdf(['Formation de telepilote : les scenarios de vol']),
+    }
+    source_rules = {'administratif': ['Convocation*']}
+
+    def test_administrative_documents_are_indexed_but_hidden_by_default(self):
+        self.index()
+        convocation = self.documents()['Convocation _ stagiaire.pdf']
+        self.assertEqual((convocation['status'], convocation['category']), ('INDEXE', 'Administratif'))
+        self.assertEqual(self.find('telepilote')['total'], 1)
+        self.assertEqual(self.find('telepilote', include_admin=True)['total'], 2)
+        state = self.query(search.state)
+        self.assertEqual((state['documents'], state['administratifs']), (1, 1))
+
+    def test_administrative_text_is_not_copied_to_raw(self):
+        self.index()
+        raw = [path.name for path in (self.data / '01_FORMATIONS' / 'TEST' / 'RAW').glob('*.md')]
+        self.assertEqual(len(raw), 1)
+        self.assertTrue(raw[0].endswith('cours.md'))
+
+    def test_changing_the_rule_reclassifies_the_document(self):
+        self.index()
+        self.config['sources'][0]['administratif'] = []
+        self.assertEqual(self.index()['traités'], 1)
+        self.assertEqual(self.find('telepilote')['total'], 2)
 
 
 class LabelTest(unittest.TestCase):

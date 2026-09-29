@@ -1,8 +1,9 @@
 """Indexation incrémentale des dossiers sources dans un index SQLite (recherche plein texte FTS5).
 
 Les originaux ne sont jamais modifiés. Chaque fichier des sources est inscrit dans la table
-`documents` avec un statut et sa raison ; le texte des documents lus va dans la table `passages`.
-Une nouvelle exécution ne relit que les fichiers nouveaux, modifiés ou dont la règle a changé.
+`documents` avec un statut et sa raison, y compris les fichiers rangés dans une archive zip ;
+le texte des documents lus va dans la table `passages`. Une nouvelle exécution ne relit que les
+fichiers nouveaux, modifiés ou dont la règle a changé.
 """
 import fnmatch
 import hashlib
@@ -10,6 +11,7 @@ import json
 import os
 import re
 import sqlite3
+import zipfile
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -26,6 +28,7 @@ CREATE TABLE IF NOT EXISTS documents (
     module TEXT NOT NULL DEFAULT '',
     title TEXT NOT NULL,
     kind TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT '',
     size INTEGER NOT NULL,
     mtime REAL NOT NULL,
     sha256 TEXT,
@@ -59,15 +62,19 @@ DUPLICATE = 'DOUBLON'
 EXCLUDED = 'EXCLU'
 UNSUPPORTED = 'NON_PRIS_EN_CHARGE'
 FAILED = 'ECHEC'
+ARCHIVE = 'ARCHIVE'   # archive zip : ses fichiers sont inscrits un par un
 PENDING = 'EN_COURS'
+
+ADMINISTRATIVE = 'Administratif'  # catégorie indexée mais masquée par défaut dans la recherche
+MEMBER_SEPARATOR = '|'            # fichier d'une archive : « C:\…\archive.zip|dossier/fichier.pdf »
 
 IGNORED_NAMES = {'desktop.ini', 'thumbs.db', '.ds_store'}
 IGNORED_FOLDERS = {'__macosx'}
 UNSUPPORTED_REASONS = {
-    '.zip': 'archive zip',
+    '.zip': 'archive zip imbriquée',
     '.webm': 'vidéo', '.mp4': 'vidéo', '.mov': 'vidéo',
     '.png': 'image', '.jpg': 'image', '.jpeg': 'image', '.gif': 'image', '.bmp': 'image', '.tif': 'image',
-    '.doc': 'ancien format Word (.doc)',
+    '.doc': 'ancien format Word (.doc) : à réenregistrer en .docx',
     '.reno': 'projet CAP RENOV+',
     '.skp': 'maquette SketchUp',
     '.exe': 'programme',
@@ -84,6 +91,8 @@ def connect(path):
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    if 'category' not in {row['name'] for row in conn.execute('PRAGMA table_info(documents)')}:
+        conn.execute("ALTER TABLE documents ADD COLUMN category TEXT NOT NULL DEFAULT ''")  # index du 29/09/2026
     return conn
 
 
@@ -99,16 +108,39 @@ def short_path(path):
     return path[4:] if path.startswith('\\\\?\\') else path
 
 
+def read_document(path):
+    """Contenu d'un document inscrit : fichier du disque ou fichier rangé dans une archive zip."""
+    container, _, member = path.partition(MEMBER_SEPARATOR)
+    if not member:
+        return _read(long_path(container))
+    with zipfile.ZipFile(long_path(container)) as archive:
+        return archive.read(member)
+
+
 def walk(root):
     """Fichiers d'une source dans un ordre stable : (chemin complet, chemin relatif avec des /)."""
     base = long_path(root)
     for folder, subfolders, files in os.walk(base):
         subfolders[:] = sorted(name for name in subfolders if name.lower() not in IGNORED_FOLDERS)
         for name in sorted(files):
-            if name.lower() in IGNORED_NAMES or name.startswith(('~$', '._')):
-                continue
-            full = os.path.join(folder, name)
-            yield full, full[len(base) + 1:].replace('\\', '/')
+            if not _ignored(name):
+                full = os.path.join(folder, name)
+                yield full, full[len(base) + 1:].replace('\\', '/')
+
+
+def _ignored(name):
+    return name.lower() in IGNORED_NAMES or name.startswith(('~$', '._'))
+
+
+def member_name(member):
+    """Nom lisible d'un fichier d'archive : sans l'indicateur UTF-8, Python le décode en cp437."""
+    if member.flag_bits & 0x800:
+        return member.filename
+    raw = member.filename.encode('cp437')
+    try:
+        return raw.decode('utf-8')
+    except UnicodeDecodeError:
+        return raw.decode('cp850')  # archive créée par Windows avec la page de code des consoles françaises
 
 
 def _real_extension(ext):
@@ -155,6 +187,10 @@ def is_excluded(rel_path, patterns):
     return any(fnmatch.fnmatchcase(rel_path, pattern.lower()) for pattern in patterns)
 
 
+def _category(source, rel_path):
+    return ADMINISTRATIVE if is_excluded(rel_path, source.get('administratif', [])) else ''
+
+
 def _now():
     return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
@@ -174,20 +210,22 @@ def run(config, data_dir, log=_print):
         for full, rel_path in walk(source['chemin']):
             files[short_path(full)] = (source, rel_path, full)
     for row in conn.execute('SELECT id, path, source FROM documents').fetchall():
-        if row['path'] not in files:
+        if row['path'].partition(MEMBER_SEPARATOR)[0] not in files:
             _forget(conn, data_dir, row)
             stats['disparus'] += 1
     conn.commit()
 
-    total = len(files)
-    log(f'{total} fichiers dans les sources.')
-    for number, (path, (source, rel_path, full)) in enumerate(files.items(), start=1):
+    # Les archives passent en dernier : un fichier présent à la fois dans un dossier et dans un zip
+    # est lu dans le dossier, d'où il s'ouvre directement ; sa copie zippée devient le doublon.
+    ordered = sorted(files.items(), key=lambda item: file_extension(item[1][1]) == '.zip')
+    log(f'{len(ordered)} fichiers dans les sources.')
+    for number, (path, (source, rel_path, full)) in enumerate(ordered, start=1):
         status = _process(conn, data_dir, source, rel_path, full, path)
         conn.commit()
         if status:
             stats['traités'] += 1
             stats[status] += 1
-            log(f'[{number}/{total}] {status:<18} {source["code"]} — {rel_path}')
+            log(f'[{number}/{len(ordered)}] {status:<18} {source["code"]} — {rel_path}')
         else:
             stats['inchangés'] += 1
     if stats['traités'] > 50:
@@ -203,12 +241,12 @@ def run(config, data_dir, log=_print):
     return stats
 
 
-def _needs_update(row, stat, ext, excluded):
-    if (row['status'] == EXCLUDED) != excluded:
+def _needs_update(row, stat, ext, excluded, category):
+    if row['category'] != category or (row['status'] == EXCLUDED) != excluded:
         return True
     if row['status'] in (FAILED, PENDING):
         return True
-    if row['status'] == UNSUPPORTED and ext in extract.KINDS:
+    if row['status'] == UNSUPPORTED and (ext in extract.KINDS or ext == '.zip'):
         return True
     return row['size'] != stat.st_size or row['mtime'] != stat.st_mtime
 
@@ -218,38 +256,57 @@ def _process(conn, data_dir, source, rel_path, full, path):
     stat = os.stat(full)
     ext = file_extension(rel_path)
     excluded = is_excluded(rel_path, source.get('exclure', []))
-    row = conn.execute('SELECT id, source, size, mtime, status FROM documents WHERE path = ?', (path,)).fetchone()
-    if row and not _needs_update(row, stat, ext, excluded):
+    category = _category(source, rel_path)
+    row = conn.execute('SELECT id, source, size, mtime, status, category FROM documents WHERE path = ?',
+                       (path,)).fetchone()
+    if row and not _needs_update(row, stat, ext, excluded, category):
         return None
-    doc = {
-        'path': path, 'source': source['code'], 'formation': source['formation'], 'rel_path': rel_path,
-        'module': module_label(rel_path), 'title': title_from(rel_path),
-        'size': stat.st_size, 'mtime': stat.st_mtime, 'indexed_at': _now(),
-    }
-    if row:
-        doc_id = row['id']
-        conn.execute('DELETE FROM passages WHERE doc_id = ?', (doc_id,))
-        conn.execute('UPDATE documents SET mtime = -1 WHERE duplicate_of = ?', (doc_id,))  # ses doublons seront relus
-        _remove_raw(data_dir, row['source'], doc_id)
-        _set(conn, doc_id, PENDING, kind='', sha256=None, reason='', duplicate_of=None, units=0, passage_count=0, **doc)
-    else:
-        columns = ', '.join(doc)
-        doc_id = conn.execute(f'INSERT INTO documents ({columns}, status) VALUES ({", ".join("?" * len(doc))}, ?)',
-                              [*doc.values(), PENDING]).lastrowid
-
+    doc = _document(source, rel_path, path, stat.st_size, stat.st_mtime, category)
+    doc_id = _begin(conn, data_dir, doc, row)
     if excluded:
         return _set(conn, doc_id, EXCLUDED, reason='exclu par la configuration')
-    if stat.st_size == 0:
-        return _set(conn, doc_id, NO_TEXT, kind=extract.KINDS.get(ext, ''), reason='fichier vide (0 octet)')
-    data = None
-    if not ext and stat.st_size <= SNIFF_LIMIT:  # sans extension : format deviné par le contenu
-        data = _read(full)
-        ext = extract.sniff(data) or ''
-    if ext not in extract.KINDS:
-        reason = UNSUPPORTED_REASONS.get(ext, f'format {ext} non pris en charge' if ext else 'format inconnu')
-        return _set(conn, doc_id, UNSUPPORTED, kind=ext.lstrip('.').upper(), reason=reason)
+    if ext == '.zip':
+        return _index_archive(conn, data_dir, source, doc, doc_id, full)
+    return _index_file(conn, data_dir, doc, doc_id, ext, lambda: _read(full))
 
-    data = data if data is not None else _read(full)
+
+def _document(source, rel_path, path, size, mtime, category, module=None, title=None):
+    return {
+        'path': path, 'source': source['code'], 'formation': source['formation'], 'rel_path': rel_path,
+        'module': module_label(rel_path) if module is None else module, 'title': title or title_from(rel_path),
+        'category': category, 'size': size, 'mtime': mtime, 'indexed_at': _now(),
+    }
+
+
+def _begin(conn, data_dir, doc, row):
+    """Inscrit le fichier, ou remet à zéro son inscription, avant de le lire."""
+    if row is None:
+        columns = ', '.join(doc)
+        return conn.execute(f'INSERT INTO documents ({columns}, status) VALUES ({", ".join("?" * len(doc))}, ?)',
+                            [*doc.values(), PENDING]).lastrowid
+    conn.execute('DELETE FROM passages WHERE doc_id = ?', (row['id'],))
+    conn.execute('UPDATE documents SET mtime = -1 WHERE duplicate_of = ?', (row['id'],))  # ses doublons seront relus
+    _remove_raw(data_dir, row['source'], row['id'])
+    _set(conn, row['id'], PENDING, kind='', sha256=None, reason='', duplicate_of=None, units=0, passage_count=0, **doc)
+    return row['id']
+
+
+def _index_file(conn, data_dir, doc, doc_id, ext, read):
+    """Lit un document et range son texte ; `read` renvoie son contenu (fichier ou membre d'archive)."""
+    if doc['size'] == 0:
+        return _set(conn, doc_id, NO_TEXT, kind=extract.KINDS.get(ext, ''), reason='fichier vide (0 octet)')
+    try:
+        data = None
+        if not ext and doc['size'] <= SNIFF_LIMIT:  # sans extension : format deviné par le contenu
+            data = read()
+            ext = extract.sniff(data) or ''
+        if ext not in extract.KINDS:
+            reason = UNSUPPORTED_REASONS.get(ext, f'format {ext} non pris en charge' if ext else 'format inconnu')
+            return _set(conn, doc_id, UNSUPPORTED, kind=ext.lstrip('.').upper(), reason=reason)
+        data = data if data is not None else read()
+    except Exception as error:  # fichier verrouillé, membre d'archive illisible…
+        return _set(conn, doc_id, FAILED, kind=extract.KINDS.get(ext, ''), reason=f'lecture impossible : {error}'[:300])
+
     sha256 = hashlib.sha256(data).hexdigest()
     twin = conn.execute('SELECT id, rel_path FROM documents WHERE sha256 = ? AND id != ? AND status IN (?, ?) '
                         'ORDER BY id LIMIT 1', (sha256, doc_id, INDEXED, NO_TEXT)).fetchone()
@@ -266,11 +323,43 @@ def _process(conn, data_dir, source, rel_path, full, path):
     conn.executemany('INSERT INTO passages (text, title, context, doc_id, loc, page) VALUES (?, ?, ?, ?, ?, ?)',
                      [(p.text, doc['title'], context, doc_id, p.loc, p.page) for p in result.passages])
     if result.passages:
-        _write_raw(data_dir, doc_id, doc, result, sha256)
+        if doc['category'] != ADMINISTRATIVE:  # le texte des documents administratifs n'est pas recopié
+            _write_raw(data_dir, doc_id, doc, result, sha256)
         return _set(conn, doc_id, INDEXED, kind=result.kind, sha256=sha256, units=result.units,
                     passage_count=len(result.passages))
     reason = 'aucun texte lisible : document scanné ?' if ext == '.pdf' else 'document sans texte'
     return _set(conn, doc_id, NO_TEXT, kind=result.kind, sha256=sha256, units=result.units, reason=reason)
+
+
+def _index_archive(conn, data_dir, source, container, container_id, full):
+    """Inscrit un à un les fichiers d'une archive zip, sans rien décompresser sur le disque."""
+    prefix = container['path'] + MEMBER_SEPARATOR
+    for row in conn.execute('SELECT id, path, source FROM documents WHERE substr(path, 1, ?) = ?',
+                            (len(prefix), prefix)).fetchall():
+        _forget(conn, data_dir, row)
+    try:
+        archive = zipfile.ZipFile(long_path(full))
+    except (zipfile.BadZipFile, OSError) as error:
+        return _set(conn, container_id, FAILED, kind='ZIP', reason=f'{type(error).__name__} : {error}'[:300])
+    counts = Counter()
+    with archive:
+        for member in archive.infolist():
+            name = member_name(member)
+            parts = name.split('/')
+            if member.is_dir() or _ignored(parts[-1]) or any(p.lower() in IGNORED_FOLDERS for p in parts[:-1]):
+                continue
+            rel_path = f"{container['rel_path']} › {name}"
+            doc = _document(source, rel_path, prefix + member.filename, member.file_size, container['mtime'],
+                            _category(source, rel_path), module=container['module'] or container['title'],
+                            title=title_from(name))
+            doc_id = _begin(conn, data_dir, doc, None)
+            if is_excluded(rel_path, source.get('exclure', [])):
+                counts[_set(conn, doc_id, EXCLUDED, reason='exclu par la configuration')] += 1
+            else:
+                counts[_index_file(conn, data_dir, doc, doc_id, file_extension(name),
+                                   lambda member=member: archive.read(member))] += 1
+    detail = ', '.join(f'{count} {status}' for status, count in counts.most_common())
+    return _set(conn, container_id, ARCHIVE, kind='ZIP', reason=f'{sum(counts.values())} fichiers : {detail}')
 
 
 def _read(full):
@@ -331,6 +420,7 @@ REPORT_SECTIONS = (
     (EXCLUDED, 'Exclus par la configuration'),
     (UNSUPPORTED, 'Formats non pris en charge'),
     (DUPLICATE, 'Doublons (lus une seule fois)'),
+    (ARCHIVE, 'Archives zip lues'),
 )
 
 
@@ -343,13 +433,15 @@ def write_report(conn, data_dir, stats, started, ended):
         f'Exécution du {started} au {ended} : {stats["traités"]} fichiers traités, {stats["inchangés"]} inchangés, '
         f'{stats["disparus"]} disparus.', '',
         '## État de l’index', '',
-        '| Formation | Indexés | Sans texte | Doublons | Exclus | Non pris en charge | Échecs | Passages |',
-        '|---|---:|---:|---:|---:|---:|---:|---:|',
+        '| Formation | Indexés | dont administratifs | Sans texte | Doublons | Exclus | Non pris en charge | Échecs '
+        '| Archives lues | Passages |',
+        '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ]
-    for row in conn.execute('SELECT formation, SUM(status = ?), SUM(status = ?), SUM(status = ?), SUM(status = ?), '
-                            'SUM(status = ?), SUM(status = ?), SUM(passage_count) FROM documents '
-                            'GROUP BY source ORDER BY formation',
-                            (INDEXED, NO_TEXT, DUPLICATE, EXCLUDED, UNSUPPORTED, FAILED)):
+    for row in conn.execute('SELECT formation, SUM(status = ?), SUM(status = ? AND category = ?), SUM(status = ?), '
+                            'SUM(status = ?), SUM(status = ?), SUM(status = ?), SUM(status = ?), SUM(status = ?), '
+                            'SUM(passage_count) FROM documents GROUP BY source ORDER BY formation',
+                            (INDEXED, INDEXED, ADMINISTRATIVE, NO_TEXT, DUPLICATE, EXCLUDED, UNSUPPORTED, FAILED,
+                             ARCHIVE)):
         lines.append('| ' + ' | '.join(str(value) for value in row) + ' |')
     for status, heading in REPORT_SECTIONS:
         rows = conn.execute('SELECT formation, rel_path, reason FROM documents WHERE status = ? '
@@ -361,7 +453,11 @@ def write_report(conn, data_dir, stats, started, ended):
                 current = row['reason']
                 count = sum(1 for other in rows if other['reason'] == current)
                 lines += ['', f'### {current} ({count})', '']
-            detail = f' : {row["reason"]}' if status in (FAILED, DUPLICATE) else ''
+            detail = f' : {row["reason"]}' if status in (FAILED, DUPLICATE, ARCHIVE) else ''
             lines.append(f'- {row["formation"]} — `{row["rel_path"]}`{detail}')
+    admin = conn.execute('SELECT formation, rel_path FROM documents WHERE category = ? AND status = ? '
+                         'ORDER BY formation, rel_path', (ADMINISTRATIVE, INDEXED)).fetchall()
+    lines += ['', f'## Documents administratifs, masqués par défaut dans la recherche ({len(admin)})', '']
+    lines += [f'- {row["formation"]} — `{row["rel_path"]}`' for row in admin]
     report.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     return report
