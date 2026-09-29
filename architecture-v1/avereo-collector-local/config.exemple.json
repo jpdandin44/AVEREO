@@ -1,0 +1,11 @@
+{
+  "port": 5180,
+  "sources": [
+    {
+      "code": "EXEMPLE",
+      "formation": "Nom lisible de la formation",
+      "chemin": "C:\\chemin\\vers\\le\\dossier\\de\\la\\formation",
+      "exclure": ["*Signed-*", "Certification/*"]
+    }
+  ]
+}
