@@ -22,3 +22,9 @@ test("migrations : le paquet transmis contient toutes les dépendances PHP de li
   }
   assert.ok(transmis.has("database/migrations"));
 });
+
+test("migration 005 vidéo présente dans le dossier transmis", () => {
+  const sql=lire("../database/migrations/005_extend_vision_media_video.sql");
+  assert.match(sql,/CREATE TABLE IF NOT EXISTS vision_uploads/);
+  assert.match(sql,/ENUM\('photo', 'video'\)/);
+});

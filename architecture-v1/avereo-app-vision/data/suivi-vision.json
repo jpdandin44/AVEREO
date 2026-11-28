@@ -1,4 +1,14 @@
 {
+  "videoT12": {
+    "phase": "Développement local",
+    "branch": "vision/lot-3b-video",
+    "status": "qualification_incomplete",
+    "evidence": "docs/video-donnees-verification.md",
+    "nextAction": "Relecture et qualification locale stricte PHP 8.3/MySQL par Claude Code ; interface séparée",
+    "preproductionAccess": false,
+    "deployment": false,
+    "commit": false
+  },
   "protocol": "developpement-github-cockpit",
   "project": "avereo-app-vision",
   "owner": "jpdandin",

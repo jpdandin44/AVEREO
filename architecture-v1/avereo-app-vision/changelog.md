@@ -5,7 +5,7 @@ title: Évolutions de Vision
 status: active
 version: git
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-11-28
 owner: jpdandin
 tags: [vision, deploiement]
 ---
@@ -33,3 +33,7 @@ Portail CONNECT validé et public dans auth 200/401 ; bouton et bandeau de recon
 ## 2026-11-26 — T-11, interface terrain locale
 
 Cotes laser liées aux murs/sommets, capture et choix de photos, miniatures et dialogues, repères plan déplaçables, commentaires ciblés, suppression/détachement communs et insertion préservant les commentaires. Écritures par useReleve, fichier photo durable avant objet, états des médias et erreurs visibles. Tests Node de logique écran ; aucune dépendance, modification serveur ou déploiement. [Preuves et réserves](docs/terrain-interface-verification.md). Socle documentaire indexé par README sans duplication des sources existantes.
+
+## 2026-11-28 — T-12 données vidéo et transport tus
+
+Migration 005, serveur/client tus sans dépendance, lecture vidéo Range, objets et commentaires vidéo, empreinte incrémentale, Dexie v3 et envoi séquentiel avec attente mobile. Aucun écran T-12 ni déploiement. [Rapport et limites de qualification](docs/video-donnees-verification.md).
