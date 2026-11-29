@@ -10,6 +10,10 @@ owner: jpdandin
 tags: [rapport, preproduction, ret28, preservation]
 ---
 
+## État après livraison du 29 novembre
+
+Installation effectuée et contrôlée sur le candidat `285a10cfed3fe4b546745d249446693573831ef7`, sans fusion des PR. [Reçu, sauvegardes et conservation](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-pr221-preproduction-20261129/installation-et-controles.md>). La session CONNECT observée est anonyme ; connexion et revue humaine des deux parcours restent à effectuer. La préparation détaillée ci-dessous est conservée comme historique du passage.
+
 # Préproduction de la confirmation avant suppression
 
 ## Demande et candidat

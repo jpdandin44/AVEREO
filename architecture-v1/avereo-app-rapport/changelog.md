@@ -12,6 +12,10 @@ tags:
   - changelog
 ---
 
+## 2026-11-29 — Confirmation livrée en préproduction
+
+Six fichiers d’interface installés, sans migration ni changement de droits, avec conservation de la PWA déjà servie. Sauvegarde fraîche et restauration sur copie vérifiées ; 161 chemins candidats, données/schémas et périmètres protégés contrôlés après livraison. [Reçu exact et limites](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-pr221-preproduction-20261129/installation-et-controles.md>). Revue humaine attendue, aucun merge ou passage en production.
+
 ## 2026-11-29 — Confirmation de suppression, candidat local RET28-01
 
 Dialogue identifiant le constat, focus sur Annuler, sortie par Échap sans modification et confirmation limitée à la cible exacte dans les deux parcours. Les contenus voisins et médias partagés sont conservés. Correction minimale d’une liste inexistante qui bloquait l’affichage des constats techniques. [Contrat, contrôles et limites](docs/suppression-observation.md). Revue humaine locale attendue ; aucun merge, déploiement ou nouveau droit.

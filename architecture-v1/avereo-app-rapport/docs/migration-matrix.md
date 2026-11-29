@@ -13,6 +13,10 @@ tags:
   - fonctionnalites
 ---
 
+## 29 novembre — Préproduction installée sans migration
+
+La livraison de RET28-01 conserve le schéma, toutes les colonnes/lignes et propriétaires contrôlés, les originaux privés et le contrat Word/PDF. La PWA existante est conservée ; un nouveau cache correspond aux nouveaux assets, anciens chemins maintenus. Le fichier de recette reste une copie fictive à charger volontairement après protection du brouillon. [Reçu et limites](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-pr221-preproduction-20261129/installation-et-controles.md>).
+
 ## 29 novembre — Candidat de recette préservant la version installable
 
 Intégration sans changement de schéma : le frontend PR219 déjà hébergé conserve son manifeste, sa mémorisation de session et sa reconnexion ; PR221 ajoute le dialogue éphémère et la suppression ciblée. Nouveau cache généré pour les assets du candidat, anciens fichiers conservés. Aucun transfert du brouillon local vers l’hébergement implicite. [Préparation et correspondances](preproduction-confirmation-suppression.md).

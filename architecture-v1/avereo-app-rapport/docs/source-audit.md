@@ -13,6 +13,10 @@ tags:
   - securite
 ---
 
+## 29 novembre — Contrôles de conservation après livraison RET28-01
+
+Candidat de recette `285a10c` installé en préproduction : correctif PR221 et frontend PWA PR219 déjà servi. Six écritures d’interface seulement ; fichiers d’accès/API/configuration préservés, huit tables et 51 lignes inchangées, domaines protégés et crontab surveillés exacts. [Preuves, limites de restauration et revue humaine restante](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-pr221-preproduction-20261129/installation-et-controles.md>). Aucun succès de connexion ou validation humaine déduit de la livraison.
+
 ## 29 novembre — Intégration de préproduction avec la PWA déjà hébergée
 
 À la demande du responsable, la revue de PR221 est déplacée en préproduction. La branche de recette préserve le frontend installable PR219 déjà servi et ajoute la confirmation RET28-01 ; aucun merge des PR ni nouvel accord métier. [Sources exactes, contrôles et limites de livraison](preproduction-confirmation-suppression.md). Backend, droits, stockage privé, Word/PDF et autres lots restent conservés.

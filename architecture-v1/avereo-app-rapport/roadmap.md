@@ -14,6 +14,10 @@ tags:
   - fonctionnalites
 ---
 
+## 29 novembre — Revue de RET28-01 déplacée sur l’hébergement
+
+La préproduction est installée et contrôlée techniquement à la demande du responsable, avec préservation de la PWA existante. Prochaine action : connexion CONNECT puis revue humaine Global/Technique sur copie fictive, avant les décisions de merge et de suite. [Reçu et point de reprise](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-pr221-preproduction-20261129/installation-et-controles.md>). La revue locale n’est pas déclarée réussie ; les autres RET28 et réserves antérieures restent ouverts.
+
 ## 29 novembre — RET28-01 choisi directement par le responsable
 
 Le premier lot est désormais la **confirmation avant suppression**, développée et contrôlée localement. Prochaine étape : [revue humaine du candidat](docs/suppression-observation.md#revue-locale-du-candidat), puis décision de merge et préparation d’une livraison autorisée. Le débrief n’est pas réputé tenu ; RET28-02 à RET28-05 et les éléments de contexte RET28-06/07 restent à instruire dans la source humaine.

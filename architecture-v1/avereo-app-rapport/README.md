@@ -13,6 +13,10 @@ tags:
   - connect
 ---
 
+## 29 novembre — Confirmation disponible en préproduction
+
+RET28-01 est installé pour la revue humaine dans [Rapport via CONNECT préproduction](https://connect-preprod.avereo.fr/?app=rapport), avec conservation de la version installable déjà hébergée. [Version, sauvegarde et contrôles](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-pr221-preproduction-20261129/installation-et-controles.md>). Les essais humains Global/Technique restent attendus ; les PR ne sont pas fusionnées. Les entrées suivantes conservent les états antérieurs du lot.
+
 ## 29 novembre — Confirmation avant suppression, candidat local
 
 La corbeille des observations ouvre une confirmation ciblée dans Analyse globale et Rapport Technique. Annuler ou Échap conserve le dossier ; confirmer retire uniquement le constat présenté. La [fiche du lot RET28-01](docs/suppression-observation.md) décrit le comportement, les preuves et la revue sur [le service local temporaire](http://127.0.0.1:5198/fixture/). Candidat en attente de revue humaine, sans merge ni livraison par cette session ; les autres fiches RET28 restent à arbitrer. Les sections suivantes conservent leurs états datés.

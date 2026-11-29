@@ -5,7 +5,7 @@ title: Deploiement Rapport sur O2Switch
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-11-16
+updated: 2026-11-29
 owner: jpdandin
 tags:
   - rapport
@@ -13,6 +13,10 @@ tags:
   - o2switch
   - mysql
 ---
+
+## 29 novembre — RET28-01 installé en préproduction
+
+Le responsable a demandé la revue hébergée faute d’accès local. Le candidat `285a10c` conserve la PWA déjà installée et le correctif de PR221. Sauvegarde/restauration sur copie et contrôle de passage réussis, six fichiers installés puis relus ; données et cibles protégées conservées. [Reçu complet et retour arrière](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-pr221-preproduction-20261129/installation-et-controles.md>). Revue humaine attendue, aucune fusion ou production autorisée. Les sections suivantes restent historiques.
 
 ## Candidat Profils et CONNECT — non livré
 
