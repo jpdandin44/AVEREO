@@ -34,6 +34,42 @@ vision_test('video : streaming borné et rollback du morceau excessif',function(
     try {vision_assert_throws(fn()=>vision_upload_append($file,$input,3,1073741824),VisionHttpException::class);vision_assert_same(3,fstat($file)['size']);}
     finally {fclose($file);fclose($input);}
 });
+vision_test('video : un temporaire plus court que l\'offset reconnu n\'est jamais complété par des zéros (410)',function() {
+    $file=tmpfile();$input=tmpfile();fwrite($input,'X');rewind($input);fwrite($file,'abc');
+    try {
+        $e=null; try {vision_upload_append($file,$input,5,100);} catch (VisionHttpException $x) {$e=$x;}
+        vision_assert_true($e instanceof VisionHttpException);vision_assert_same(410,$e->status);
+        vision_assert_same(3,fstat($file)['size']);
+    } finally {fclose($file);fclose($input);}
+});
+vision_test('video API (relecture sécurité) : identifiant réservé, plafond d\'envois ouverts, purge des envois expirés',function() {
+    $user=vision_api_user();$config=vision_api_test_config();
+    $project=vision_api('POST','/api/projects.php',$user,['name'=>'Vidéo fictive relecture'])['json']['project']['id'];
+    $raw=vision_video_fixture();
+    $url='/api/televersement.php?project='.$project;
+    $h=['Authorization'=>'Bearer '.$config['api_token'],'X-Vision-Local-User'=>$user,'X-Vision-Expected-Identity'=>'local:'.$user,'Tus-Resumable'=>'1.0.0'];
+    $ids=[];$locations=[];
+    for ($i=1;$i<=3;$i++) {
+        $ids[$i]=sprintf('12345678-1234-4234-8234-%012d',$i);
+        $c=vision_http('POST',$url,['Upload-Length'=>(string)strlen($raw),'Upload-Metadata'=>vision_video_meta($ids[$i],$raw)]+$h);
+        vision_assert_same(201,$c['status']);$locations[$i]='/api/'.$c['headers']['location'];
+    }
+    // Une photo ne peut pas prendre l'identifiant réservé par un envoi vidéo.
+    $png=vision_test_png();
+    $put=vision_http('PUT','/api/medias.php?project='.$project.'&id='.$ids[1],['Content-Type'=>'image/png','X-Vision-Sha256'=>hash('sha256',$png)]+$h,$png);
+    vision_assert_same(409,$put['status']);vision_assert_same('media_conflict',$put['json']['error']);
+    // Quatrième envoi ouvert sur le même projet : refusé.
+    $quatre=vision_http('POST',$url,['Upload-Length'=>(string)strlen($raw),'Upload-Metadata'=>vision_video_meta('12345678-1234-4234-8234-000000000004',$raw)]+$h);
+    vision_assert_same(429,$quatre['status']);vision_assert_same('too_many_uploads',$quatre['json']['error']);
+    // Un envoi expiré libère sa place : la création suivante le purge (ligne supprimée).
+    vision_assert_same(204,vision_http('PATCH',$locations[2],['Content-Type'=>'application/offset+octet-stream','Upload-Offset'=>'0']+$h,substr($raw,0,50))['status']);
+    parse_str(parse_url($locations[2],PHP_URL_QUERY),$query);$pdo=vision_migration_test_pdo();
+    $pdo->prepare('UPDATE vision_uploads SET expires_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 HOUR) WHERE id=?')->execute([$query['upload']]);
+    vision_assert_same(201,vision_http('POST',$url,['Upload-Length'=>(string)strlen($raw),'Upload-Metadata'=>vision_video_meta('12345678-1234-4234-8234-000000000005',$raw)]+$h)['status']);
+    $reste=$pdo->prepare('SELECT COUNT(*) FROM vision_uploads WHERE id=?');$reste->execute([$query['upload']]);
+    vision_assert_same(0,(int)$reste->fetchColumn());
+    foreach ([1,3] as $i) vision_assert_same(204,vision_http('DELETE',$locations[$i],$h)['status']);
+});
 vision_test('video API : trois morceaux, reprise, droits, expiration, abandon, idempotence et Range',function() {
     $user=vision_api_user();$config=vision_api_test_config();
     $project=vision_api('POST','/api/projects.php',$user,['name'=>'Vidéo fictive T12'])['json']['project']['id'];

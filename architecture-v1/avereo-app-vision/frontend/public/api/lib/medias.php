@@ -28,6 +28,10 @@ function vision_media_put(PDO $pdo, array $project, array $identity, string $id,
         $lock = $pdo->prepare('SELECT status FROM vision_projects WHERE id = ? FOR UPDATE');
         $lock->execute([$project['id']]);
         if ($lock->fetchColumn() !== 'active') throw new VisionHttpException(409, 'project_archived', 'Projet archivé.');
+        // Identifiant réservé par un envoi vidéo (même verrou projet que la création d'envoi) : jamais de photo à sa place.
+        $upload = $pdo->prepare('SELECT 1 FROM vision_uploads WHERE project_id = ? AND media_id = ?');
+        $upload->execute([$project['id'], $id]);
+        if ($upload->fetchColumn()) throw new VisionHttpException(409, 'media_conflict', 'Identifiant de photo déjà utilisé.');
         $find = $pdo->prepare('SELECT * FROM vision_media WHERE project_id = ? AND id = ?');
         $find->execute([$project['id'], $id]);
         $old = $find->fetch();

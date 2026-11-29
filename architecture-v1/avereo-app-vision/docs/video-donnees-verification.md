@@ -115,3 +115,24 @@ await tus.abandonner(signal);
 ## Bilan documentaire
 
 Politique documentaire globale appliquée dans le périmètre Vision, sources existantes réutilisées. Socle du monorepo présent ; documents Vision équivalents sous `docs/`, sans duplication de sources. README, changelog, architecture, exigences, synchronisation, déploiement et suivi canonique actualisés. Statut : **Partiellement à jour** au sens de qualification globale, car HTTP/MySQL et appareils restent non vérifiés ; ces limites sont explicites. Aucun problème documentaire supplémentaire détecté dans le périmètre vérifié. La politique AGENTS.md n'est pas modifiée.
+
+
+## Qualification et relecture de sécurité par Claude Code (29/11/2026)
+
+**Qualification locale stricte** : PHP 8.3 + MySQL 8.4, **158 tests sur 158** (dont 6 tests vidéo) ; frontend 325 tests ; build réussi.
+
+**Recette locale** (ision-revue.ps1, branche ision/lot-3b-video) : vidéo WebM de 55,5 Mo générée par Chrome, choisie dans « Choisir une vidéo », envoi bridé à 1 Mo/s, **réseau coupé à 36 %**, reprise à 45 % sans redémarrage, fin « envoyée » ; **SHA-256 du fichier serveur identique à l'original** ( 220d156…f034c), deux passages ; dossiers 700, fichiers 600, aucun temporaire restant ; lecture depuis l'API (/api/medias.php, Range) dans le lecteur.
+
+**Relecture de sécurité adversariale (Codex, lecture seule)** : aucun constat critique ; cinq constats importants, tous corrigés par Claude Code :
+
+| Constat | Correction | Test |
+| --- | --- | --- |
+| Une photo pouvait prendre l'identifiant d'un envoi vidéo ; la « récupération » pouvait déplacer et tronquer ce fichier ; la publication pouvait écraser un fichier existant | PUT photo refusé (409) si l'identifiant est réservé par ision_uploads ; récupération supprimée ; publication sans écrasement (lien physique, sinon renommage après contrôle) | ideo API (relecture sécurité) |
+| La purge pouvait effacer le temporaire d'un PATCH en cours ; cycle de verrous possible | Purge globale bornée FOR UPDATE OF u SKIP LOCKED, lignes supprimées puis fichiers effacés **après** validation | idem (purge d'un envoi expiré) |
+| Un PATCH pouvait être validé après l'archivage du projet | Relecture de l'état en verrou **partagé** (FOR SHARE) avant de valider ; sinon retour à l'offset précédent (409) | revue de code |
+| Nombre d'envois ouverts et octets réservés non bornés | Plafonds au POST : 3 envois ouverts par projet, 6 et 4 Gio réservés par compte (429 / 507) ; purge à chaque création, tous projets | idem (4ᵉ envoi refusé) |
+| Après certaines erreurs, un temporaire plus court que l'offset était complété par des zéros | 410 upload_incomplete (le client recrée l'envoi) ; suppressions de fichiers après validation SQL ; flush et compensations contrôlés | 	emporaire plus court que l'offset |
+
+Le verrou du projet n'est pris qu'à la création d'un envoi (bref) : un PATCH lent ne bloque ni les photos ni la synchronisation.
+
+**À VÉRIFIER** : link() autorisé chez O2Switch (repli prévu par renommage) ; limites LiteSpeed/PHP pour des morceaux de 5 Mo ; purge sans création d'envoi pendant longtemps (aucune tâche planifiée : une tâche cPanel serait une nouvelle infrastructure, accord requis) ; plafond par compte approximatif si deux créations simultanées visent deux projets différents.
