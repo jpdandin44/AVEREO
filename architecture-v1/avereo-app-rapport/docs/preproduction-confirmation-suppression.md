@@ -12,7 +12,7 @@ tags: [rapport, preproduction, ret28, preservation]
 
 ## État après livraison du 29 novembre
 
-Installation effectuée et contrôlée sur le candidat `285a10cfed3fe4b546745d249446693573831ef7`, sans fusion des PR. [Reçu, sauvegardes et conservation](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-pr221-preproduction-20261129/installation-et-controles.md>). La session CONNECT observée est anonyme ; connexion et revue humaine des deux parcours restent à effectuer. La préparation détaillée ci-dessous est conservée comme historique du passage.
+Installation effectuée et contrôlée sur le candidat `285a10cfed3fe4b546745d249446693573831ef7`, sans fusion des PR. [Reçu, sauvegardes et conservation](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-pr221-preproduction-20261129/installation-et-controles.md>). La connexion native via CONNECT a réussi et l’accueil Rapport est ouvert sur le JS du candidat exact, sans modification de dossier. La revue humaine des deux parcours reste à effectuer après protection du brouillon présent. La préparation détaillée ci-dessous est conservée comme historique du passage.
 
 # Préproduction de la confirmation avant suppression
 
