@@ -5,7 +5,7 @@ title: Feuille de route Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-26
+updated: 2026-11-29
 owner: jpdandin
 tags:
   - rapport
@@ -13,6 +13,19 @@ tags:
   - dette-technique
   - fonctionnalites
 ---
+
+## 29 novembre — RET28-01 choisi directement par le responsable
+
+Le premier lot est désormais la **confirmation avant suppression**, développée et contrôlée localement. Prochaine étape : [revue humaine du candidat](docs/suppression-observation.md#revue-locale-du-candidat), puis décision de merge et préparation d’une livraison autorisée. Le débrief n’est pas réputé tenu ; RET28-02 à RET28-05 et les éléments de contexte RET28-06/07 restent à instruire dans la source humaine.
+
+| Phase | État de RET28-01 |
+| --- | --- |
+| Cadrage | Choix explicite du responsable le 29 novembre. |
+| Développement local | Réalisé, contrôles locaux réussis ; revue humaine attendue. |
+| Préproduction | Non engagée pour ce lot. |
+| Mise en production | Non engagée. |
+
+Les anciens lots restent dans leur suivi : PR216 fusionnée/non livrée, liaison directe préparée/non implémentée, réserves V1.2/volume et R12-18 ouvertes. Les paragraphes suivants conservent l’historique et ne constituent pas une reprise de leur exécution.
 
 ## 26 novembre — Lot contexte observations et export
 

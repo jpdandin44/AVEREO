@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-11-26
+updated: 2026-11-29
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 2026-11-29 — Confirmation ciblée des observations
+
+Écart explicite à la corbeille immédiate : dialogue commun aux parcours global/technique, annulation sans mutation et suppression de l’objet exact après confirmation. Cible modifiée ou ambiguë refusée, lecture seule vérifiée par les gestionnaires en plus du verrouillage existant. Les originaux privés ne sont pas supprimés par cette action. Le test natif a aussi révélé `surfacesOptions` inexistant dans les détails techniques ; remplacement minimal par les suggestions déjà calculées pour le constat. [Critères, preuves et réserves](suppression-observation.md). Aucun backend, SQL, droit, propriétaire ou circuit Word/PDF changé ; autres RET28 non développés.
 
 ## 26 novembre — Nouveau candidat local AM26
 
