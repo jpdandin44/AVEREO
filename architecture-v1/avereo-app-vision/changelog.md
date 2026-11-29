@@ -5,12 +5,16 @@ title: Évolutions de Vision
 status: active
 version: git
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-11-29
 owner: jpdandin
 tags: [vision, deploiement]
 ---
 
 # Évolutions de Vision
+
+## 2026-11-29 — ADR 0004 capture assistée (proposition)
+
+Comparaison avec la capture LiDAR de Visuary (iPhone Pro / iPad Pro, aucune capture Android ni vidéo) et cinq options pour Vision : télémètre Bluetooth (Web Bluetooth), profondeur ARCore, capteur externe avec application Android native, application iOS RoomPlan, reconstruction vidéo (lots 7-8). Proposition : télémètre Bluetooth d'abord, essai ARCore ensuite, décision sur le plan automatique par un nouvel ADR. Aucun développement. [ADR 0004](docs/adr/0004-capture-assistee.md).
 
 ## 2026-11-26 — Retours d'essai du lot 3A (Surface Pro)
 
