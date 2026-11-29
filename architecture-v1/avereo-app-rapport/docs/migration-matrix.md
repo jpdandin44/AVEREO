@@ -13,6 +13,10 @@ tags:
   - fonctionnalites
 ---
 
+## 29 novembre — Candidat de recette préservant la version installable
+
+Intégration sans changement de schéma : le frontend PR219 déjà hébergé conserve son manifeste, sa mémorisation de session et sa reconnexion ; PR221 ajoute le dialogue éphémère et la suppression ciblée. Nouveau cache généré pour les assets du candidat, anciens fichiers conservés. Aucun transfert du brouillon local vers l’hébergement implicite. [Préparation et correspondances](preproduction-confirmation-suppression.md).
+
 ## 2026-11-29 — Confirmation sans migration de données
 
 RET28-01 ajoute un état de dialogue éphémère, sans champ JSON ni migration SQL. Annuler/Échap conserve le dossier exact ; confirmer retire une seule observation identifiée sans réécrire les autres objets, les plans ou les liens conservés. Le dernier constat est remplacé par la saisie vierge déjà prévue ; les références absentes restent traitées par les filtres existants de restitution. La liste des éléments techniques réutilise les options contextuelles et conserve les valeurs anciennes. [Contrat et comparaisons JSON locales](suppression-observation.md). Aucun nettoyage du stockage privé, conversion de dossier ou changement de propriété.

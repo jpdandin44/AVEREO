@@ -13,6 +13,10 @@ tags:
   - securite
 ---
 
+## 29 novembre — Intégration de préproduction avec la PWA déjà hébergée
+
+À la demande du responsable, la revue de PR221 est déplacée en préproduction. La branche de recette préserve le frontend installable PR219 déjà servi et ajoute la confirmation RET28-01 ; aucun merge des PR ni nouvel accord métier. [Sources exactes, contrôles et limites de livraison](preproduction-confirmation-suppression.md). Backend, droits, stockage privé, Word/PDF et autres lots restent conservés.
+
 ## 2026-11-29 — Confirmation ciblée des observations
 
 Écart explicite à la corbeille immédiate : dialogue commun aux parcours global/technique, annulation sans mutation et suppression de l’objet exact après confirmation. Cible modifiée ou ambiguë refusée, lecture seule vérifiée par les gestionnaires en plus du verrouillage existant. Les originaux privés ne sont pas supprimés par cette action. Le test natif a aussi révélé `surfacesOptions` inexistant dans les détails techniques ; remplacement minimal par les suggestions déjà calculées pour le constat. [Critères, preuves et réserves](suppression-observation.md). Aucun backend, SQL, droit, propriétaire ou circuit Word/PDF changé ; autres RET28 non développés.
