@@ -5,7 +5,7 @@ title: Feuille de route Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-29
+updated: 2026-11-30
 owner: jpdandin
 tags:
   - rapport
@@ -13,6 +13,10 @@ tags:
   - dette-technique
   - fonctionnalites
 ---
+
+## 30 novembre — APP30-02 choisi, revue locale à effectuer
+
+Développement du retour visible de sauvegarde demandé directement, avec analyse des logs filtrés. [Candidat, critères et entrée de revue](docs/etat-sauvegarde-mobile.md). Préparer la revue humaine locale, puis attendre les décisions propres au candidat ; préproduction et production non engagées pour ce lot. PR221 reste dans son lot de revue en préproduction, PR216 dans son état fusionné/non livré ; autres suites APP30/RET28 et réserves conservées.
 
 ## 29 novembre — Revue de RET28-01 déplacée sur l’hébergement
 
