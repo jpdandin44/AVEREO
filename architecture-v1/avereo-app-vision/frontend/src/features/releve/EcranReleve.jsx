@@ -18,6 +18,9 @@ import CotesLaser from "../terrain/CotesLaser.jsx";
 import CarteTerrain from "../terrain/CarteTerrain.jsx";
 import Dialogue from "../terrain/Dialogue.jsx";
 import { usePhotos } from "../terrain/usePhotos.js";
+import { useVideos } from "../video/useVideos.js";
+import CarteVideos from "../video/CarteVideos.jsx";
+import { elementsAttaches, libelleSuppressionAttaches } from "../video/suppression.js";
 import { marquerPhotoSupprimee, deplacerRepere } from "../terrain/logique.js";
 import { commentairesConcernes, supprimerCible, insererSommetTerrain } from "../../domain/terrain.js";
 
@@ -53,6 +56,7 @@ export default function EcranReleve({ projet, moteur }) {
   const [selection, setSelection] = useState(null), [suppression, setSuppression] = useState(null);
   const [erreurTerrain, setErreurTerrain] = useState(null), [suppressionEnCours, setSuppressionEnCours] = useState(false);
   const photos = usePhotos({ moteur, projetId: projet.id, niveau, piece, validerNiveau: releve.validerNiveau });
+  const videos = useVideos({ moteur, projetId: projet.id, niveau, piece, validerNiveau: releve.validerNiveau });
   async function supprimer(cible, choix) {
     setSuppressionEnCours(true);
     try {
@@ -70,7 +74,8 @@ export default function EcranReleve({ projet, moteur }) {
     finally { setSuppressionEnCours(false); }
   }
   function demanderSuppression(cible) {
-    if (commentairesConcernes(niveau, cible).length) setSuppression(cible);
+    // R16 : supprimer une pièce filmée demande toujours s'il faut garder ses vidéos ; idem pour les commentaires attachés.
+    if (elementsAttaches(niveau, cible, commentairesConcernes).total) setSuppression(cible);
     else supprimer(cible, "supprimer");
   }
   function inserer(pieceId, murIndex, t) {
@@ -174,6 +179,7 @@ export default function EcranReleve({ projet, moteur }) {
             </section>
           ) : null}
           <CarteTerrain key={niveau.id} niveau={niveau} piece={piece} photos={photos} selection={selection} onSelection={setSelection} validerNiveau={releve.validerNiveau} onSupprimer={demanderSuppression} />
+          <CarteVideos key={`videos-${niveau.id}`} niveau={niveau} piece={piece} videos={videos} selection={selection} onSelection={setSelection} onSupprimer={demanderSuppression} />
         </div>
 
         <div className="colonne">
@@ -207,12 +213,11 @@ export default function EcranReleve({ projet, moteur }) {
           <PanneauPrecision />
         </div>
       </main>
-      {suppression && <Dialogue titre="Commentaires attachés" sansFermer onFermer={() => !suppressionEnCours && setSuppression(null)}>
-        <p>Choisissez le devenir des commentaires avant la suppression.</p>
-        <button type="button" className="bouton" disabled={suppressionEnCours} onClick={() => supprimer(suppression, "supprimer")}>{(() => {
-          const n = commentairesConcernes(niveau, suppression).length;
-          return n === 1 ? "Supprimer aussi le commentaire" : `Supprimer aussi les ${n} commentaires`;
-        })()}</button>
+      {suppression && <Dialogue titre={elementsAttaches(niveau, suppression, commentairesConcernes).videos ? "Vidéos et commentaires attachés" : "Commentaires attachés"} sansFermer onFermer={() => !suppressionEnCours && setSuppression(null)}>
+        <p>Choisissez le devenir des éléments attachés avant la suppression.</p>
+        <button type="button" className="bouton" disabled={suppressionEnCours} onClick={() => supprimer(suppression, "supprimer")}>
+          {libelleSuppressionAttaches(elementsAttaches(niveau, suppression, commentairesConcernes))}
+        </button>
         <button type="button" className="bouton bouton--secondaire" disabled={suppressionEnCours} onClick={() => supprimer(suppression, "detacher")}>Les garder sur le plan</button>
         <button type="button" className="bouton bouton--secondaire" disabled={suppressionEnCours} onClick={() => setSuppression(null)}>Annuler</button>
       </Dialogue>}

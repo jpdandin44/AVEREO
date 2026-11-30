@@ -30,6 +30,17 @@ function vision_terrain_valid(string $kind, mixed $data): bool
         }
         return true;
     }
+    if ($kind === 'video') {
+        if (!$keys($data, ['pieceId','xMm','yMm','prisLe','dureeS','tailleOctets','mime','sha256'], ['largeurPx','hauteurPx'])) return false;
+        // null uniquement pour une vidéo conservée après suppression de sa pièce.
+        if ($data['pieceId'] !== null && !vision_sync_object_id_is_valid($data['pieceId'])) return false;
+        if (!$int($data['xMm'],-100000000) || !$int($data['yMm'],-100000000) || !$int($data['dureeS'],1,600)
+            || !$int($data['tailleOctets'],1,1073741824) || !in_array($data['mime'],['video/mp4','video/webm'],true)
+            || !is_string($data['sha256']) || !preg_match('/^[0-9a-f]{64}$/D',$data['sha256'])
+            || !is_string($data['prisLe']) || !preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/D',$data['prisLe']) || strtotime($data['prisLe']) === false) return false;
+        foreach (['largeurPx','hauteurPx'] as $k) if (array_key_exists($k,$data) && !$int($data[$k],1,100000)) return false;
+        return true;
+    }
     if ($kind === 'photo') {
         if (!$keys($data, ['xMm','yMm','prisLe','largeurPx','hauteurPx','tailleOctets','sha256','mime'], ['pieceId','legende'])) return false;
         if (!$int($data['xMm'], -100000000) || !$int($data['yMm'], -100000000)
@@ -47,6 +58,7 @@ function vision_terrain_valid(string $kind, mixed $data): bool
         'point' => $keys($c, ['type','xMm','yMm']) && $int($c['xMm'], -100000000) && $int($c['yMm'], -100000000),
         'mur' => $keys($c, ['type','pieceId','murIndex','positionMm']) && vision_sync_object_id_is_valid($c['pieceId']) && $int($c['murIndex'], 0, 63) && $int($c['positionMm']),
         'piece' => $keys($c, ['type','pieceId']) && vision_sync_object_id_is_valid($c['pieceId']),
+        'video' => $keys($c, ['type','videoId']) && vision_media_uuid($c['videoId']),
         'photo' => $keys($c, ['type','photoId']) && vision_media_uuid($c['photoId']),
         default => false,
     };

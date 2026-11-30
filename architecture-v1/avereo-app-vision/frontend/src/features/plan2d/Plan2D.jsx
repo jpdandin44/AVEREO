@@ -540,6 +540,7 @@ export default function Plan2D({
 
             {jetons && mode === "selection" && [
               ...(niveau.photos ?? []).map(p => ({ type: "photo", id: p.id, position: p, mobile: true })),
+              ...(niveau.videos ?? []).map(v => ({ type: "video", id: v.id, position: v, mobile: true })),
               ...(niveau.commentaires ?? []).map(c => ({ type: "commentaire", id: c.id, position: positionCommentaire(niveau, c), mobile: c.cible.type === "point" })),
             ].filter(r => r.position).map(r => <Group key={`${r.type}-${r.id}`} x={r.position.xMm * echelle} y={r.position.yMm * echelle}
               draggable={r.mobile}
@@ -552,6 +553,9 @@ export default function Plan2D({
                 <Rect x={-15} y={-10} width={30} height={22} cornerRadius={3} stroke={jetons.primary} strokeWidth={2} listening={false} />
                 <Circle radius={6} stroke={jetons.primary} strokeWidth={2} listening={false} />
                 <Line points={[-8, -10, -5, -15, 5, -15, 8, -10]} stroke={jetons.primary} strokeWidth={2} listening={false} />
+              </> : r.type === "video" ? <>
+                <Rect x={-16} y={-10} width={20} height={20} cornerRadius={3} stroke={jetons.primary} strokeWidth={2} listening={false} />
+                <Line points={[4, -4, 14, -10, 14, 10, 4, 4]} closed stroke={jetons.primary} strokeWidth={2} listening={false} />
               </> : <Line points={[-14, -12, 14, -12, 14, 8, 0, 8, -9, 16, -9, 8, -14, 8]} closed stroke={jetons.primary} strokeWidth={2} listening={false} />}
             </Group>)}
 

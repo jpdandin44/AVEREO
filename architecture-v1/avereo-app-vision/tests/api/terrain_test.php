@@ -99,7 +99,7 @@ vision_test('terrain API : PUT, idempotence, conflit, lecture, droits, archivage
     vision_assert_same(404, vision_http('GET', $url, $headers)['status']);
 });
 
-vision_test('terrain migrations : 003/004 rejouables, contenu et autres colonnes préservés', function () {
+vision_test('terrain migrations : 003/005 rejouables, contenu et autres colonnes préservés', function () {
     $pdo = vision_migration_test_pdo();
     // Empreinte calculée par MySQL (nombre de lignes + somme de contrôle de toutes les colonnes) :
     // la base de test peut contenir des dizaines de milliers de lignes, les charger en PHP épuisait la mémoire.
@@ -113,7 +113,7 @@ vision_test('terrain migrations : 003/004 rejouables, contenu et autres colonnes
         $before[$table] = $empreinte($table);
         $cols[$table] = $pdo->query("SHOW COLUMNS FROM $table")->fetchAll();
     }
-    foreach (['003_create_vision_media.sql','004_extend_vision_sync_kinds.sql'] as $file) {
+    foreach (['003_create_vision_media.sql','005_extend_vision_media_video.sql'] as $file) {
         $sql = file_get_contents(__DIR__.'/../../database/migrations/'.$file);
         for ($i=0;$i<2;$i++) { $stmt=$pdo->query($sql); do {} while ($stmt->nextRowset()); }
     }
@@ -121,7 +121,7 @@ vision_test('terrain migrations : 003/004 rejouables, contenu et autres colonnes
         vision_assert_same($before[$table], $empreinte($table), "contenu de $table inchangé");
         $after = $pdo->query("SHOW COLUMNS FROM $table")->fetchAll();
         foreach ($after as $i=>$col) {
-            if ($col['Field'] === 'kind') vision_assert_same("enum('batiment','niveau','piece','ouverture','photo','commentaire')", $col['Type']);
+            if ($col['Field'] === 'kind') vision_assert_same("enum('batiment','niveau','piece','ouverture','photo','commentaire','video')", $col['Type']);
             else vision_assert_same($cols[$table][$i], $col);
         }
     }
