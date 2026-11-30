@@ -15,7 +15,7 @@ tags:
 
 ## 2026-11-30 — APP30-02, retour de sauvegarde Rapport
 
-Le bandeau commun conserve son composant et les actions natives : la nouvelle présentation est propre à Rapport, sous sa hauteur réelle. Aucun équivalent de compte, nouveau droit, API ou stockage métier. Retours de serveur, changements récents et erreur locale distingués ; envoi concurrent gardé, réponses périmées ignorées. Logs filtrés sans attribution de compte HTTP, pas de cause réseau/session inventée. [Contrat et contrôles](etat-sauvegarde-mobile.md). Aucun changement Word/PDF ni preuve d’intégrité du dossier réel de Philippe.
+Le bandeau commun conserve son composant et les actions natives : la nouvelle présentation est propre à Rapport, sous sa hauteur réelle. Aucun équivalent de compte, nouveau droit, API ou stockage métier. L’anneau animé reste indéterminé, avec rôle de progression sans valeur numérique ; la réponse serveur reçue déclenche le texte d’actualisation locale, sans pourcentage ni durée inventés. La préférence de réduction des animations est respectée. Retours de serveur, changements récents et erreur locale distingués ; envoi concurrent gardé, réponses périmées ignorées. Logs filtrés sans attribution de compte HTTP, pas de cause réseau/session inventée. [Contrat et contrôles](etat-sauvegarde-mobile.md). Aucun changement Word/PDF ni preuve d’intégrité du dossier réel de Philippe.
 
 ## 29 novembre — Contrôles de conservation après livraison RET28-01
 

@@ -24,7 +24,7 @@ Les traces filtrées du 30 novembre comportent trois POST `reports.php` en HTTP 
 
 | Critère | Comportement attendu |
 | --- | --- |
-| SAV-01 | Global et Technique : l’envoi s’affiche sous les commandes, même après défilement. Texte explicite, aucune jauge ou durée inventée. |
+| SAV-01 | Global et Technique : l’envoi s’affiche sous les commandes, même après défilement. Anneau animé indéterminé pendant l’attente, y compris en mode réduit ; texte explicite, aucun pourcentage ni durée inventés. Le mouvement est désactivé si la préférence de réduction des animations est active. Après réponse API, le texte indique l’actualisation locale, puis le résultat est affiché. |
 | SAV-02 | La réponse positive existante fournit observations/photos/plans relus côté serveur. Le bandeau confirme la **version envoyée** avec ces compteurs, dont zéro ; des compteurs absents ou invalides donnent une invitation à vérifier, sans réussite verte. |
 | SAV-03 | Saisie pendant l’envoi ou après confirmation : les modifications restent dans le dossier et sont signalées comme restant à envoyer. Un nouvel envoi est explicite. |
 | SAV-04 | Échec réseau/API/refus : erreur visible avec conseils de connexion/accès et copie JSON. Réessayer utilise le gestionnaire natif et son identifiant existant, sans relance automatique ni double envoi concurrent. |

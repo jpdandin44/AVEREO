@@ -2269,6 +2269,8 @@ function ReportWizard({
       const updated = { ...currentReport.current, onlineReportId: saved.id };
       currentReport.current = updated;
       setReport(updated);
+      setOnlineFeedback({ tone: 'progress', title: 'Réponse du serveur reçue',
+        message: 'Actualisation du brouillon sur cet appareil avant d’afficher le résultat de la sauvegarde.' });
       let localDraftFailed = false;
       try { await saveDraft(updated); } catch { localDraftFailed = true; }
       if (controller.signal.aborted || reportGeneration.current !== generation) return;

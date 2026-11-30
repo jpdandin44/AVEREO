@@ -15,7 +15,7 @@ tags:
 
 ## 30 novembre — Visibilité de sauvegarde APP30-02
 
-Afficher l’état près du geste sur mobile, après défilement : en cours, version confirmée avec compteurs serveur, erreur et prochaine action. Distinguer les modifications plus récentes et une actualisation locale en échec ; conserver la saisie, les identifiants de reprise, droits et contenus. [Critères SAV-01 à SAV-07](docs/etat-sauvegarde-mobile.md). Aucun délai garanti ni correction de session/réseau déduit des logs.
+Afficher l’état près du geste sur mobile, après défilement, avec chargement animé indéterminé pendant l’attente et respect de la préférence de réduction des animations : en cours, version confirmée avec compteurs serveur, erreur et prochaine action. Distinguer les modifications plus récentes et une actualisation locale en échec ; conserver la saisie, les identifiants de reprise, droits et contenus. [Critères SAV-01 à SAV-07](docs/etat-sauvegarde-mobile.md). Aucun délai garanti ni correction de session/réseau déduit des logs.
 
 ## 29 novembre — Protection contre la suppression involontaire
 
