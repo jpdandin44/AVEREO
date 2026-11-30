@@ -15,7 +15,7 @@ tags:
 
 ## 2026-11-30 — APP30-02 sans migration
 
-États d’interface éphémères, anneau animé indéterminé et présentation persistante de la sauvegarde, commune aux parcours Global/Technique. Aucun nouveau champ JSON, SQL ou identifiant métier ; champs inconnus, photos/préparations, plans et propriétaires restent transmis par le gestionnaire natif. La reprise réutilise l’identifiant existant et reste explicite. [Critères et conservation fictive](etat-sauvegarde-mobile.md). Aucune modification du circuit de validation Word/PDF.
+États d’interface éphémères, anneau animé indéterminé et présentation persistante de la sauvegarde, commune aux parcours Global/Technique. Aucun nouveau champ JSON, SQL ou identifiant métier ; champs inconnus, photos/préparations, plans et propriétaires restent transmis par le gestionnaire natif. La reprise réutilise l’identifiant existant et reste explicite. [Critères et conservation fictive](etat-sauvegarde-mobile.md). Le repère de copie JSON est éphémère et hors du dossier : aucune nouvelle colonne/clé métier. Les références de branches immuables servent à réarmer la protection sans sérialiser les médias à chaque frappe ; les seuls horodatage et identifiant serveur ne rendent pas la copie obsolète. Un rechargement ou une réouverture peut redemander une copie par prudence. Aucune modification du circuit de validation Word/PDF.
 
 ## 29 novembre — Préproduction installée sans migration
 

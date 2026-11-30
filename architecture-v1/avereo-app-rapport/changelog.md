@@ -14,7 +14,7 @@ tags:
 
 ## 2026-11-30 — APP30-02, état de sauvegarde visible
 
-Candidat local : bandeau non modal et persistant dans Global/Technique, anneau de chargement indéterminé (également en mode réduit), compteurs serveur, modifications restant à envoyer, erreur et reprise explicite. État de confirmation distinct du stockage local ; ancien composant partagé et API conservés. [Contrat et qualification](docs/etat-sauvegarde-mobile.md). Aucune livraison ou validation humaine déduite.
+Candidat local : bandeau non modal et persistant dans Global/Technique, anneau de chargement indéterminé (également en mode réduit), compteurs serveur, modifications restant à envoyer, erreur et reprise explicite. État de confirmation distinct du stockage local ; ancien composant partagé et API conservés. [Contrat et qualification](docs/etat-sauvegarde-mobile.md). Protection de fermeture ajoutée sur demande : copie JSON locale explicitement confirmée, avertissement de perte, réactivation après saisie et maintien en cas d’export refusé. Aucune livraison ou validation humaine déduite.
 
 ## 2026-11-29 — Confirmation livrée en préproduction
 
