@@ -5,7 +5,7 @@ title: Synchronisation et médias terrain
 status: active
 version: git
 created: 2026-11-24
-updated: 2026-11-26
+updated: 2026-11-28
 owner: jpdandin
 tags: [vision, synchronisation, terrain]
 ---
@@ -16,7 +16,7 @@ Statut : écrit au Lot 2B (24/11/2026), contrat commun du serveur (`frontend/pub
 
 ## 1. Principes
 - **Local d'abord** : toute modification s'écrit dans le stockage local (Dexie) puis part au serveur dès que possible. Aucun bouton « Enregistrer » (R03).
-- **Un objet = une unité de synchronisation** (R06) : `batiment`, `niveau`, `piece`, `ouverture`, `photo`, `commentaire`. Les murs sont déduits du contour de la pièce (pas d'objet). Les cotes laser sont dans la pièce ; les octets photo sont séparés (§8). La vidéo reste au Lot 3B.
+- **Un objet = une unité de synchronisation** (R06) : `batiment`, `niveau`, `piece`, `ouverture`, `photo`, `commentaire`, `video`. Les murs sont déduits du contour de la pièce (pas d'objet). Les cotes laser sont dans la pièce ; les octets photo sont séparés (§8). La vidéo utilise le transport tus (§9).
 - **Dernière modification reçue gagne, par objet.** « Dernière » = ordre de réception par le serveur (`seq`), jamais l'horloge de l'appareil. L'état écrasé est inscrit au **journal** ; aucun objet n'est perdu en silence.
 - **Suppressions logiques** (`deleted`) : elles se propagent ; seul le serveur purge.
 - **Pas de temps réel** : envoi/réception à l'ouverture d'un projet, après chaque enregistrement local, au retour du réseau, au retour de l'onglet au premier plan, et **toutes les 30 s** (valeur proposée, à confirmer).
@@ -177,3 +177,15 @@ Le quota reste celui du navigateur : consulter `verifierStockage` de `stockage-d
 | DELETE | Suppression logique dans `vision_media`, 200 ; fichier conservé pour purge ultérieure hors périmètre. |
 
 Sans session : 401 ; projet inaccessible : 404 ; modification d'un projet archivé : 409 ; lecture d'un projet archivé conservée. Les chemins ne proviennent que des identifiants validés : `media_directory/<project>/<uuid>`, fichier temporaire puis renommage atomique, dossier projet 700 et fichier 600. Le précontrôle impose un dossier privé 700 accessible en écriture. Les médias n'ont aucune URL publique. `/api/` reste exclu du précache et du service worker ; seule l'API authentifiée peut lire les fichiers.
+
+## 9. Vidéos T-12 (développement local)
+
+Objet `video`, parent niveau, données fermées : `{pieceId, xMm, yMm, prisLe, dureeS, tailleOctets, mime, sha256, largeurPx?, hauteurPx?}` ; identifiant UUID dans `object_id` (pas de duplication dans `data`). Coordonnées entières ±100 000 000 mm, durée entière 1–600 s, taille 1–1 073 741 824 octets, MIME MP4/WebM, empreinte hexadécimale minuscule, date ISO UTC. `pieceId` est obligatoire ; `null` représente exclusivement une vidéo conservée en point après suppression de la pièce. Un commentaire peut cibler `{type:"video",videoId}`. Suppression/détachement : `supprimerCible`, comme les photos ; les octets restent séparés des objets.
+
+Dexie v3 ajoute l'index `kind` sans vider les tables v1/v2. La table `medias` conserve blob, `kind:"video"`, `uploadUrl`, `offset`, `etat` (`a-envoyer`, `attente-wifi`, `en-cours`, `envoye`, `erreur`). Le stockage mémoire accepte les mêmes lignes et les copie. L'envoi est séquentiel, après les photos et l'acquittement de l'objet. Reprise aux déclencheurs existants (ouverture, réseau, retour d'onglet, minuterie), HEAD avant chaque reprise. Les intentions de suppression survivent aux réponses perdues.
+
+`envoiAutorise({type,choixUtilisateur})` attend sur `cellular` sauf choix `envoyer-maintenant` ; type inconnu autorisé. Ce choix vaut pour cette vidéo. `moteur.envoyerVideoMaintenant(projectId,id)` persiste le choix et relance la synchronisation. L'événement `{type:"video-progression",id,envoyes,total}` exprime les octets acquittés ; le compteur inclut les vidéos non envoyées. 401 conserve les octets et signale `reconnexion` ; 409 d'identité signale `autre-compte`.
+
+API tus privée : `OPTIONS`, `POST ?project=...`, puis `HEAD/PATCH/DELETE ?project=...&upload=...`. Versions 1.0.0 ; extensions creation, termination, expiration. POST reçoit `Upload-Length` et `Upload-Metadata` (media, mime, sha256 en base64). PATCH lit ≤8 Mio par blocs ; client 5 Mio. Rejeu terminé : 200, envoi créé/retrouvé : 201 avec Location. Offset faux : 409 ; expiration 24 h : 410 ; type/empreinte faux : 422 et abandon du temporaire. Purge bornée à cinq envois expirés du projet à chaque POST. Les envois terminés ne sont pas purgés. GET vidéo via `medias.php` accepte une plage bytes simple, répond 206 ou 416. Suppression logique des vidéos comme des photos.
+
+Voir [API pour les écrans et qualification](video-donnees-verification.md). Aucun écran n'est livré par T-12.

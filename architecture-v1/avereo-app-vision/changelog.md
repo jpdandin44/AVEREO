@@ -5,12 +5,16 @@ title: Évolutions de Vision
 status: active
 version: git
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-11-29
 owner: jpdandin
 tags: [vision, deploiement]
 ---
 
 # Évolutions de Vision
+
+## 2026-11-29 — ADR 0004 capture assistée (proposition)
+
+Comparaison avec la capture LiDAR de Visuary (iPhone Pro / iPad Pro, aucune capture Android ni vidéo) et cinq options pour Vision : télémètre Bluetooth (Web Bluetooth), profondeur ARCore, capteur externe avec application Android native, application iOS RoomPlan, reconstruction vidéo (lots 7-8). Proposition : télémètre Bluetooth d'abord, essai ARCore ensuite, décision sur le plan automatique par un nouvel ADR. Aucun développement. [ADR 0004](docs/adr/0004-capture-assistee.md).
 
 ## 2026-11-26 — Retours d'essai du lot 3A (Surface Pro)
 
@@ -33,3 +37,11 @@ Portail CONNECT validé et public dans auth 200/401 ; bouton et bandeau de recon
 ## 2026-11-26 — T-11, interface terrain locale
 
 Cotes laser liées aux murs/sommets, capture et choix de photos, miniatures et dialogues, repères plan déplaçables, commentaires ciblés, suppression/détachement communs et insertion préservant les commentaires. Écritures par useReleve, fichier photo durable avant objet, états des médias et erreurs visibles. Tests Node de logique écran ; aucune dépendance, modification serveur ou déploiement. [Preuves et réserves](docs/terrain-interface-verification.md). Socle documentaire indexé par README sans duplication des sources existantes.
+
+## 2026-11-29 — Lot 3B : écrans vidéo, qualification et relecture de sécurité
+
+Carte « Vidéos » : filmer (appareil natif sur Android, enregistreur intégré sans son sur PC/Surface), choisir une vidéo, refus au-delà de 10 min ou 1 Go, envoi en % avec barre orange, « en attente du Wi-Fi » et « Envoyer maintenant », lecteur, repère sur le plan, suppression d'une pièce filmée avec choix (R16). Cinq constats de la relecture de sécurité corrigés (identifiant réservé, purge sans conflit de verrous, archivage revérifié, plafonds d'envois ouverts, temporaire tronqué refusé). Tests PHP stricts 158/158, frontend 325 ; recette locale : coupure à 36 %, reprise, SHA-256 identique. Aucun déploiement. [Détails](docs/video-donnees-verification.md).
+
+## 2026-11-28 — T-12 données vidéo et transport tus
+
+Migration 005, serveur/client tus sans dépendance, lecture vidéo Range, objets et commentaires vidéo, empreinte incrémentale, Dexie v3 et envoi séquentiel avec attente mobile. Aucun écran T-12 ni déploiement. [Rapport et limites de qualification](docs/video-donnees-verification.md).

@@ -5,7 +5,7 @@ title: Architecture de Vision
 status: active
 version: git
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-11-28
 owner: jpdandin
 tags: [vision, deploiement]
 ---
@@ -164,3 +164,7 @@ Le frontend servi à la racine réutilise le menu commun AVEREO, copié via le m
 `EcranReleve` fait passer toutes les écritures du niveau par `useReleve.validerNiveau` : même historique, rendu immédiat et enregistrement automatique R03. `features/terrain/logique.js` prépare la compression, l’empreinte et le blob durable avant l’ajout de l’objet photo. `usePhotos` lit les fichiers locaux, sinon l’API authentifiée, et révoque les URL temporaires. Aucun appel aux écritures de `creerMedias` depuis l’écran.
 
 Les repères Konva ont une cible de 48 px indépendante du zoom ; les glissements valident seulement à la fin. Les modifications topologiques passent par `supprimerCible` / `insererSommetTerrain`, avec suppression ou détachement explicite des commentaires. Une photo restaurée dans l’historique après intention de suppression du fichier affiche — Photo supprimée — : annuler ne recrée pas le fichier serveur.
+
+## T-12 — transport vidéo local
+
+La synchronisation conserve les métadonnées vidéo par objet de niveau ; les blobs sont en Dexie et partent séparément via le client tus maison. Le serveur PHP utilise `vision_uploads`, un verrou projet/fichier, un stockage temporaire privé, puis contrôle signature et SHA-256 avant renommage. Aucun service externe et aucune dépendance ajoutée. Détails du contrat dans [synchronisation](synchronisation.md#9-vidéos-t-12-développement-local) et [ADR 0003](adr/0003-videos-envoi-reprenable.md). Qualification HTTP/MySQL restante.

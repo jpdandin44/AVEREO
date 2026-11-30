@@ -58,5 +58,6 @@ export function enregistrerCommentaire(niveau, commentaire) {
 export function deplacerRepere(niveau, type, id, position) {
   const point = { xMm: Math.round(position.xMm), yMm: Math.round(position.yMm) };
   if (type === "photo") return { ...niveau, photos: niveau.photos.map(p => p.id === id ? { ...p, ...point } : p) };
+  if (type === "video") return { ...niveau, videos: (niveau.videos ?? []).map(v => v.id === id ? { ...v, ...point } : v) };
   return { ...niveau, commentaires: niveau.commentaires.map(c => c.id === id && c.cible.type === "point" ? { ...c, cible: { type: "point", ...point } } : c) };
 }

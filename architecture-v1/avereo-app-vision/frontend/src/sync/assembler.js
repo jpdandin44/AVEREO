@@ -15,7 +15,7 @@ function comparerId(a, b) {
 export function assemblerBatiment(objets, idBatimentPrefere = "batiment-1") {
   const actifs = objets.filter((objet) => !objet.deleted);
   const parId = new Map(actifs.map((objet) => [objet.id, objet]));
-  const parents = { photo: "niveau", commentaire: "niveau", ouverture: "piece", piece: "niveau", niveau: "batiment" };
+  const parents = { video: "niveau", photo: "niveau", commentaire: "niveau", ouverture: "piece", piece: "niveau", niveau: "batiment" };
   const orphelins = actifs.filter((objet) => {
     let courant = objet;
     while (courant.kind !== "batiment") {
@@ -35,6 +35,7 @@ export function assemblerBatiment(objets, idBatimentPrefere = "batiment-1") {
     .sort((a, b) => (["niveau", "piece"].includes(kind) ? a.data.ordre - b.data.ordre : 0) || comparerId(a, b));
   const niveaux = enfants(racine.id, "niveau").map((niveau) => ({
     id: niveau.id, nom: niveau.data.nom,
+    ...(enfants(niveau.id, "video").length ? { videos: enfants(niveau.id, "video").map(o => ({ id: o.id, ...o.data })) } : {}),
     ...(enfants(niveau.id, "photo").length ? { photos: enfants(niveau.id, "photo").map(o => ({ id: o.id, ...o.data })) } : {}),
     ...(enfants(niveau.id, "commentaire").length ? { commentaires: enfants(niveau.id, "commentaire").map(o => ({ id: o.id, ...o.data })) } : {}),
     pieces: enfants(niveau.id, "piece").map((objetPiece) => {

@@ -5,7 +5,7 @@ title: Déploiement mutualisé de Vision
 status: active
 version: git
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-11-28
 owner: jpdandin
 tags: [vision, deploiement]
 ---
@@ -296,3 +296,9 @@ Le code T-08 est préparé ; voir [Déploiement automatisé](#déploiement-autom
 Ajouter dans la configuration privée `connect_portal_url` : `https://connect-preprod.avereo.fr` en préproduction. En production, renseigner le portail CONNECT de production confirmé. Clé obligatoire en mode CONNECT hors local, HTTPS sur `avereo.fr` ou un sous-domaine, sans identifiants, requête ni fragment. Le contrôle `deploiement/verifier-prive.php` refuse son absence ou son invalidité sur les deux cibles. Aucun secret ni réglage hébergé modifié par T-09.
 
 `auth.php` (200 et 401 via `vision_require_identity`) expose uniquement cette adresse sous `connect_portal`, sans slash final. Ce choix réutilise la vérification de session déjà nécessaire et évite un point d’accès supplémentaire. GET `/connect/logout.php` expire le cookie Vision puis redirige comme Rapport vers CONNECT `/?logout=1` ; aucune donnée locale supprimée.
+
+## Préparation T-12, sans exécution distante
+
+Migration `005_extend_vision_media_video.sql` : extension finale de trois ENUM et création de `vision_uploads`. Le transfert existant du dossier migrations l'inclut. Ne jamais réappliquer 004 seule sur une base ayant des vidéos : elle précède 005 et ne doit pas réduire l'ENUM. Stockage privé : `<media_directory>/<public_id>/.envois` en 700, `.part` en 600 ; finalisation par rename dans le même dossier privé. Expiration 24 h, purge bornée lors des POST ; suppression des médias terminés logique.
+
+À VÉRIFIER après la démo du 28/11, avec accord séparé : limites PHP/LiteSpeed/O2Switch pour 5 Mio par PATCH, durée des requêtes, espace disque et envoi de 200 Mo interrompu/repris. Aucun accès à la préproduction ni déploiement réalisé pour T-12. Qualification PHP 8.3/MySQL requise avant livraison.
