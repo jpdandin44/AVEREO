@@ -5,13 +5,17 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-29
+updated: 2026-11-30
 owner: jpdandin
 tags:
   - rapport
   - exigences
   - habitologie
 ---
+
+## 30 novembre — Visibilité de sauvegarde APP30-02
+
+Afficher l’état près du geste sur mobile, après défilement : en cours, version confirmée avec compteurs serveur, erreur et prochaine action. Distinguer les modifications plus récentes et une actualisation locale en échec ; conserver la saisie, les identifiants de reprise, droits et contenus. [Critères SAV-01 à SAV-07](docs/etat-sauvegarde-mobile.md). Aucun délai garanti ni correction de session/réseau déduit des logs.
 
 ## 29 novembre — Protection contre la suppression involontaire
 

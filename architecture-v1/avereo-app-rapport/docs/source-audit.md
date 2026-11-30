@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-11-29
+updated: 2026-11-30
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 2026-11-30 — APP30-02, retour de sauvegarde Rapport
+
+Le bandeau commun conserve son composant et les actions natives : la nouvelle présentation est propre à Rapport, sous sa hauteur réelle. Aucun équivalent de compte, nouveau droit, API ou stockage métier. Retours de serveur, changements récents et erreur locale distingués ; envoi concurrent gardé, réponses périmées ignorées. Logs filtrés sans attribution de compte HTTP, pas de cause réseau/session inventée. [Contrat et contrôles](etat-sauvegarde-mobile.md). Aucun changement Word/PDF ni preuve d’intégrité du dossier réel de Philippe.
 
 ## 29 novembre — Contrôles de conservation après livraison RET28-01
 
