@@ -10,6 +10,7 @@ tools="$PRIVATE_DIR/outils-$run"
 ssh_args=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p "$O2SWITCH_PORT" "$O2SWITCH_USER@$O2SWITCH_HOST")
 # Nettoyage aussi si le transfert s'interrompt avant le lancement du trap distant.
 trap 'ssh "${ssh_args[@]}" "rm -rf -- \"\$HOME/$tools\""' EXIT
+# Le dossier migrations inclut 005_extend_vision_media_video.sql.
 # Toutes les dépendances de lib/config.php doivent être transmises (test : transmettre-migrations.test.mjs).
 tar -cf - database/migrate.php database/migrations frontend/public/api/lib/config.php frontend/public/api/lib/portal.php deploiement/configuration-migration.php deploiement/migrer-serveur.sh |
   ssh "${ssh_args[@]}" "umask 077; mkdir \"\$HOME/$tools\" && tar -xf - -C \"\$HOME/$tools\""

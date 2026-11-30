@@ -5,7 +5,7 @@ title: AVEREO Vision
 status: active
 version: git
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-11-28
 owner: jpdandin
 tags: [vision, terrain]
 ---
@@ -38,3 +38,5 @@ Les fichiers existants ci-dessous remplissent les rôles du socle documentaire, 
 ## Vérification T-11
 
 [Rapport local et limites](docs/terrain-interface-verification.md). Le brief n'autorise ni accès serveur, ni livraison, ni modification d'autres applications.
+
+T-12 (lot 3B) : données vidéo, API tus maison et moteur local préparés sans interface ni déploiement. [API exposée, contrôles et réserves](docs/video-donnees-verification.md). Aucune dépendance ajoutée.

@@ -5,13 +5,17 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-26
+updated: 2026-11-29
 owner: jpdandin
 tags:
   - rapport
   - exigences
   - habitologie
 ---
+
+## 29 novembre — Protection contre la suppression involontaire
+
+Le responsable a choisi RET28-01 : demander confirmation avant de supprimer une observation, dans les deux parcours. Annuler/Échap conserve tous les contenus ; confirmer retire la seule cible présentée, en conservant les autres observations, médias, plans et droits. La récupération après suppression n’est pas incluse. [Critères SUP-01 à SUP-07, limites et revue](docs/suppression-observation.md). Ce choix direct ne vaut pas débrief tenu ni décision sur les autres fiches.
 
 ## 26 novembre — Contexte observations et export
 

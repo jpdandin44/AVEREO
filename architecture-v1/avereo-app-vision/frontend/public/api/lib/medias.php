@@ -28,6 +28,10 @@ function vision_media_put(PDO $pdo, array $project, array $identity, string $id,
         $lock = $pdo->prepare('SELECT status FROM vision_projects WHERE id = ? FOR UPDATE');
         $lock->execute([$project['id']]);
         if ($lock->fetchColumn() !== 'active') throw new VisionHttpException(409, 'project_archived', 'Projet archivé.');
+        // Identifiant réservé par un envoi vidéo (même verrou projet que la création d'envoi) : jamais de photo à sa place.
+        $upload = $pdo->prepare('SELECT 1 FROM vision_uploads WHERE project_id = ? AND media_id = ?');
+        $upload->execute([$project['id'], $id]);
+        if ($upload->fetchColumn()) throw new VisionHttpException(409, 'media_conflict', 'Identifiant de photo déjà utilisé.');
         $find = $pdo->prepare('SELECT * FROM vision_media WHERE project_id = ? AND id = ?');
         $find->execute([$project['id'], $id]);
         $old = $find->fetch();
@@ -51,4 +55,15 @@ function vision_media_put(PDO $pdo, array $project, array $identity, string $id,
     } finally {
         if (is_string($tmp) && is_file($tmp)) unlink($tmp);
     }
+}
+
+/** Une seule plage, inclusive. Les plages multiples/non satisfaisables donnent 416. */
+function vision_media_range(?string $range, int $size): array
+{
+    if ($range === null) return [0,$size-1];
+    if (!preg_match('/^bytes=([0-9]*)-([0-9]*)$/D',$range,$m) || ($m[1] === '' && $m[2] === '')) throw new VisionHttpException(416,'invalid_range','Plage invalide.');
+    if ($m[1] === '') { $n=(int)$m[2]; $start=max(0,$size-$n); $end=$size-1; if($n<1) $start=$size; }
+    else { $start=(int)$m[1]; $end=$m[2] === '' ? $size-1 : min((int)$m[2],$size-1); }
+    if ($start >= $size || $end < $start) throw new VisionHttpException(416,'invalid_range','Plage invalide.');
+    return [$start,$end];
 }

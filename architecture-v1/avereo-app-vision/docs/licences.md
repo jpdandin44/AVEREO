@@ -41,8 +41,8 @@ Version observée = dernier tag stable relevé le 20/11/2026 ; la version fixée
 | fake-indexeddb | 6.2.8 | Apache 2.0 | simulation d'IndexedDB pour tester le stockage Dexie sous Node | 2 | **installée, dépendance de développement seulement** (jamais dans le build) |
 | vite-plugin-pwa | 2.0.0 | MIT | manifeste et service worker | 2C | **installée** (dépendance de développement : construction seulement) |
 | Workbox (`workbox-window` 7.4.1 et modules générés) | 7.4.1 | MIT | service worker : seuls les modules MIT de précache et de routage sont livrés dans `sw.js` | 2C | **installée** |
-| tus-js-client | 4.3.1 | MIT | envoi reprenable des vidéos | 3 | prévue (repli : envoi par morceaux maison) |
-| tus-php | 2.4.0 | MIT | serveur d'envoi reprenable | 3 | prévue (à valider : maintenance faible) |
+| tus-js-client | 4.3.1 | MIT | envoi reprenable des vidéos | 3 | **refusée le 28/11/2026** : dépendance `combine-errors` sans licence déclarée et paquets ISC ; remplacée par un client tus maison sans dépendance (ADR 0003) |
+| tus-php | 2.4.0 | MIT | serveur d'envoi reprenable | 3 | **non retenue** : serveur tus PHP maison (ADR 0003) |
 | @tarikjabiri/dxf | 2.10.1 | MIT | export DXF | 4 | prévue |
 | Gotenberg (conteneur) | 9.9.1 | MIT ; embarque Chromium et LibreOffice | HTML vers PDF | 4 | prévue **sous réserve de la décision D6** ; **À VÉRIFIER** : licences de Chromium et LibreOffice |
 | three | r187 | MIT | maquette 3D, exporteurs glTF et OBJ | 5 | prévue |
