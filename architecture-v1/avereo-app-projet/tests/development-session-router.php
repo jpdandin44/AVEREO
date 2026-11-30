@@ -12,7 +12,7 @@ $c=json_decode((string)file_get_contents((string)getenv('PROJET_SESSION_FIXTURE_
 $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$origin='http://127.0.0.1:'.$c['port'];$gate=['connect_launch_secret'=>str_repeat('G',48),'connect_gate_cookie'=>'AVEREO_PROJET_FIXTURE','connect_gate_session_seconds'=>1800,'connect_trial_access_file'=>''];
 header('Cache-Control: no-store, private');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: no-referrer');
 if($path==='/fixture-login'){
- $p=avereo_gate_base64url_encode(json_encode(['v'=>1,'app'=>'projet','iat'=>time(),'exp'=>time()+1800,'nonce'=>str_repeat('n',32),'identity'=>['provider'=>'avereo_connect','id'=>'101']],JSON_THROW_ON_ERROR));
+ $p=avereo_gate_base64url_encode(json_encode(['v'=>1,'app'=>'projet','kind'=>'gate','iat'=>time(),'exp'=>time()+1800,'nonce'=>str_repeat('n',32),'identity'=>['provider'=>'avereo_connect','id'=>'101']],JSON_THROW_ON_ERROR));
  setcookie($gate['connect_gate_cookie'],$p.'.'.avereo_gate_base64url_encode(hash_hmac('sha256',$p,$gate['connect_launch_secret'],true)),['httponly'=>true,'samesite'=>'Strict','path'=>'/']);
  header('Location: /developpements/',true,303);exit;
 }

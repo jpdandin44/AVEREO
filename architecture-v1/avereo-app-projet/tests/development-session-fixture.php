@@ -13,7 +13,7 @@ $in=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);
 $key=str_repeat('P',48);$identityKey=str_repeat('D',48);$gateSecret=str_repeat('G',48);
 $gate=['connect_launch_secret'=>$gateSecret,'connect_gate_cookie'=>'AVEREO_PROJET_GATE','connect_gate_session_seconds'=>1800,'connect_trial_access_file'=>$in['policyFile']??''];
 $origin=empty($in['strictMode'])?'http://127.0.0.1:5202':'https://projet-preprod.avereo.fr';$server=['HTTP_HOST'=>empty($in['strictMode'])?'127.0.0.1:5202':'projet-preprod.avereo.fr','REMOTE_ADDR'=>'127.0.0.1','REQUEST_METHOD'=>'GET',...($in['server']??[])];$_SERVER=$server;
-$p=['v'=>1,'app'=>'projet','iat'=>time()-5,'exp'=>time()+1700,'nonce'=>str_repeat('n',32),'identity'=>['provider'=>'avereo_connect','id'=>'101'],...($in['payload']??[])];
+$p=['v'=>1,'app'=>'projet','kind'=>'gate','iat'=>time()-5,'exp'=>time()+1700,'nonce'=>str_repeat('n',32),'identity'=>['provider'=>'avereo_connect','id'=>'101'],...($in['payload']??[])];
 $encoded=avereo_gate_base64url_encode(json_encode($p,JSON_THROW_ON_ERROR));$cookie=$encoded.'.'.avereo_gate_base64url_encode(hash_hmac('sha256',$encoded,$gateSecret,true));
 if(!empty($in['tamper']))$cookie.='x';
 $cookies=empty($in['anonymous'])?['AVEREO_PROJET_GATE'=>$cookie]:[];

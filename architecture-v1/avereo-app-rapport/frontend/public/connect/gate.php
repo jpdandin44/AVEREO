@@ -233,6 +233,7 @@ function avereo_gate_issue_cookie(array $config, bool $remembered, ?array $ident
     $cookiePayload = [
         'v' => $identity === null ? 1 : 2,
         'app' => AVEREO_GATE_APP,
+        'kind' => 'gate',
         'iat' => $issuedAt,
         'exp' => $issuedAt + $lifetime,
         'nonce' => avereo_gate_base64url_encode(random_bytes(24)),
@@ -316,6 +317,9 @@ function avereo_gate_cookie_payload(array $config): array
     $cookieName = (string) ($config['connect_gate_cookie'] ?? '');
     $value = (string) ($_COOKIE[$cookieName] ?? '');
     $payload = avereo_gate_decode_signed($value, trim((string) ($config['connect_launch_secret'] ?? '')));
+    if (($payload['kind'] ?? null) !== 'gate') {
+        throw new RuntimeException('Cookie de passerelle attendu.');
+    }
     avereo_gate_assert_payload(
         $payload,
         max(300, min(43200, (int) ($config['connect_gate_session_seconds'] ?? 1800))),
@@ -374,6 +378,9 @@ function avereo_gate_exchange_ticket(array $config, string $ticket): void
     $secret = trim((string) ($config['connect_launch_secret'] ?? ''));
     $maxLifetime = max(30, min(300, (int) ($config['connect_launch_max_seconds'] ?? 300)));
     $payload = avereo_gate_decode_signed($ticket, $secret);
+    if (array_key_exists('kind', $payload)) {
+        throw new RuntimeException('Un cookie ne peut pas servir de ticket.');
+    }
     avereo_gate_assert_payload($payload, $maxLifetime);
     avereo_gate_consume_nonce($config, (string) $payload['nonce'], (int) $payload['exp']);
     $identity = array_key_exists('identity', $payload)

@@ -60,7 +60,7 @@ test('session Projet native signée -> broker CONNECT -> autorité Drupal -> lec
 test('refus avant lecture des suivis : autre compte, session falsifiée ou périmée, rôle perdu et panne',async t=>{
  const f=await setup(t);
  const cases=[
-  [{anonymous:true},401], [{tamper:true},401], [{payload:{app:'rapport'}},401], [{payload:{exp:1}},401],
+  [{anonymous:true},401], [{tamper:true},401], [{payload:{kind:null}},401], [{payload:{app:'rapport'}},401], [{payload:{exp:1}},401],
   [{payload:{iat:String(Math.floor(Date.now()/1000))}},401], [{payload:{identity:{provider:'avereo_connect',id:'102'}}},403],
   [{payload:{identity:{provider:'local_private_administrator',id:'101'}}},403],
   [{payload:{identity:{provider:'avereo_connect',id:101}}},403],

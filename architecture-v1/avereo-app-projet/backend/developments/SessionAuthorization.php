@@ -47,7 +47,7 @@ final class SessionAuthorization
     }
     private function assertSession(array $p,array $gate):void
     {
-        if(!is_int($p['iat']??null)||!is_int($p['exp']??null)||$p['exp']<=$p['iat'])throw new \RuntimeException();
+        if(($p['kind']??null)!=='gate'||!is_int($p['iat']??null)||!is_int($p['exp']??null)||$p['exp']<=$p['iat'])throw new \RuntimeException();
         \avereo_gate_assert_payload($p,max(300,min(43200,(int)($gate['connect_gate_session_seconds']??1800))));
         \avereo_gate_assert_account_access($gate,$p);
     }

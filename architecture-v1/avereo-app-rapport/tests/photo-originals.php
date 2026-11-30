@@ -664,7 +664,7 @@ $writeConfig = static function (array $extra) use ($configFile, $secret): void {
     ] + $extra, true) . ';');
 };
 $cookie = static function (?array $identity, int $issuedAt) use ($secret): string {
-    $payload = ['v' => $identity === null ? 1 : 2, 'app' => 'rapport', 'iat' => $issuedAt, 'exp' => $issuedAt + 300,
+    $payload = ['v' => $identity === null ? 1 : 2, 'app' => 'rapport', 'kind' => 'gate', 'iat' => $issuedAt, 'exp' => $issuedAt + 300,
         'nonce' => rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=')];
     if ($identity !== null) {
         $payload['identity'] = $identity;

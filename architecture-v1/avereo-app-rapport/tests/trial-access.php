@@ -13,7 +13,7 @@ function expectTrial(bool $ok, string $name): void {
 }
 function cookieTrial(string $id = '42', int $version = 2, ?int $issuedAt = null): string {
     global $key, $app;
-    $p = ['v' => $version, 'app' => $app, 'iat' => $issuedAt ?? time(), 'exp' => time() + 600,
+    $p = ['v' => $version, 'app' => $app, 'kind' => 'gate', 'iat' => $issuedAt ?? time(), 'exp' => time() + 600,
         'nonce' => str_repeat('a', 32)];
     if ($version === 2) $p['identity'] = ['provider' => 'avereo_connect', 'id' => $id];
     $b = avereo_gate_base64url_encode(json_encode($p, JSON_THROW_ON_ERROR));

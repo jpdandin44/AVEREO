@@ -45,7 +45,7 @@ try {
     ok(file_get_contents($path)===$before,'all other application rights survive a refused change');
     $service->authorizeApplication(1,7,$id,'coupe','active');
     ok(file_get_contents($path)===$before,'temporary selection authorization preserves the recorded period and policy');
-    $key=str_repeat('local-only-',5);$payload=avereo_gate_base64url_encode(json_encode(['v'=>2,'app'=>'rapport','iat'=>time(),'exp'=>time()+600,'nonce'=>str_repeat('a',32),'identity'=>['provider'=>'avereo_connect','id'=>(string)$id]]));
+    $key=str_repeat('local-only-',5);$payload=avereo_gate_base64url_encode(json_encode(['v'=>2,'app'=>'rapport','kind'=>'gate','iat'=>time(),'exp'=>time()+600,'nonce'=>str_repeat('a',32),'identity'=>['provider'=>'avereo_connect','id'=>(string)$id]]));
     $_COOKIE['TEST']=$payload.'.'.avereo_gate_base64url_encode(hash_hmac('sha256',$payload,$key,true));
     $config=['connect_gate_cookie'=>'TEST','connect_launch_secret'=>$key,'connect_trial_access_file'=>$path];
     ok(avereo_gate_cookie_is_valid($config),'published policy accepts signed active session');
