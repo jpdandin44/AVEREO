@@ -5,13 +5,21 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-11-27
+updated: 2026-11-30
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 30 novembre — Résolution des conflits de PR221
+
+La branche de confirmation est alignée sur `main` à `0371dd847de6eb18e0c51666d0ae5d50f8652e6e`. Les trois conflits documentaires conservent les ajouts sur la suppression et sur la PWA installable. Le répertoire `frontend/` résultant est identique par arbre Git à celui de `64f02bc4e8f1bb6fb4c672afd3722e5698002b4a`, source de la recette combinée : aucun nouveau comportement ni circuit Word/PDF introduit par cette résolution. Les preuves de recette antérieures gardent leur périmètre ; aucune nouvelle installation ni validation humaine créée. Le suivi canonique porte la nouvelle tête et les contrôles sous `suppressionObservation20261129.conflictResolution20261130`.
+
+## 2026-11-29 — Confirmation ciblée des observations
+
+Écart explicite à la corbeille immédiate : dialogue commun aux parcours global/technique, annulation sans mutation et suppression de l’objet exact après confirmation. Cible modifiée ou ambiguë refusée, lecture seule vérifiée par les gestionnaires en plus du verrouillage existant. Les originaux privés ne sont pas supprimés par cette action. Le test natif a aussi révélé `surfacesOptions` inexistant dans les détails techniques ; remplacement minimal par les suggestions déjà calculées pour le constat. [Critères, preuves et réserves](suppression-observation.md). Aucun backend, SQL, droit, propriétaire ou circuit Word/PDF changé ; autres RET28 non développés.
 
 ## 27 novembre — Application installable et hors ligne (Android)
 

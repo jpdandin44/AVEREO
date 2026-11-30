@@ -7,6 +7,8 @@ import ReviewPanel from './ReviewPanel.jsx';
 import SiteConditions from './SiteConditions.jsx';
 import { withSiteConditions } from './siteConditions.js';
 import { observationContextOptions } from './observationContext.js';
+import ObservationDeleteDialog from './ObservationDeleteDialog.jsx';
+import { confirmObservationDeletion } from './observationDeletion.js';
 import DecisionSupportPanel from './DecisionSupportPanel.jsx';
 import InterventionsPanel from './InterventionsPanel.jsx';
 import ScreenDisclosure, { ScreenPresentation, DisclosureControls, useScreenPresentation, excerpt, revealScreenField } from './ScreenDisclosure.jsx';
@@ -1390,6 +1392,8 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   const [draggedId, setDraggedId] = useState('');
   const [dropId, setDropId] = useState('');
   const [orderMessage, setOrderMessage] = useState('');
+  const [deleteRequest, setDeleteRequest] = useState(null);
+  const [deleteMessage, setDeleteMessage] = useState('');
   const [photoCapabilities, setPhotoCapabilities] = useState(null);
   const selectTechnicalObservation = id => {
     const current = document.getElementById(`observation-${activeObservation?.id}`);
@@ -1475,12 +1479,26 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   };
 
   const removeObservation = (id) => {
+    if (readOnly) return;
+    const observation = report.observations.find(item => item.id === id);
+    if (!observation) return;
+    setDeleteMessage('');
+    setDeleteRequest({ observation, number: observationNumber(report, observation) });
+  };
+
+  const confirmDeleteObservation = () => {
+    if (!deleteRequest || readOnly) { setDeleteRequest(null); return; }
     const replacement = emptyObservation();
+    const options = { confirmed: true, replacement };
+    const next = confirmObservationDeletion(report, deleteRequest.observation, options);
+    if (next === report) {
+      setDeleteMessage('L’observation a changé. Vérifiez son contenu avant de demander à nouveau sa suppression.');
+      setDeleteRequest(null);
+      return;
+    }
     if (report.observations.length === 1) presentation.setOpen(`observation-${replacement.id}`, true);
-    setReport((prev) => {
-      const next = prev.observations.filter((obs) => obs.id !== id);
-      return { ...prev, observations: next.length > 0 ? next : [replacement] };
-    });
+    setReport(prev => confirmObservationDeletion(prev, deleteRequest.observation, options));
+    setDeleteRequest(null);
   };
 
   const addPhotos = (obsId, files) => {
@@ -1740,7 +1758,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
           summary={obs.explications || obs.mesures_techniques ? 'Détails renseignés' : 'Facultatif'}>
           <div className="form-grid two">
             <Field label="Élément"><select value={obs.surface} onChange={event => updateObservation(obs.id, { surface: event.target.value })}>
-              <option value="">Sélectionner</option>{optionsWithCurrent(surfacesOptions, obs.surface).map(option => <option key={option}>{option}</option>)}
+              <option value="">Sélectionner</option>{optionsWithCurrent(contextOptions.elements, obs.surface).map(option => <option key={option}>{option}</option>)}
             </select></Field>
             <Field label="Gravité"><select value={obs.gravite} onChange={event => updateObservation(obs.id, { gravite: event.target.value })}>
               {optionsWithCurrent(observationGravities, obs.gravite).map(option => <option key={option}>{option}</option>)}
@@ -1861,6 +1879,9 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
         </>
       )}
 
+      {deleteMessage && <p role="status" className="notice">{deleteMessage}</p>}
+      {deleteRequest && <ObservationDeleteDialog observation={deleteRequest.observation} number={deleteRequest.number}
+        readOnly={readOnly} onCancel={() => setDeleteRequest(null)} onConfirm={confirmDeleteObservation} />}
       <CameraModal open={Boolean(cameraFor)} onClose={() => setCameraFor(null)} onShot={addCameraPhoto} />
     </section>
   );

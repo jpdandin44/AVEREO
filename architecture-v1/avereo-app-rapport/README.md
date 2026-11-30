@@ -5,13 +5,17 @@ title: Rapport AVEREO Pro
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-11-26
+updated: 2026-11-29
 owner: jpdandin
 tags:
   - rapport
   - application
   - connect
 ---
+
+## 29 novembre — Confirmation avant suppression, candidat local
+
+La corbeille des observations ouvre une confirmation ciblée dans Analyse globale et Rapport Technique. Annuler ou Échap conserve le dossier ; confirmer retire uniquement le constat présenté. La [fiche du lot RET28-01](docs/suppression-observation.md) décrit le comportement, les preuves et la revue sur [le service local temporaire](http://127.0.0.1:5198/fixture/). Candidat en attente de revue humaine, sans merge ni livraison par cette session ; les autres fiches RET28 restent à arbitrer. Les sections suivantes conservent leurs états datés.
 
 ## 26 novembre — Améliorations en revue locale
 
