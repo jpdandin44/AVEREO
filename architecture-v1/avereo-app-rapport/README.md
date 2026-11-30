@@ -5,13 +5,17 @@ title: Rapport AVEREO Pro
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-11-29
+updated: 2026-11-30
 owner: jpdandin
 tags:
   - rapport
   - application
   - connect
 ---
+
+## 30 novembre — État de sauvegarde mobile, candidat local
+
+APP30-02 ajoute un bandeau persistant sous les commandes : envoi, confirmation serveur avec compteurs, modifications encore à envoyer et erreur avec reprise explicite. Le bouton natif et les droits existants restent utilisés dans les deux parcours. [Contrat, limites et revue locale](docs/etat-sauvegarde-mobile.md). Ce candidat dépend de la branche de recette préservant PWA/PR221 ; il n’est pas livré.
 
 ## 29 novembre — Confirmation avant suppression, candidat local
 

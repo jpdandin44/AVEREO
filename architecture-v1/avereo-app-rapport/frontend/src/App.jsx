@@ -9,6 +9,8 @@ import { withSiteConditions } from './siteConditions.js';
 import { observationContextOptions } from './observationContext.js';
 import ObservationDeleteDialog from './ObservationDeleteDialog.jsx';
 import { confirmObservationDeletion } from './observationDeletion.js';
+import OnlineSaveFeedback from './OnlineSaveFeedback.jsx';
+import { confirmedOnlineSave, failedOnlineSave } from './onlineSaveFeedback.js';
 import DecisionSupportPanel from './DecisionSupportPanel.jsx';
 import InterventionsPanel from './InterventionsPanel.jsx';
 import ScreenDisclosure, { ScreenPresentation, DisclosureControls, useScreenPresentation, excerpt, revealScreenField } from './ScreenDisclosure.jsx';
@@ -2192,7 +2194,16 @@ function ReportWizard({
   const [onlineSaving, setOnlineSaving] = useState(false);
   const [photoTransfers, setPhotoTransfers] = useState(0);
   const onPhotoTransfer = useCallback(delta => setPhotoTransfers(count => Math.max(0, count + delta)), []);
-  const [onlineStatus, setOnlineStatus] = useState('');
+  const [onlineFeedback, setOnlineFeedback] = useState(null);
+  const [feedbackVisible, setFeedbackVisible] = useState(true);
+  const [lastOnlineSave, setLastOnlineSave] = useState(null);
+  const feedback = photoTransfers > 0 ? {
+    tone: 'progress', title: 'Traitement des photos en cours',
+    message: 'Attendez la fin du traitement des photos avant d’enregistrer le dossier en ligne.',
+  } : lastOnlineSave ? confirmedOnlineSave(lastOnlineSave.saved, {
+    newerChanges: report !== lastOnlineSave.confirmedReport,
+    localDraftFailed: lastOnlineSave.localDraftFailed,
+  }) : onlineFeedback;
   const editable = !onlineSyncEnabled || (canReportAction(authUser, report.onlineReportId ? 'update' : 'create')
     && (!technical || report.onlineReportId || canCreateTechnicalReport(authUser)));
   const setEditableReport = useCallback(value => { if (editable) setReport(value); }, [editable]);
@@ -2231,13 +2242,15 @@ function ReportWizard({
   };
 
   const handleOnlineSave = async () => {
-    if (onlineSaving || !editable) return;
+    if (onlineSaving || onlineRequest.current || !editable) return;
     if (photoTransfers > 0) {
-      setOnlineStatus('Attendez la fin du traitement des photos avant de sauvegarder le dossier en ligne.');
+      setFeedbackVisible(true);
       return;
     }
     if (!authenticated) {
-      setOnlineStatus('Connexion requise pour la sauvegarde en ligne.');
+      setLastOnlineSave(null);
+      setOnlineFeedback(failedOnlineSave(new Error('Connexion requise pour la sauvegarde en ligne.')));
+      setFeedbackVisible(true);
       return;
     }
     const generation = reportGeneration.current;
@@ -2245,7 +2258,10 @@ function ReportWizard({
     const controller = new AbortController();
     onlineRequest.current = controller;
     setOnlineSaving(true);
-    setOnlineStatus('');
+    setLastOnlineSave(null);
+    setOnlineFeedback({ tone: 'progress', title: 'Enregistrement en ligne en cours…',
+      message: 'Envoi et vérification du contenu par le serveur. Attendez sa confirmation avant de fermer ce dossier.' });
+    setFeedbackVisible(true);
     try {
       const saved = await saveOnlineReport(snapshot, accessToken, snapshot.onlineReportId || '', { signal: controller.signal });
       if (controller.signal.aborted || reportGeneration.current !== generation) return;
@@ -2253,17 +2269,20 @@ function ReportWizard({
       const updated = { ...currentReport.current, onlineReportId: saved.id };
       currentReport.current = updated;
       setReport(updated);
-      await saveDraft(updated);
-      const content = saved.content;
-      setOnlineStatus(content
-        ? `${content.observations} observation(s), ${content.photos} photo(s), ${content.plans} plan(s) sauvegardés en ligne et relus sur le serveur.${edited ? ' Des modifications plus récentes restent dans le brouillon : sauvez de nouveau pour les envoyer.' : ''}`
-        : 'Dossier envoyé en ligne. Rouvrez la copie serveur pour vérifier son contenu.');
+      let localDraftFailed = false;
+      try { await saveDraft(updated); } catch { localDraftFailed = true; }
+      if (controller.signal.aborted || reportGeneration.current !== generation) return;
+      setLastOnlineSave({ saved, confirmedReport: edited ? null : updated, localDraftFailed });
+      setOnlineFeedback(null);
+      setFeedbackVisible(true);
     } catch (error) {
       if (error.name !== 'AbortError' && reportGeneration.current === generation) {
         if (error.reportId) setReport(current => ({ ...current, onlineReportId: error.reportId }));
-        setOnlineStatus(error.message || 'Sauvegarde en ligne impossible. Le brouillon est conservé.');
+        setOnlineFeedback(failedOnlineSave(error));
+        setFeedbackVisible(true);
       }
     } finally {
+      if (onlineRequest.current === controller) onlineRequest.current = null;
       if (reportGeneration.current === generation) setOnlineSaving(false);
     }
   };
@@ -2326,8 +2345,12 @@ function ReportWizard({
     await saveDraft(normalized);
     reportGeneration.current += 1;
     onlineRequest.current?.abort();
+    onlineRequest.current = null;
     setOnlineSaving(false);
-    setOnlineStatus('Copie locale chargée. Une sauvegarde en ligne créera un nouveau dossier sous votre compte.');
+    setLastOnlineSave(null);
+    setOnlineFeedback({ tone: 'info', title: 'Copie locale chargée',
+      message: 'Une sauvegarde en ligne créera un nouveau dossier sous votre compte.' });
+    setFeedbackVisible(true);
     currentReport.current = normalized;
     setReport(normalized);
     setCurrentStep(0);
@@ -2403,9 +2426,15 @@ function ReportWizard({
           saving={onlineSaving}
           canSave={editable}
           photoTransfers={photoTransfers}
-          status={onlineStatus}
+          status={feedback ? `${feedback.title}. ${feedback.message}` : ''}
         />
       </main>
+
+      {onlineSyncEnabled && <OnlineSaveFeedback feedback={feedback} visible={feedbackVisible}
+        onDismiss={() => setFeedbackVisible(false)} onShow={() => setFeedbackVisible(true)}
+        onRetry={handleOnlineSave}
+        canRetry={authenticated && editable && !onlineSaving && photoTransfers === 0
+          && (feedback?.tone === 'error' || Boolean(lastOnlineSave && report !== lastOnlineSave.confirmedReport))} />}
 
       <footer className="action-bar">
         <ReportAccountMenu onLocalCopy={handleExportJson} onHome={returnToHome} onLogout={async (event) => {

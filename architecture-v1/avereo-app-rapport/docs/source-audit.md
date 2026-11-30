@@ -13,6 +13,10 @@ tags:
   - securite
 ---
 
+## 2026-11-30 — APP30-02, retour de sauvegarde Rapport
+
+Le bandeau commun conserve son composant et les actions natives : la nouvelle présentation est propre à Rapport, sous sa hauteur réelle. Aucun équivalent de compte, nouveau droit, API ou stockage métier. Retours de serveur, changements récents et erreur locale distingués ; envoi concurrent gardé, réponses périmées ignorées. Logs filtrés sans attribution de compte HTTP, pas de cause réseau/session inventée. [Contrat et contrôles](etat-sauvegarde-mobile.md). Aucun changement Word/PDF ni preuve d’intégrité du dossier réel de Philippe.
+
 ## 30 novembre — Résolution des conflits de PR221
 
 La branche de confirmation est alignée sur `main` à `0371dd847de6eb18e0c51666d0ae5d50f8652e6e`. Les trois conflits documentaires conservent les ajouts sur la suppression et sur la PWA installable. Le répertoire `frontend/` résultant est identique par arbre Git à celui de `64f02bc4e8f1bb6fb4c672afd3722e5698002b4a`, source de la recette combinée : aucun nouveau comportement ni circuit Word/PDF introduit par cette résolution. Les preuves de recette antérieures gardent leur périmètre ; aucune nouvelle installation ni validation humaine créée. Le suivi canonique porte la nouvelle tête et les contrôles sous `suppressionObservation20261129.conflictResolution20261130`.

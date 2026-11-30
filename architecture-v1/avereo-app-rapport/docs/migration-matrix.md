@@ -13,6 +13,10 @@ tags:
   - fonctionnalites
 ---
 
+## 2026-11-30 — APP30-02 sans migration
+
+États d’interface éphémères et présentation persistante de la sauvegarde, commune aux parcours Global/Technique. Aucun nouveau champ JSON, SQL ou identifiant métier ; champs inconnus, photos/préparations, plans et propriétaires restent transmis par le gestionnaire natif. La reprise réutilise l’identifiant existant et reste explicite. [Critères et conservation fictive](etat-sauvegarde-mobile.md). Aucune modification du circuit de validation Word/PDF.
+
 ## 2026-11-29 — Confirmation sans migration de données
 
 RET28-01 ajoute un état de dialogue éphémère, sans champ JSON ni migration SQL. Annuler/Échap conserve le dossier exact ; confirmer retire une seule observation identifiée sans réécrire les autres objets, les plans ou les liens conservés. Le dernier constat est remplacé par la saisie vierge déjà prévue ; les références absentes restent traitées par les filtres existants de restitution. La liste des éléments techniques réutilise les options contextuelles et conserve les valeurs anciennes. [Contrat et comparaisons JSON locales](suppression-observation.md). Aucun nettoyage du stockage privé, conversion de dossier ou changement de propriété.
