@@ -22,6 +22,20 @@
 .online-save-feedback.tone-error { background: #fff5f5; border-color: #b43131; color: #8c2424; }
 .save-feedback-message { display: flex; align-items: flex-start; gap: 12px; }
 .save-feedback-message > svg { flex-shrink: 0; margin-top: 2px; }
+.save-feedback-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border: 3px solid #b8d3ec;
+  border-top-color: #1d5b91;
+  border-radius: 50%;
+  animation: rapport-save-spin 1s linear infinite;
+}
+.compact .save-feedback-spinner { width: 20px; height: 20px; margin-top: 0; }
+@keyframes rapport-save-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .save-feedback-spinner { animation: none; } }
 .save-feedback-message p { margin: 6px 0 0; }
 .save-feedback-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .save-feedback-actions .button { min-height: 44px; }
