@@ -5,12 +5,16 @@ title: Évolutions de Saisie unique
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-11-23
+updated: 2026-11-30
 owner: jpdandin
 tags: [avereo, saisie-unique, documentation]
 ---
 
 # Évolutions de Saisie unique
+
+## 2026-11-30
+
+Un [état des lieux et audit](docs/02-etat-des-lieux-audit.md) de l'application est ajouté (47 tests unitaires et 10 tests d'écran réussis, 14 constats, améliorations par priorité). README, exigences et architecture décrivent désormais l'accès par AVEREO CONNECT, la génération des modèles PDF et Word et la chaîne de livraison ; le livrable de développement local signale qu'il décrit l'état du 6 novembre. `AGENTS.md` de l'application n'est pas modifié.
 
 ## 2026-11-23
 
