@@ -51,7 +51,14 @@ try {
     denied(fn() => avereo_gate_assert_payload(array_merge($payload, ['exp' => time() - 1]), 300));
     denied(fn() => avereo_gate_assert_payload(array_merge($payload, ['iat' => time() + 120]), 300));
     denied(fn() => avereo_gate_assert_payload(array_merge($payload, ['exp' => $payload['iat'] + 301]), 300));
-    $_COOKIE['PASSEPORT_TEST'] = signedPayload(['v' => 1, 'app' => AVEREO_GATE_APP,
+    $_COOKIE['PASSEPORT_TEST'] = $ticket;
+    verify(!avereo_gate_cookie_is_valid($settings), 'Ticket CONNECT refusé comme session.');
+    denied(fn() => passeport_session($settings));
+    $sessionCookie = signedPayload(array_replace($payload, ['kind' => 'gate',
+        'nonce' => avereo_gate_base64url_encode(random_bytes(24))]), $secret);
+    denied(fn() => avereo_gate_exchange_ticket($settings, $sessionCookie));
+    denied(fn() => passeport_exchange($settings + ['storage_enabled' => true], $sessionCookie));
+    $_COOKIE['PASSEPORT_TEST'] = signedPayload(['v' => 1, 'app' => AVEREO_GATE_APP, 'kind' => 'gate',
         'iat' => time(), 'exp' => time() + 900, 'nonce' => avereo_gate_base64url_encode(random_bytes(24))], $secret);
     verify(avereo_gate_cookie_is_valid($settings), 'Session applicative signée acceptée.');
     $_COOKIE['PASSEPORT_TEST'] .= 'invalid';
@@ -63,7 +70,7 @@ try {
     $rule = ['status'=>'active','not_before'=>0,'not_after'=>PHP_INT_MAX,'applications'=>['passeport-immo']];
     $write = static fn(array $value) => file_put_contents($policy, json_encode(['version'=>1,'accounts'=>['42'=>$value]], JSON_THROW_ON_ERROR));
     $write($rule);
-    $_COOKIE['PASSEPORT_TEST'] = signedPayload($payload, $secret);
+    $_COOKIE['PASSEPORT_TEST'] = signedPayload($payload + ['kind' => 'gate'], $secret);
     verify(passeport_identity(passeport_session($scoped)) === 'avereo_connect:42', 'Session Passeport autorisée avant archivage.');
     $unconsumed = signedPayload(array_replace($payload, ['nonce'=>avereo_gate_base64url_encode(random_bytes(24))]), $secret);
     $write(array_replace($rule,['status'=>'revoked']));
@@ -72,7 +79,7 @@ try {
     $write($rule + ['sessions_revoked_at'=>$payload['iat']]);
     denied(fn() => passeport_session($scoped));
     denied(fn() => passeport_exchange($scoped, $unconsumed));
-    $new = array_replace($payload,['iat'=>$payload['iat']+1,'exp'=>$payload['iat']+120]);
+    $new = array_replace($payload,['kind'=>'gate','iat'=>$payload['iat']+1,'exp'=>$payload['iat']+120]);
     $_COOKIE['PASSEPORT_TEST'] = signedPayload($new, $secret);
     verify(passeport_session($scoped)['iat'] === $new['iat'], 'Nouvelle session acceptée après restauration.');
     $new['identity']['id'] = '43';

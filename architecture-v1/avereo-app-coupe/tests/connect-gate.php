@@ -52,6 +52,7 @@ $issuedAt = time();
 $cookiePayload = avereo_gate_base64url_encode(json_encode([
     'v' => 2,
     'app' => 'coupe',
+    'kind' => 'gate',
     'iat' => $issuedAt,
     'exp' => $issuedAt + 300,
     'nonce' => avereo_gate_base64url_encode(random_bytes(24)),
@@ -118,6 +119,26 @@ try {
         'Le code application doit etre lie au ticket.',
     );
 }
+
+// Un ticket de lancement ne doit jamais valoir cookie de session, ni l'inverse.
+$_COOKIE[$config['connect_gate_cookie']] = gate_test_ticket('coupe', $secret, avereo_gate_base64url_encode(random_bytes(24)));
+gate_test_assert(
+    !avereo_gate_cookie_is_valid($config),
+    'Un ticket CONNECT ne doit pas etre accepte comme cookie de session.',
+);
+$sessionCookie = $cookiePayload . '.' . avereo_gate_base64url_encode(
+    hash_hmac('sha256', $cookiePayload, $secret, true),
+);
+try {
+    avereo_gate_exchange_ticket($config, $sessionCookie);
+    throw new LogicException('Un cookie de session aurait du etre refuse comme ticket.');
+} catch (RuntimeException $exception) {
+    gate_test_assert(
+        $exception->getMessage() === 'Un cookie ne peut pas servir de ticket.',
+        'Le cookie de session doit etre refuse comme ticket.',
+    );
+}
+unset($_COOKIE[$config['connect_gate_cookie']]);
 
 foreach (glob($directory . DIRECTORY_SEPARATOR . '*.used') ?: [] as $file) {
     unlink($file);

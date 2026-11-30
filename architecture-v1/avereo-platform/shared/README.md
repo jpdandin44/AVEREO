@@ -13,7 +13,7 @@ tags: [avereo, acces, documentation]
 
 ## Sources actives
 
-`connect-gate.php` est le sas PHP copié par les scripts de génération. `connect-gate.config.example.php` documente sa configuration privée. Le contrôle des comptes temporaires est qualifié par les tests du socle. La phrase initiale ci-dessous décrit le cadrage d’origine. [Architecture courante](../architecture.md).
+`connect-gate.php` est le sas PHP copié par les scripts de génération. `connect-gate.config.example.php` documente sa configuration privée. Le contrôle des comptes temporaires est qualifié par les tests du socle. Le cookie de session porte `kind: gate` : il est exigé à la lecture et refusé à l'échange, pour qu'un ticket CONNECT ne vaille jamais session (mêmes règles dans les sas Coupe, Rapport, Passeport et Développements Projet). La phrase initiale ci-dessous décrit le cadrage d’origine. [Architecture courante](../architecture.md).
 
 ﻿# Shared
 

@@ -28,7 +28,7 @@ def php_string(value):
 
 def cookie(identity='1', expired=False):
     now = int(time.time())
-    payload = {'v': 1, 'app': 'projet', 'iat': now - (1900 if expired else 1), 'exp': now - 1 if expired else now + 1200, 'nonce': 'synthetic-nonce-for-planning-test', 'identity': {'provider': 'avereo_connect', 'id': identity}}
+    payload = {'v': 1, 'app': 'projet', 'kind': 'gate', 'iat': now - (1900 if expired else 1), 'exp': now - 1 if expired else now + 1200, 'nonce': 'synthetic-nonce-for-planning-test', 'identity': {'provider': 'avereo_connect', 'id': identity}}
     encode = lambda data: base64.urlsafe_b64encode(data).decode().rstrip('=')
     encoded = encode(json.dumps(payload).encode())
     return encoded + '.' + encode(hmac.new(SECRET.encode(), encoded.encode(), hashlib.sha256).digest())

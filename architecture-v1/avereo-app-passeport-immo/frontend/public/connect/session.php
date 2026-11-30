@@ -53,6 +53,9 @@ function passeport_session(array $config): array
         (string) ($_COOKIE[$config['connect_gate_cookie']] ?? ''),
         (string) $config['connect_launch_secret'],
     );
+    if (($payload['kind'] ?? null) !== 'gate') {
+        throw new RuntimeException('Cookie de passerelle attendu.');
+    }
     avereo_gate_assert_payload($payload, max(300, min(43200, (int) $config['connect_gate_session_seconds'])));
     passeport_identity($payload);
     passeport_assert_access($config, $payload);
@@ -66,13 +69,16 @@ function passeport_exchange(array $config, string $ticket): void
         return;
     }
     $payload = avereo_gate_decode_signed($ticket, (string) $config['connect_launch_secret']);
+    if (array_key_exists('kind', $payload)) {
+        throw new RuntimeException('Un cookie ne peut pas servir de ticket.');
+    }
     avereo_gate_assert_payload($payload, max(30, min(300, (int) $config['connect_launch_max_seconds'])));
     passeport_identity($payload);
     passeport_assert_access($config, $payload);
     avereo_gate_consume_nonce($config, $payload['nonce']);
     $now = time();
     $payload = [
-        'v' => 1, 'app' => AVEREO_GATE_APP, 'iat' => $now,
+        'v' => 1, 'app' => AVEREO_GATE_APP, 'kind' => 'gate', 'iat' => $now,
         'exp' => $now + max(300, min(43200, (int) $config['connect_gate_session_seconds'])),
         'nonce' => avereo_gate_base64url_encode(random_bytes(24)), 'identity' => $payload['identity'],
         'remembered' => ($payload['remembered'] ?? false) === true,

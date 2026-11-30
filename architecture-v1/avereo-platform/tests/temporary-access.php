@@ -48,6 +48,8 @@ $sign = static function(array $value) use ($secret): string {
     $encoded = avereo_gate_base64url_encode(json_encode($value, JSON_THROW_ON_ERROR));
     return $encoded . '.' . avereo_gate_base64url_encode(hash_hmac('sha256', $encoded, $secret, true));
 };
+// Session cookies carry kind=gate; launch tickets never do.
+$cookie = static fn(array $value): string => $sign($value + ['kind'=>'gate']);
 $write = static function(array $rules) use ($file): void {
     file_put_contents($file, json_encode(['version'=>1,'accounts'=>$rules], JSON_THROW_ON_ERROR));
 };
@@ -61,7 +63,7 @@ $exchange = static function(string $ticket) use ($config,$app): void {
 };
 try {
     $write(['42'=>$rule]);
-    $_COOKIE['TEMPORARY_ACCESS_TEST'] = $sign($payload);
+    $_COOKIE['TEMPORARY_ACCESS_TEST'] = $cookie($payload);
     $originalCookie = $_COOKIE['TEMPORARY_ACCESS_TEST'];
     verify_temporary($valid(), 'selected application accepts an active temporary account');
     foreach ([
@@ -77,7 +79,7 @@ try {
         $denied = false;
         try { $exchange($sign(array_replace($payload,['nonce'=>avereo_gate_base64url_encode(random_bytes(24))]))); } catch (Throwable) { $denied = true; }
         verify_temporary($denied, $label . ' also denies ticket exchange');
-        $_COOKIE['TEMPORARY_ACCESS_TEST'] = $sign(array_replace($payload,['identity'=>['provider'=>'avereo_connect','id'=>'43']]));
+        $_COOKIE['TEMPORARY_ACCESS_TEST'] = $cookie(array_replace($payload,['identity'=>['provider'=>'avereo_connect','id'=>'43']]));
         verify_temporary($valid(), $label . ' does not affect another account');
         $_COOKIE['TEMPORARY_ACCESS_TEST'] = $originalCookie;
     }
@@ -85,7 +87,7 @@ try {
     verify_temporary($valid(),'permanent account remains supported');
     $write(['42'=>$rule]);
     $anonymous=$payload;unset($anonymous['identity']);
-    $_COOKIE['TEMPORARY_ACCESS_TEST']=$sign($anonymous);
+    $_COOKIE['TEMPORARY_ACCESS_TEST']=$cookie($anonymous);
     verify_temporary(!$valid(),'old anonymous cookie denied when account policy is configured');
     $_COOKIE['TEMPORARY_ACCESS_TEST']=$originalCookie;
     file_put_contents($file,'invalid JSON');
