@@ -33,11 +33,20 @@ if ($method === 'DELETE') {
     vision_json_response(200, ['ok' => true]);
 }
 // Même dossier qu'à l'écriture : l'identifiant enregistré du projet, jamais la valeur reçue.
-$path = $directory . '/' . $project['public_id'] . '/' . $id;
+$path = $directory . '/' . $project['public_id'] . '/' . $media['id'];
 if (is_link(dirname($path)) || is_link($path) || !is_file($path)) vision_error(404, 'not_found', 'Photo introuvable.');
 header('Content-Type: ' . $media['mime']);
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: private, max-age=86400');
 header('Vary: Cookie, Authorization, X-Vision-Expected-Identity');
 header('Content-Disposition: inline');
-readfile($path);
+if ($media['kind'] !== 'video') { readfile($path); exit; }
+header('Accept-Ranges: bytes');
+$size=(int)$media['size_bytes'];
+try { [$start,$end]=vision_media_range($_SERVER['HTTP_RANGE'] ?? null,$size); }
+catch (VisionHttpException $e) { header('Content-Range: bytes */'.$size); throw $e; }
+if (isset($_SERVER['HTTP_RANGE'])) { http_response_code(206); header("Content-Range: bytes $start-$end/$size"); }
+header('Content-Length: '.($end-$start+1));
+$file=fopen($path,'rb'); fseek($file,$start); $remaining=$end-$start+1;
+while ($remaining>0 && !feof($file)) { $block=fread($file,min(65536,$remaining)); if($block === false || $block === '') break; echo $block; $remaining-=strlen($block); }
+fclose($file);

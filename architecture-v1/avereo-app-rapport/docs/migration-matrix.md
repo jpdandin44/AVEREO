@@ -5,7 +5,7 @@ title: Matrice de migration fonctionnelle
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-11-29
+updated: 2026-11-30
 owner: jpdandin
 tags:
   - rapport
@@ -16,6 +16,10 @@ tags:
 ## 2026-11-29 — Confirmation sans migration de données
 
 RET28-01 ajoute un état de dialogue éphémère, sans champ JSON ni migration SQL. Annuler/Échap conserve le dossier exact ; confirmer retire une seule observation identifiée sans réécrire les autres objets, les plans ou les liens conservés. Le dernier constat est remplacé par la saisie vierge déjà prévue ; les références absentes restent traitées par les filtres existants de restitution. La liste des éléments techniques réutilise les options contextuelles et conserve les valeurs anciennes. [Contrat et comparaisons JSON locales](suppression-observation.md). Aucun nettoyage du stockage privé, conversion de dossier ou changement de propriété.
+
+## 27 novembre — Installable et hors ligne, sans migration SQL
+
+Ajout : installation sur Android, réouverture sans réseau sur le brouillon local, bandeaux « Hors ligne » / « Session expirée » et bouton « Se reconnecter ». Brouillon, import/export, photos, dictée et génération de rapport conservés ; aucune table ni API modifiée. [Contrat et recette](application-installable.md).
 
 ## 26 novembre — Extension sans migration SQL
 

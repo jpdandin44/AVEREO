@@ -4,6 +4,7 @@
 //
 // Plusieurs onglets peuvent partager la même base locale : le moteur ne garde AUCUN état de projet en mémoire. Chaque opération relit
 // l'état enregistré sous un verrou (Web Locks entre onglets quand le navigateur les offre, sinon une file dans l'onglet), puis réécrit.
+import { envoiAutorise } from "./tus.js";
 import { creerBatiment, creerNiveau } from "../domain/modele.js";
 import { ErreurApi, estCoupure } from "../services/api.js";
 import { assemblerBatiment } from "./assembler.js";
@@ -71,7 +72,7 @@ function indicesRefuses(champs) {
  * `delaiOuvertureMs` : attente maximale de la première réception à l'ouverture d'un projet vide (0 : ne pas attendre ;
  * Infinity : attendre sans limite, pour les tests). `nomCanal` : nom commun aux onglets d'un même compte (verrous et messages).
  */
-export function creerMoteur({ stockage, api, deviceId, maintenant = () => new Date().toISOString(), delaiOuvertureMs = 3000, nomCanal = "", verrouExterne }) {
+export function creerMoteur({ stockage, api, deviceId, maintenant = () => new Date().toISOString(), delaiOuvertureMs = 3000, nomCanal = "", verrouExterne, typeConnexion = () => globalThis.navigator?.connection?.type }) {
   const ecouteurs = new Set();
   const verrous = new Map();
   const drapeaux = new Map(); // état de session de l'onglet (projet archivé, introuvable, taille de lot) : jamais persisté
@@ -333,15 +334,34 @@ export function creerMoteur({ stockage, api, deviceId, maintenant = () => new Da
   }
   async function envoyerMedias(projetId) {
     if (!stockage.listerMedias) return;
-    for (const media of await stockage.listerMedias(projetId)) {
-      if (media.etat !== "a-envoyer" || media.erreur) continue;
+    for (let media of (await stockage.listerMedias(projetId)).sort((a,b)=>Number(a.kind==="video")-Number(b.kind==="video"))) {
       const p = await chargerProjet(projetId);
       const objet = p.objets.get(media.id);
+      if(media.kind === "video" && objet?.deleted && !media.supprimer) {
+        media={...media,supprimer:true,etat:"a-envoyer",erreur:null};
+        await stockage.sauverMedia(media);
+      }
+      if (!["a-envoyer","attente-wifi","en-cours"].includes(media.etat) || media.erreur) continue;
+      if (media.kind === "video" && !media.supprimer && !envoiAutorise({type:typeConnexion(),choixUtilisateur:media.choixUtilisateur})) {
+        await stockage.sauverMedia({...media,etat:"attente-wifi"}); continue;
+      }
       if (p.file.some(e => e.objectId === media.id)) continue;
       if (!media.supprimer && (!objet || objet.deleted || objet.rev < 1)) continue;
       try {
-        if (media.supprimer) await api.supprimerMedia(projetId, media.id);
-        else await api.envoyerMedia(projetId, media);
+        const persister = async champs => {
+          const actuel=await stockage.lireMedia(projetId,media.id);
+          if(actuel) await stockage.sauverMedia({...actuel,...champs});
+        };
+        if (media.supprimer) {
+          if(media.kind === "video") await api.abandonnerVideo?.(projetId,media).catch(e=>{if(![404,410].includes(e.statut)) throw e;});
+          await api.supprimerMedia(projetId, media.id);
+        } else if(media.kind === "video") {
+          await persister({etat:"en-cours"});
+          await api.envoyerVideo(projetId,media,{
+            onEtat: persister,
+            onProgression: ({envoyes,total}) => notifier({type:"video-progression",id:media.id,envoyes,total}),
+          });
+        } else await api.envoyerMedia(projetId, media);
         // Relire : une suppression locale peut avoir été demandée pendant le PUT.
         const actuel = await stockage.lireMedia(projetId, media.id);
         if (actuel?.supprimer && !media.supprimer) continue;
@@ -353,7 +373,7 @@ export function creerMoteur({ stockage, api, deviceId, maintenant = () => new Da
         if (media.supprimer && e.statut === 404) { await stockage.retirerMedia(projetId, media.id); continue; }
         if (e.statut >= 400 && e.statut < 500) {
           const actuel = await stockage.lireMedia(projetId, media.id);
-          await stockage.sauverMedia({ ...actuel, erreur: { statut: e.statut, message: e.message } });
+          await stockage.sauverMedia({ ...actuel, ...(media.kind === "video" ? {etat:"erreur"} : {}), erreur: { statut: e.statut, message: e.message } });
           notifier({ type: "media-refuse", projetId, id: media.id });
         } else { definirReseau(estCoupure(e) ? "hors-ligne" : "erreur"); return; }
       }
@@ -542,7 +562,7 @@ export function creerMoteur({ stockage, api, deviceId, maintenant = () => new Da
 
   /** Nombre de modifications non envoyées (projet donné, ou tous les projets connus plus les opérations sur les projets). */
   async function compterEnAttente(projetId) {
-    if (projetId) return (await stockage.chargerProjet(projetId)).file.length + ((await stockage.listerMedias?.(projetId)) ?? []).filter(m => m.etat === "a-envoyer").length;
+    if (projetId) return (await stockage.chargerProjet(projetId)).file.length + ((await stockage.listerMedias?.(projetId)) ?? []).filter(m => m.etat !== "envoye").length;
     const operations = await stockage.lireOperations();
     let total = operations.length;
     for (const id of new Set([...ouverts, ...(await stockage.listerProjetsEnAttente()), ...((await stockage.lireMeta("projets-medias")) ?? [])])) total += await compterEnAttente(id);
@@ -567,9 +587,14 @@ export function creerMoteur({ stockage, api, deviceId, maintenant = () => new Da
     },
     lireMedia: (projectId, id) => stockage.lireMedia(projectId, id),
     listerMedias: (projectId) => stockage.listerMedias(projectId),
+    async envoyerVideoMaintenant(projectId,id) {
+      const media=await stockage.lireMedia(projectId,id);
+      if(media?.kind === "video") await stockage.sauverMedia({...media,choixUtilisateur:"envoyer-maintenant",etat:"a-envoyer",erreur:null});
+      return synchroniserProjet(projectId);
+    },
     async reessayerMedia(projectId, id) {
       const media = await stockage.lireMedia(projectId, id);
-      if (media) await stockage.sauverMedia({ ...media, erreur: null });
+      if (media) await stockage.sauverMedia({ ...media, etat:"a-envoyer", erreur: null });
       notifier({ type: "local", projetId: projectId });
     },
     telechargerMedia: (projectId, id) => api.telechargerMedia(projectId, id),

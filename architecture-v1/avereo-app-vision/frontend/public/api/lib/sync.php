@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/terrain.php';
 
-const VISION_SYNC_KINDS = ['batiment', 'niveau', 'piece', 'ouverture', 'photo', 'commentaire'];
+const VISION_SYNC_KINDS = ['batiment', 'niveau', 'piece', 'ouverture', 'photo', 'commentaire', 'video'];
 const VISION_SYNC_MAX_CHANGES = 100;
 const VISION_SYNC_MAX_BODY_BYTES = 262144;
 const VISION_SYNC_MAX_DATA_BYTES = 8192;
@@ -44,7 +44,7 @@ function vision_sync_validate_data(string $kind, mixed $data, string $path, arra
         $errors[$path] = 'Objet JSON attendu.';
         return null;
     }
-    if (in_array($kind, ['photo', 'commentaire'], true)) {
+    if (in_array($kind, ['photo', 'commentaire', 'video'], true)) {
         if (!vision_terrain_valid($kind, $data) || strlen(json_encode($data)) > VISION_SYNC_MAX_DATA_BYTES) {
             $errors[$path] = 'Objet terrain invalide ou trop volumineux.';
             return null;
@@ -173,7 +173,7 @@ function vision_sync_validate_request(array $body): array
                 $errors["$path.object_id"] = 'Identifiant d\'objet invalide.';
             }
             $kind = $change['kind'] ?? null;
-            if ($kind === 'photo' && !vision_media_uuid($change['object_id'] ?? null)) $errors["$path.object_id"] = 'UUID de photo attendu.';
+            if (in_array($kind, ['photo','video'], true) && !vision_media_uuid($change['object_id'] ?? null)) $errors["$path.object_id"] = 'UUID de photo attendu.';
             if (!in_array($kind, VISION_SYNC_KINDS, true)) {
                 $errors["$path.kind"] = 'Type d\'objet inconnu.';
             }

@@ -5,7 +5,7 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-29
+updated: 2026-11-30
 owner: jpdandin
 tags:
   - rapport
@@ -15,6 +15,10 @@ tags:
 ## 2026-11-29 — Confirmation de suppression, candidat local RET28-01
 
 Dialogue identifiant le constat, focus sur Annuler, sortie par Échap sans modification et confirmation limitée à la cible exacte dans les deux parcours. Les contenus voisins et médias partagés sont conservés. Correction minimale d’une liste inexistante qui bloquait l’affichage des constats techniques. [Contrat, contrôles et limites](docs/suppression-observation.md). Revue humaine locale attendue ; aucun merge, déploiement ou nouveau droit.
+
+## 2026-11-27 — Rapport installable sur Android, hors ligne et reconnexion
+
+Manifeste, icônes provisoires et service worker produit au build sans dépendance. Sans réseau, Rapport se rouvre sur le brouillon du téléphone avec la dernière identité confirmée (bandeau « Hors ligne ») ; au retour du réseau, une session refusée affiche « Se reconnecter » vers CONNECT. API, sas, authentification et RGA jamais mis en cache ; aucune migration. [Détails et vérifications](docs/application-installable.md).
 
 ## 2026-11-26 — Candidat contexte observations et export
 

@@ -67,6 +67,12 @@ const CHEMINS = {
       <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
     </>
   ),
+  video: (
+    <>
+      <rect x="3" y="6" width="13" height="12" rx="2" />
+      <path d="m16 10 5-3v10l-5-3" />
+    </>
+  ),
 };
 
 /** @param {{nom: keyof typeof CHEMINS, className?: string}} props */
