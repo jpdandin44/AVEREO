@@ -5,12 +5,16 @@ title: AVEREO UNI — développement local (lots L1 à L6)
 status: draft
 version: git
 created: 2026-11-02
-updated: 2026-11-06
+updated: 2026-11-30
 owner: jpdandin
 tags: [avereo, uni, phase-1, developpement-local]
 ---
 
 # AVEREO UNI — développement local (lots L1 à L6)
+
+> **État au 6 novembre 2026.** Depuis, la PR #179 a ajouté le pilotage, la génération des modèles PDF et Word originaux
+> et l'entrée par AVEREO CONNECT ; les tests sont passés à 47 tests unitaires et 10 tests d'écran. État actuel :
+> [état des lieux du 30 novembre](02-etat-des-lieux-audit.md).
 
 ## 1. Résultat
 
