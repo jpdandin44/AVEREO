@@ -27,6 +27,10 @@ export function validerCommentaire(commentaire) {
 export function positionCommentaire(niveau, commentaire) {
   const c = commentaire.cible;
   if (c.type === "point") return { xMm: c.xMm, yMm: c.yMm };
+  if (c.type === "video") {
+    const v = (niveau.videos ?? []).find(v => v.id === c.videoId);
+    return v ? { xMm: v.xMm, yMm: v.yMm } : null;
+  }
   if (c.type === "photo") {
     const p = (niveau.photos ?? []).find((p) => p.id === c.photoId);
     return p ? { xMm: p.xMm, yMm: p.yMm } : null;
@@ -47,6 +51,8 @@ export function positionCommentaire(niveau, commentaire) {
 export function commentairesConcernes(niveau, cible) {
   const p = niveau.pieces.find((p) => p.id === cible.pieceId);
   return (niveau.commentaires ?? []).filter(({ cible: c }) => {
+    if (cible.type === "video") return c.type === "video" && c.videoId === cible.videoId;
+    if (cible.type === "piece" && c.type === "video") return (niveau.videos ?? []).some(v => v.id === c.videoId && v.pieceId === cible.pieceId);
     if (cible.type === "photo") return c.type === "photo" && c.photoId === cible.photoId;
     if (c.pieceId !== cible.pieceId) return false;
     if (cible.type === "piece") return c.type === "piece" || c.type === "mur";
@@ -78,6 +84,11 @@ export function supprimerCible(niveau, cible, choix) {
     return [c];
   });
   return { ok: true, niveau: { ...niveau, pieces, commentaires,
+    ...((niveau.videos || cible.type === "video") ? { videos: (niveau.videos ?? []).flatMap(v => {
+      if (cible.type === "video" && v.id === cible.videoId) return [];
+      if (cible.type === "piece" && v.pieceId === cible.pieceId) return choix === "supprimer" ? [] : [{ ...v, pieceId: null }];
+      return [v];
+    }) } : {}),
     ...(cible.type === "photo" ? { photos: (niveau.photos ?? []).filter((p) => p.id !== cible.photoId) } : {}) }, concernes };
 }
 

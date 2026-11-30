@@ -3,6 +3,8 @@
 // En développement local seulement, un jeton de test peut être lu dans frontend/.env.development.local (jamais embarqué
 // dans un build : ce fichier n'est lu que par `npm run dev`).
 
+import { creerTus } from "../sync/tus.js";
+
 /** Le serveur est injoignable : coupure réseau (statut 0) ou passerelle sans réponse (502, 504). @param {{statut: number}} erreur */
 export function estCoupure(erreur) {
   return erreur.statut === 0 || erreur.statut === 502 || erreur.statut === 504;
@@ -84,7 +86,20 @@ export function creerClient({ fetchImpl = (...a) => globalThis.fetch(...a), base
     return donnees;
   }
 
+  function tus(project, media, onEtat) {
+    const entetes = {};
+    if(jeton) { entetes.Authorization=`Bearer ${jeton}`; if(utilisateur) entetes["X-Vision-Local-User"]=utilisateur; }
+    if(identiteAttendue) entetes["X-Vision-Expected-Identity"]=identiteAttendue;
+    return creerTus({fetchImpl,endpoint:`${base}televersement.php?project=${encodeURIComponent(project)}`,entetes,uploadUrl:media.uploadUrl,onEtat});
+  }
   return {
+    async envoyerVideo(project,media,{onEtat,onProgression,signal}={}) {
+      const client=tus(project,media,onEtat);
+      // POST est idempotent, rattache aussi les m?tadonn?es utiles pour recr?er apr?s expiration.
+      const debut=await client.creerEnvoi({media:media.id,mime:media.mime,sha256:media.sha256},media.blob.size,signal);
+      await client.envoyerMorceaux(media.blob,{debut,onProgression,signal});
+    },
+    async abandonnerVideo(project,media) { if(media.uploadUrl) await tus(project,media).abandonner(); },
     envoyerMedia: (project, media) => appeler("PUT", "medias.php", { requete: { project, id: media.id }, brut: media.blob, mime: media.mime, sha256: media.sha256 }),
     supprimerMedia: (project, id) => appeler("DELETE", "medias.php", { requete: { project, id } }),
     telechargerMedia: (project, id) => appeler("GET", "medias.php", { requete: { project, id }, binaire: true }),

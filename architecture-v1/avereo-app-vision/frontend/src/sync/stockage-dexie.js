@@ -50,6 +50,7 @@ export function creerStockageDexie({ nom, indexedDB, IDBKeyRange }) {
   });
 
   base.version(2).stores({ medias: "[projectId+id], projectId, etat" });
+  base.version(3).stores({ medias: "[projectId+id], projectId, etat, kind" });
   return {
     sauverMedia: (media) => base.table("medias").put(media),
     lireMedia: (projectId, id) => base.table("medias").get([projectId, id]),

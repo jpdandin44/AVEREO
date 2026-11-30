@@ -7,6 +7,8 @@ import ReviewPanel from './ReviewPanel.jsx';
 import SiteConditions from './SiteConditions.jsx';
 import { withSiteConditions } from './siteConditions.js';
 import { observationContextOptions } from './observationContext.js';
+import ObservationDeleteDialog from './ObservationDeleteDialog.jsx';
+import { confirmObservationDeletion } from './observationDeletion.js';
 import DecisionSupportPanel from './DecisionSupportPanel.jsx';
 import InterventionsPanel from './InterventionsPanel.jsx';
 import ScreenDisclosure, { ScreenPresentation, DisclosureControls, useScreenPresentation, excerpt, revealScreenField } from './ScreenDisclosure.jsx';
@@ -123,8 +125,10 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  WifiOff,
   X,
 } from 'lucide-react';
+import { etatSession, lienReconnexion, lireIdentite, memoriserIdentite, oublierIdentite } from './sessionHorsLigne.js';
 
 const DRAFT_KEY = 'avereo-rapport-draft-v2';
 const LEGACY_DRAFT_KEY = 'draftReport';
@@ -516,9 +520,35 @@ function ReportAccountMenu({ onHome, onLogout, onLocalCopy }) {
     <avereo-account-menu preferences-app="rapport" preferences-label="Rapport" preferences-fields={JSON.stringify(rapportPreferences)}>
       <button slot="items" type="button" onClick={onHome || (() => document.querySelector('main')?.scrollIntoView())}>Mes projets</button>
       {onLocalCopy && <button slot="local-copy" data-avereo-save="local" data-avereo-proxy="" onClick={onLocalCopy}>Exporter le rapport JSON</button>}
-      {ONLINE_SYNC_ENABLED ? <a slot="logout" href="/connect/logout.php" onClick={onLogout}>Se déconnecter</a> : <span slot="logout" hidden></span>}
+      {ONLINE_SYNC_ENABLED ? <a slot="logout" href="/connect/logout.php" onClick={(event) => { oublierIdentite(localStorage); onLogout?.(event); }}>Se déconnecter</a> : <span slot="logout" hidden></span>}
     </avereo-account-menu>
   );
+}
+
+function portailConnect() {
+  return document.querySelector('meta[name="avereo-connect-portal"]')?.content || '';
+}
+
+// Application installée : état de la session affiché en texte et icône, jamais par la seule couleur.
+function BandeauSession({ etat }) {
+  if (etat === 'horsLigne') {
+    return (
+      <p role="status" className="notice warning session-banner">
+        <WifiOff size={18} aria-hidden="true" />
+        <span>Hors ligne. Le brouillon reste enregistré sur ce téléphone ; la sauvegarde en ligne, les photos originales et les exports reprendront au retour du réseau.</span>
+      </p>
+    );
+  }
+  if (etat === 'expiree') {
+    return (
+      <p role="alert" className="notice warning session-banner">
+        <AlertTriangle size={18} aria-hidden="true" />
+        <span>Session expirée. Votre brouillon est conservé sur ce téléphone.</span>
+        <a className="button primary" href={lienReconnexion(portailConnect())}>Se reconnecter</a>
+      </p>
+    );
+  }
+  return null;
 }
 
 function ButtonCard({ active, title, description, onClick }) {
@@ -1362,6 +1392,8 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   const [draggedId, setDraggedId] = useState('');
   const [dropId, setDropId] = useState('');
   const [orderMessage, setOrderMessage] = useState('');
+  const [deleteRequest, setDeleteRequest] = useState(null);
+  const [deleteMessage, setDeleteMessage] = useState('');
   const [photoCapabilities, setPhotoCapabilities] = useState(null);
   const selectTechnicalObservation = id => {
     const current = document.getElementById(`observation-${activeObservation?.id}`);
@@ -1447,12 +1479,26 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   };
 
   const removeObservation = (id) => {
+    if (readOnly) return;
+    const observation = report.observations.find(item => item.id === id);
+    if (!observation) return;
+    setDeleteMessage('');
+    setDeleteRequest({ observation, number: observationNumber(report, observation) });
+  };
+
+  const confirmDeleteObservation = () => {
+    if (!deleteRequest || readOnly) { setDeleteRequest(null); return; }
     const replacement = emptyObservation();
+    const options = { confirmed: true, replacement };
+    const next = confirmObservationDeletion(report, deleteRequest.observation, options);
+    if (next === report) {
+      setDeleteMessage('L’observation a changé. Vérifiez son contenu avant de demander à nouveau sa suppression.');
+      setDeleteRequest(null);
+      return;
+    }
     if (report.observations.length === 1) presentation.setOpen(`observation-${replacement.id}`, true);
-    setReport((prev) => {
-      const next = prev.observations.filter((obs) => obs.id !== id);
-      return { ...prev, observations: next.length > 0 ? next : [replacement] };
-    });
+    setReport(prev => confirmObservationDeletion(prev, deleteRequest.observation, options));
+    setDeleteRequest(null);
   };
 
   const addPhotos = (obsId, files) => {
@@ -1712,7 +1758,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
           summary={obs.explications || obs.mesures_techniques ? 'Détails renseignés' : 'Facultatif'}>
           <div className="form-grid two">
             <Field label="Élément"><select value={obs.surface} onChange={event => updateObservation(obs.id, { surface: event.target.value })}>
-              <option value="">Sélectionner</option>{optionsWithCurrent(surfacesOptions, obs.surface).map(option => <option key={option}>{option}</option>)}
+              <option value="">Sélectionner</option>{optionsWithCurrent(contextOptions.elements, obs.surface).map(option => <option key={option}>{option}</option>)}
             </select></Field>
             <Field label="Gravité"><select value={obs.gravite} onChange={event => updateObservation(obs.id, { gravite: event.target.value })}>
               {optionsWithCurrent(observationGravities, obs.gravite).map(option => <option key={option}>{option}</option>)}
@@ -1833,6 +1879,9 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
         </>
       )}
 
+      {deleteMessage && <p role="status" className="notice">{deleteMessage}</p>}
+      {deleteRequest && <ObservationDeleteDialog observation={deleteRequest.observation} number={deleteRequest.number}
+        readOnly={readOnly} onCancel={() => setDeleteRequest(null)} onConfirm={confirmDeleteObservation} />}
       <CameraModal open={Boolean(cameraFor)} onClose={() => setCameraFor(null)} onShot={addCameraPhoto} />
     </section>
   );
@@ -2361,7 +2410,7 @@ function ReportWizard({
       <footer className="action-bar">
         <ReportAccountMenu onLocalCopy={handleExportJson} onHome={returnToHome} onLogout={async (event) => {
           event.preventDefault();
-          try { await saveDraft(report); window.location.assign('/connect/logout.php'); }
+          try { await saveDraft(report); oublierIdentite(localStorage); window.location.assign('/connect/logout.php'); }
           catch { notify('Brouillon non enregistré. Exportez une copie JSON avant de vous déconnecter.'); }
         }} />
         <nav aria-label="Navigation entre les étapes">
@@ -2403,10 +2452,15 @@ function AccessGate({ authConfig, authError, onOAuthLogin }) {
           )}
           <div className="auth-actions">
             {connectMode ? (
-              <a className="button primary" href="/connect/logout.php">
-                <ShieldCheck size={18} />
-                Revenir a AVEREO CONNECT
-              </a>
+              <>
+                <a className="button primary" href={lienReconnexion(portailConnect())}>
+                  <ShieldCheck size={18} />
+                  Se reconnecter
+                </a>
+                <a className="button ghost" href="/connect/logout.php" onClick={() => oublierIdentite(localStorage)}>
+                  Revenir a AVEREO CONNECT
+                </a>
+              </>
             ) : (
               <>
                 <button className="button primary" type="button" onClick={onOAuthLogin} disabled={!oauthReady}>
@@ -2462,6 +2516,8 @@ export default function App() {
   const [accessToken, setAccessToken] = useState('');
   const [authUser, setAuthUser] = useState(null);
   const [authError, setAuthError] = useState('');
+  // 'ok' | 'horsLigne' | 'expiree' : application installée utilisée sans réseau, puis reconnexion (sessionHorsLigne.js).
+  const [sessionEtat, setSessionEtat] = useState('ok');
 
   useEffect(() => {
     if (!ONLINE_SYNC_ENABLED) return;
@@ -2479,16 +2535,27 @@ export default function App() {
         const next = await getCurrentUser(accessToken);
         if (!alive) return;
         setAuthUser(current => sameAccount(current, next) ? next : current);
-      } catch {
-        if (alive) setAuthUser(current => current ? { ...current,
+        setSessionEtat('ok');
+        if (authConfig?.mode === 'connect_gateway' && sameAccount(authUser, next)) memoriserIdentite(localStorage, { config: authConfig, user: next });
+      } catch (error) {
+        if (!alive) return;
+        const etat = etatSession(error);
+        if (etat !== 'ok') setSessionEtat(etat);
+        setAuthUser(current => current ? { ...current,
           reportCapabilities: { technicalReport: false },
           ...(current.profileAccess?.managed ? { profileAccess: { ...current.profileAccess, actions: [] } } : {}),
         } : current);
       }
     };
+    const horsLigne = () => setSessionEtat('horsLigne');
     const interval = window.setInterval(refresh, 30000);
     window.addEventListener('focus', refresh);
-    return () => { alive = false; window.clearInterval(interval); window.removeEventListener('focus', refresh); };
+    window.addEventListener('online', refresh);
+    window.addEventListener('offline', horsLigne);
+    return () => {
+      alive = false; window.clearInterval(interval);
+      window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); window.removeEventListener('offline', horsLigne);
+    };
   }, [accessToken, authUser?.id, authUser?.provider]);
 
 
@@ -2520,6 +2587,8 @@ export default function App() {
           if (!active) return;
           setAuthUser(user);
           setAuthError('');
+          setSessionEtat('ok');
+          memoriserIdentite(localStorage, { config, user });
           return;
         }
 
@@ -2531,7 +2600,16 @@ export default function App() {
         setAuthUser(user);
         setAuthError('');
       } catch (error) {
-        if (active) setAuthError(error.message || "L'API Rapport est indisponible.");
+        if (!active) return;
+        // Sans réseau, l'application installée rouvre le brouillon local avec la dernière identité confirmée.
+        const memorisee = etatSession(error) === 'horsLigne' ? lireIdentite(localStorage) : null;
+        if (memorisee) {
+          setAuthConfig(memorisee.config);
+          setAuthUser(memorisee.user);
+          setSessionEtat('horsLigne');
+          return;
+        }
+        setAuthError(error.message || "L'API Rapport est indisponible.");
       }
     };
     initializeAuth();
@@ -2640,6 +2718,7 @@ export default function App() {
 
   return (
     <>
+      {ONLINE_SYNC_ENABLED && <BandeauSession etat={sessionEtat} />}
       {appState === 'home' && rgaImport && <section className="risk-summary" style={{ maxWidth: '960px', margin: '24px auto' }}>
         <h2>Recherche RGA prête à reprendre</h2>
         <p>{rgaImport.adresse_logement}</p>
