@@ -11,6 +11,7 @@ import ObservationDeleteDialog from './ObservationDeleteDialog.jsx';
 import { confirmObservationDeletion } from './observationDeletion.js';
 import OnlineSaveFeedback from './OnlineSaveFeedback.jsx';
 import { confirmedOnlineSave, failedOnlineSave } from './onlineSaveFeedback.js';
+import { useLocalBackupProtection } from './LocalBackupProtection.jsx';
 import DecisionSupportPanel from './DecisionSupportPanel.jsx';
 import InterventionsPanel from './InterventionsPanel.jsx';
 import ScreenDisclosure, { ScreenPresentation, DisclosureControls, useScreenPresentation, excerpt, revealScreenField } from './ScreenDisclosure.jsx';
@@ -36,7 +37,7 @@ import TechnicalMissionStep from './TechnicalMissionStep.jsx';
 import ReportTypeChooser from './ReportTypeChooser.jsx';
 import { TECHNICAL_STEPS, isTechnicalReport, canCreateTechnicalReport, newTechnicalReport } from './technicalReport.js';
 import './technicalReport.css';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { del as idbDel, get as idbGet, set as idbSet } from 'idb-keyval';
 import {
   completeOAuthLogin,
@@ -339,6 +340,10 @@ function toFileName(value) {
     .replace(/[^a-z0-9]+/gi, '-')
     .replace(/^-+|-+$/g, '')
     .toLowerCase();
+}
+
+function reportJsonFilename(report) {
+  return `${toFileName(report.reference_dossier || report.titre)}.json`;
 }
 
 function Modal({ title, children, onClose, actions }) {
@@ -2179,6 +2184,9 @@ function ReportWizard({
   onHome,
   onOAuthLogin,
   onTokenSubmit,
+  onReportChange,
+  onActivityChange,
+  onLocalBackup,
 }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [technicalObservationId, setTechnicalObservationId] = useState('');
@@ -2193,6 +2201,9 @@ function ReportWizard({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [onlineSaving, setOnlineSaving] = useState(false);
   const [photoTransfers, setPhotoTransfers] = useState(0);
+  useLayoutEffect(() => { onReportChange?.(report); }, [report, onReportChange]);
+  useLayoutEffect(() => { onActivityChange?.(onlineSaving || photoTransfers > 0); }, [onlineSaving, photoTransfers, onActivityChange]);
+  useEffect(() => () => onActivityChange?.(false), [onActivityChange]);
   const onPhotoTransfer = useCallback(delta => setPhotoTransfers(count => Math.max(0, count + delta)), []);
   const [onlineFeedback, setOnlineFeedback] = useState(null);
   const [feedbackVisible, setFeedbackVisible] = useState(true);
@@ -2338,8 +2349,7 @@ function ReportWizard({
   };
 
   const handleExportJson = () => {
-    const blob = reportExportBlob(report);
-    saveAs(blob, `${toFileName(report.reference_dossier || report.titre)}.json`);
+    return onLocalBackup(report, reportJsonFilename(report));
   };
 
   const loadFile = async loaded => {
@@ -2549,11 +2559,12 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   // 'ok' | 'horsLigne' | 'expiree' : application installée utilisée sans réseau, puis reconnexion (sessionHorsLigne.js).
   const [sessionEtat, setSessionEtat] = useState('ok');
+  const backupProtection = useLocalBackupProtection({ persistDraft: saveDraft, fileNameForReport: reportJsonFilename });
 
   useEffect(() => {
     if (!ONLINE_SYNC_ENABLED) return;
     return setDownloadAuthorization(async () => {
-      try { return await authorizeReportExport(accessToken, authUser); }
+      try { const allowed = await authorizeReportExport(accessToken, authUser); setAuthError(''); return allowed; }
       catch (error) { setAuthError(error.message || 'Téléchargement non autorisé par votre profil.'); return false; }
     });
   }, [accessToken, authUser?.id, authUser?.provider]);
@@ -2594,6 +2605,7 @@ export default function App() {
     loadDraft()
       .then((loaded) => {
         setDraft(loaded);
+        backupProtection.setReport(loaded);
         setInitialWizardData(loaded || initialReport);
         setAppState('home');
       })
@@ -2744,12 +2756,13 @@ export default function App() {
     && (authConfig?.mode === 'connect_gateway' || Boolean(accessToken));
 
   if (ONLINE_SYNC_ENABLED && !authenticated) {
-    return <AccessGate authConfig={authConfig} authError={authError} onOAuthLogin={beginOAuthLogin} />;
+    return <>{backupProtection.view}<AccessGate authConfig={authConfig} authError={authError} onOAuthLogin={beginOAuthLogin} /></>;
   }
 
   return (
     <>
       {ONLINE_SYNC_ENABLED && <BandeauSession etat={sessionEtat} />}
+      {backupProtection.view}
       {appState === 'home' && rgaImport && <section className="risk-summary" style={{ maxWidth: '960px', margin: '24px auto' }}>
         <h2>Recherche RGA prête à reprendre</h2>
         <p>{rgaImport.adresse_logement}</p>
@@ -2790,7 +2803,7 @@ export default function App() {
             setNewWizard(false);
             setAppState('wizard');
           }}
-          onBackup={() => draft && saveAs(new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json;charset=utf-8' }),
+          onBackup={() => draft && backupProtection.exportCopy(draft,
             `${toFileName(draft.reference_dossier || draft.titre)}-brouillon.json`)}
         />
       )}
@@ -2808,6 +2821,9 @@ export default function App() {
           onHome={goHome}
           onOAuthLogin={beginOAuthLogin}
           onTokenSubmit={activateLocalToken}
+          onReportChange={backupProtection.setReport}
+          onActivityChange={backupProtection.setBusy}
+          onLocalBackup={backupProtection.exportCopy}
         />
       )}
       {chooseReportType && <ReportTypeChooser canChooseTechnical={canCreateTechnicalReport(authUser)}

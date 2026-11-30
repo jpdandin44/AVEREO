@@ -34,6 +34,27 @@ Les traces filtrées du 30 novembre comportent trois POST `reports.php` en HTTP 
 
 `onlineSaveFeedback.js` décrit les messages ; `OnlineSaveFeedback.jsx` leur présentation ; le gestionnaire existant `handleOnlineSave` conserve l’envoi et ses contrôles de génération. Les styles d’état sont préfixés pour éviter le conflit avec les anciennes barres de progression.
 
+<a id="protection-de-fermeture"></a>
+
+## Protection de fermeture
+
+Complément demandé directement par le responsable : demander une copie locale minimale et prévenir le risque de perte avant de fermer l’onglet. La copie minimale retenue est le **fichier JSON du dossier, téléchargé puis déclaré récupéré par l’utilisateur**. Le clic sur un lien de téléchargement ne prouve pas l’écriture effective sur disque : une fenêtre demande de vérifier le fichier avant de confirmer. Un export refusé, annulé ou non confirmé ne crée aucun repère de copie.
+
+| Critère | Comportement |
+| --- | --- |
+| FER-01 | Sur un dossier ouvert/récupéré, afficher le risque de perte et l’action de copie locale. La protection persiste sur l’accueil tant qu’une copie récente n’est pas confirmée. |
+| FER-02 | Tentative de fermeture, rechargement ou navigation externe : demander la confirmation native lorsque la copie manque ou qu’un enregistrement/traitement est actif. Aucun téléchargement ni appel réseau dans ce gestionnaire. |
+| FER-03 | La confirmation de récupération porte sur le snapshot exporté ; une nouvelle saisie, média, plan ou champ inconnu réarme l’avertissement. Un téléchargement ancien ne libère pas une version plus récente. Les horodatages et l’identifiant de copie serveur seuls sont ignorés. |
+| FER-04 | La copie serveur et le brouillon automatique restent distincts du fichier local. Les contrôles d’export ordinaires sont conservés ; aucun droit accordé pour satisfaire la demande de copie. |
+| FER-05 | Sur visibilité cachée, tenter la persistance du brouillon courant sans la présenter comme une preuve de copie indépendante. Les marqueurs de confirmation restent éphémères, sans clé JSON métier ni migration. |
+| FER-06 | Avertissement lisible et dialogue utilisable sur mobile, clavier/Échap et retour au dossier. Aucune décision Word/PDF ni suppression de données ; envoi et photos en cours restent signalés. |
+
+Limites vérifiées dans la [documentation Mozilla du navigateur](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event) : le texte natif est générique, une interaction préalable est nécessaire et les fermetures forcées sur mobile peuvent ne pas déclencher l’événement. Le navigateur garde le dernier choix de sortie. Il n’est donc pas possible d’imposer absolument une sauvegarde avant tout arrêt ; l’application exige une confirmation de copie pour lever son avertissement et présente le risque en amont.
+
+Le repère est conservé seulement dans l’ouverture courante. Recharger ou rouvrir le dossier peut redemander une copie, car le navigateur ne permet pas de vérifier qu’un fichier précédemment téléchargé existe encore. La comparaison des branches immuables est conservatrice et n’encode pas les médias à chaque frappe.
+
+Contrôles du complément : quatre tests de protection/versions/événement, suite complète **293 tests**, construction en ligne. Recette fictive Global/Technique : avertissement natif de rechargement observé et annulation conservant la saisie ; téléchargement sans confirmation encore protégé ; rechargement autorisé après confirmation ; nouvelle saisie réarmant l’alerte ; export 403 simulé n’ouvrant aucune confirmation et gardant la protection ; fichiers JSON contrôlés avec médias/plans/champs inconnus exacts. Les événements après le rechargement autorisé ont un flux tronqué : l’absence de dialogue n’est pas déduite de ce flux, mais du rechargement réellement effectué. Aucune fermeture forcée d’Android qualifiée. Un style de notice mobile hérité a été isolé après le premier contrôle visuel.
+
 ## Quatre phases
 
 | Phase | État et limites |
@@ -45,7 +66,7 @@ Les traces filtrées du 30 novembre comportent trois POST `reports.php` en HTTP 
 
 ## Contrôles et revue locale
 
-Tests Node ciblés : compteurs de confirmation, zéro plan, réponse incomplète, modifications récentes, distinction serveur/stockage local, erreurs et conseil de récupération. Suite existante : 289 tests réussis. Construction avec `VITE_ENABLE_ONLINE_SYNC=true`, avertissement Vite de taille existant. API PHP réelle et MariaDB temporaire : 60 contrôles réussis, notamment isolement des propriétaires, sauvegarde/relecture complète, refus d’une écriture tronquée et conservation de l’identifiant de reprise.
+Tests Node ciblés : compteurs de confirmation, zéro plan, réponse incomplète, modifications récentes, distinction serveur/stockage local, erreurs et conseil de récupération. Suite existante : 293 tests réussis, y compris la protection de fermeture. Construction avec `VITE_ENABLE_ONLINE_SYNC=true`, avertissement Vite de taille existant. API PHP réelle et MariaDB temporaire : 60 contrôles réussis, notamment isolement des propriétaires, sauvegarde/relecture complète, refus d’une écriture tronquée et conservation de l’identifiant de reprise.
 
 Recette navigateur sur dossier fictif, base locale jetable et source produit exacte : Global et Technique, écrans 390×844, 320×740 et bureau 1280×850. Message en cours après défilement, confirmation 12 observations/2 photos/1 plan, saisie pendant une latence fictive de huit secondes, avertissement puis nouvel envoi, réduction/réouverture, erreurs 503 simulées dans le routeur temporaire et reprise explicite. Aucun échec simulé n’est attribué au serveur de préproduction. Contrôle du JSON Global local/serveur identique ; copie Technique identique après import/envoi, hors horodatage et lien serveur natifs. Le défaut de style comprimant l’état en cours détecté au premier essai est corrigé et revérifié. Le débordement éventuel d’anciens éléments de page à 320 px n’est pas qualifié comme corrigé par ce lot ; le nouveau bandeau est mesuré dans les limites du viewport.
 
