@@ -1,5 +1,9 @@
 name: Deploy Drupal Identity Bridge to O2Switch
 
+# Livraison du module avereo_identity_bridge sur le Drupal de production (avereo.fr).
+# Transport aligné sur le modèle commun (docs/livraison-o2switch-ssh.md) : jeton d'API cPanel (la double
+# authentification refuse le mot de passe), SSH sur le port 22 avec clé d'hôte épinglée, rsync
+# (le serveur FTP présente une chaîne de certificats non validable).
 run-name: Production Drupal Identity Bridge - ${{ github.ref_name }} - ${{ github.actor }}
 
 on:
@@ -25,6 +29,10 @@ jobs:
     environment:
       name: connect
       url: https://avereo.fr
+    env:
+      O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
+      O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
+      O2SWITCH_PORT: '22'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -65,31 +73,31 @@ jobs:
 
       - name: Validate required production secrets
         env:
-          CPANEL_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
           CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
           CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-          O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
           O2SWITCH_SSH_KEY: ${{ secrets.O2SWITCH_SSH_KEY }}
-          O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
+          O2SWITCH_HOST_KEY: ${{ vars.O2SWITCH_HOST_KEY }}
         run: |
           set -euo pipefail
           required=(
-            CPANEL_PASSWORD
+            CPANEL_API_TOKEN
             CPANEL_SERVER
             CPANEL_USERNAME
             O2SWITCH_HOST
             O2SWITCH_SSH_KEY
             O2SWITCH_USER
+            O2SWITCH_HOST_KEY
           )
           for name in "${required[@]}"; do
             if [ -z "${!name:-}" ]; then
-              echo "Required secret is missing from environment 'connect': $name" >&2
+              echo "Required secret or variable is missing for environment 'connect': $name" >&2
               exit 1
             fi
           done
 
       - name: Set Drupal production directory
-        id: ftp_target
+        id: drupal_target
         run: |
           set -euo pipefail
           drupal_root="public_html"
@@ -103,58 +111,56 @@ jobs:
         id: runner_ip
         run: |
           set -euo pipefail
-          echo "ipv4=$(curl -fsS https://api.ipify.org)" >> "$GITHUB_OUTPUT"
+          echo "ipv4=$(curl -fsS --max-time 20 https://api.ipify.org)" >> "$GITHUB_OUTPUT"
 
       - name: Whitelist runner IP in cPanel
         env:
-          CPANEL_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
           CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
           CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-          O2SWITCH_PORT: ${{ secrets.O2SWITCH_PORT }}
           RUNNER_IPV4: ${{ steps.runner_ip.outputs.ipv4 }}
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/cpanel-ssh-whitelist.sh" add
-
-      - name: Confirm runner IP is whitelisted
-        env:
-          CPANEL_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
-          CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
-          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-          O2SWITCH_PORT: ${{ secrets.O2SWITCH_PORT }}
-          RUNNER_IPV4: ${{ steps.runner_ip.outputs.ipv4 }}
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/cpanel-ssh-whitelist.sh" list
+        run: |
+          echo 'WHITELIST_ATTEMPTED=1' >> "$GITHUB_ENV"
+          bash "$GITHUB_WORKSPACE/.github/scripts/o2switch/autoriser-ssh.sh" add
 
       - name: Configure SSH agent
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.O2SWITCH_SSH_KEY }}
 
-      - name: Validate remote Drupal prerequisites
+      - name: Pin the O2Switch host key
         env:
-          DRUPAL_ROOT: ${{ steps.ftp_target.outputs.drupal_root }}
-          O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
-          O2SWITCH_PORT: ${{ secrets.O2SWITCH_PORT }}
-          O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
+          O2SWITCH_HOST_KEY: ${{ vars.O2SWITCH_HOST_KEY }}
         run: |
           set -euo pipefail
-          port="${O2SWITCH_PORT:-8888}"
-          ssh -o BatchMode=yes \
-            -o PasswordAuthentication=no \
-            -o StrictHostKeyChecking=no \
-            -p "$port" \
-            "$O2SWITCH_USER@$O2SWITCH_HOST" \
+          # Host key collected independently (cPanel Terminal), never learned with ssh-keyscan.
+          [[ "$O2SWITCH_HOST_KEY" =~ ^ssh-(ed25519|rsa)\ [A-Za-z0-9+/=]+$ ]] || { echo 'Invalid O2SWITCH_HOST_KEY variable.' >&2; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s %s\n' "$O2SWITCH_HOST" "$O2SWITCH_HOST_KEY" > ~/.ssh/known_hosts
+          for attempt in $(seq 1 12); do
+            timeout 10 bash -c "</dev/tcp/$O2SWITCH_HOST/$O2SWITCH_PORT" 2>/dev/null && break
+            echo "SSH port not reachable yet (attempt $attempt/12)."; sleep 15
+          done
+          echo "SSH_OPTIONS=-o BatchMode=yes -o PasswordAuthentication=no -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p $O2SWITCH_PORT" >> "$GITHUB_ENV"
+
+      - name: Validate remote Drupal prerequisites
+        env:
+          DRUPAL_ROOT: ${{ steps.drupal_target.outputs.drupal_root }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          ssh $SSH_OPTIONS "$O2SWITCH_USER@$O2SWITCH_HOST" \
             "set -euo pipefail; cd \"\$HOME/$DRUPAL_ROOT\"; test -f vendor/bin/drush; test -d modules/custom/avereo_identity_bridge; php vendor/bin/drush status --field=bootstrap | grep -Fq Successful; php vendor/bin/drush pm:list --status=enabled --type=module --field=name | grep -Fxq avereo_identity_bridge"
 
       - name: Backup current Drupal identity bridge
         id: backup_module
         env:
-          FTP_BACKUP_DIR: ${{ runner.temp }}/drupal-identity-bridge-backup
-          FTP_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
-          FTP_PORT: "21"
-          FTP_PROTOCOL: ftps
-          FTP_SERVER: ${{ secrets.CPANEL_SERVER }}
-          FTP_SERVER_DIR: ${{ steps.ftp_target.outputs.module_dir }}
-          FTP_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-        run: python3 "$GITHUB_WORKSPACE/.github/scripts/ftps-backup-dir.py"
+          MODULE_DIR: ${{ steps.drupal_target.outputs.module_dir }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/drupal-identity-bridge-backup"
+          rsync -rlt -e "ssh $SSH_OPTIONS" "$O2SWITCH_USER@$O2SWITCH_HOST:$MODULE_DIR" "$RUNNER_TEMP/drupal-identity-bridge-backup/"
+          test -s "$RUNNER_TEMP/drupal-identity-bridge-backup/avereo_identity_bridge.info.yml"
 
       - name: Store Drupal identity bridge rollback artifact
         uses: actions/upload-artifact@v4
@@ -164,39 +170,30 @@ jobs:
           include-hidden-files: true
           retention-days: 30
 
-      - name: Deploy Drupal identity bridge with FTPS
+      - name: Deploy Drupal identity bridge with rsync
         id: deploy_module
         env:
-          FTP_LOCAL_DIR: ${{ steps.module_source.outputs.directory }}
-          FTP_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
-          FTP_PORT: "21"
-          FTP_PROTOCOL: ftps
-          FTP_REQUIRED_FILE: avereo_identity_bridge.info.yml
-          FTP_SERVER: ${{ secrets.CPANEL_SERVER }}
-          FTP_SERVER_DIR: ${{ steps.ftp_target.outputs.module_dir }}
-          FTP_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-        run: python3 "$GITHUB_WORKSPACE/.github/scripts/ftps-deploy-dir.py"
+          LOCAL_DIR: ${{ steps.module_source.outputs.directory }}
+          MODULE_DIR: ${{ steps.drupal_target.outputs.module_dir }}
+        run: |
+          set -euo pipefail
+          # Updated files are moved into place together at the end; old files are removed afterwards.
+          rsync -rlt --delete-delay --delay-updates --chmod=D755,F644 -e "ssh $SSH_OPTIONS" \
+            "$LOCAL_DIR/" "$O2SWITCH_USER@$O2SWITCH_HOST:$MODULE_DIR"
 
       - name: Rebuild Drupal cache and verify module
         env:
-          DRUPAL_ROOT: ${{ steps.ftp_target.outputs.drupal_root }}
-          O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
-          O2SWITCH_PORT: ${{ secrets.O2SWITCH_PORT }}
-          O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
+          DRUPAL_ROOT: ${{ steps.drupal_target.outputs.drupal_root }}
         run: |
           set -euo pipefail
-          port="${O2SWITCH_PORT:-8888}"
-          ssh -o BatchMode=yes \
-            -o PasswordAuthentication=no \
-            -o StrictHostKeyChecking=no \
-            -p "$port" \
-            "$O2SWITCH_USER@$O2SWITCH_HOST" \
+          # shellcheck disable=SC2086
+          ssh $SSH_OPTIONS "$O2SWITCH_USER@$O2SWITCH_HOST" \
             "set -euo pipefail; cd \"\$HOME/$DRUPAL_ROOT\"; php -l modules/custom/avereo_identity_bridge/src/Controller/AccountActivationController.php; php vendor/bin/drush cr; php vendor/bin/drush pm:list --status=enabled --type=module --field=name | grep -Fxq avereo_identity_bridge"
 
       - name: Verify Drupal production response
         run: |
           set -euo pipefail
-          status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 'https://avereo.fr/')"
+          status="$(curl -sS --proto '=https' -o /dev/null -w '%{http_code}' --max-time 20 'https://avereo.fr/')"
           case "$status" in
             2*|3*) ;;
             *)
@@ -208,45 +205,27 @@ jobs:
       - name: Roll back Drupal identity bridge after deployment failure
         if: ${{ failure() && steps.backup_module.outcome == 'success' && steps.deploy_module.outcome != 'skipped' }}
         env:
-          FTP_LOCAL_DIR: ${{ runner.temp }}/drupal-identity-bridge-backup
-          FTP_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
-          FTP_PORT: "21"
-          FTP_PROTOCOL: ftps
-          FTP_REQUIRED_FILE: avereo_identity_bridge.info.yml
-          FTP_SERVER: ${{ secrets.CPANEL_SERVER }}
-          FTP_SERVER_DIR: ${{ steps.ftp_target.outputs.module_dir }}
-          FTP_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-        run: python3 "$GITHUB_WORKSPACE/.github/scripts/ftps-deploy-dir.py"
+          MODULE_DIR: ${{ steps.drupal_target.outputs.module_dir }}
+        run: |
+          set -euo pipefail
+          rsync -rlt --delete-delay --delay-updates -e "ssh $SSH_OPTIONS" \
+            "$RUNNER_TEMP/drupal-identity-bridge-backup/" "$O2SWITCH_USER@$O2SWITCH_HOST:$MODULE_DIR"
 
       - name: Rebuild Drupal cache after rollback
         if: ${{ failure() && steps.backup_module.outcome == 'success' && steps.deploy_module.outcome != 'skipped' }}
         env:
-          DRUPAL_ROOT: ${{ steps.ftp_target.outputs.drupal_root }}
-          O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
-          O2SWITCH_PORT: ${{ secrets.O2SWITCH_PORT }}
-          O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
+          DRUPAL_ROOT: ${{ steps.drupal_target.outputs.drupal_root }}
         run: |
-          port="${O2SWITCH_PORT:-8888}"
-          ssh -o BatchMode=yes \
-            -o PasswordAuthentication=no \
-            -o StrictHostKeyChecking=no \
-            -p "$port" \
-            "$O2SWITCH_USER@$O2SWITCH_HOST" \
-            "cd \"\$HOME/$DRUPAL_ROOT\" && php vendor/bin/drush cr"
+          # shellcheck disable=SC2086
+          ssh $SSH_OPTIONS "$O2SWITCH_USER@$O2SWITCH_HOST" "cd \"\$HOME/$DRUPAL_ROOT\" && php vendor/bin/drush cr"
 
       - name: Remove runner IP from cPanel whitelist
-        if: always()
+        if: always() && env.WHITELIST_ATTEMPTED == '1'
         env:
-          CPANEL_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
           CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
           CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-          O2SWITCH_PORT: ${{ secrets.O2SWITCH_PORT }}
           RUNNER_IPV4: ${{ steps.runner_ip.outputs.ipv4 }}
         run: |
-          set -euo pipefail
-          if [ -z "${RUNNER_IPV4:-}" ]; then
-            echo "No runner IP available; skipping cPanel whitelist cleanup."
-            exit 0
-          fi
-          bash "$GITHUB_WORKSPACE/.github/scripts/cpanel-ssh-whitelist.sh" remove || \
-            echo "::warning::Unable to remove runner IP from cPanel whitelist automatically. Please clean stale GitHub runner IPs manually if the whitelist limit is reached."
+          bash "$GITHUB_WORKSPACE/.github/scripts/o2switch/autoriser-ssh.sh" remove || \
+            echo "::warning::Unable to remove the runner IP from the cPanel SSH whitelist; remove it manually if the limit is reached."

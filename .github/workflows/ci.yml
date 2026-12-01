@@ -69,14 +69,37 @@ jobs:
           assert '--data-urlencode "whitelist[address]=${RUNNER_IPV4}"' in whitelist_source
           PY
           grep -Fq 'drupal_root="public_html"' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml
-          if grep -Fq 'CPANEL_API_TOKEN' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml; then
-            echo "The Drupal workflow must use the supported cPanel password whitelist fallback." >&2
-            exit 1
-          fi
+          # Since cPanel two-factor authentication, password API calls fail (HTTP 401): the Drupal
+          # workflow must use the API token, pinned SSH host key and rsync, never the password or FTPS.
+          grep -Fq '.github/scripts/o2switch/autoriser-ssh.sh' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml
+          grep -Fq 'StrictHostKeyChecking=yes' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml
+          for forbidden in CPANEL_PASSWORD ftps- StrictHostKeyChecking=no; do
+            if grep -Fq -- "$forbidden" .github/workflows/deploy-drupal-identity-bridge-o2switch.yml; then
+              echo "The Drupal workflow must not use: $forbidden" >&2
+              exit 1
+            fi
+          done
           if grep -Fq 'cpanel-domain-docroot.py" "avereo.fr"' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml; then
             echo "The Drupal workflow must validate its known public_html root over SSH, not through DomainInfo." >&2
             exit 1
           fi
+
+      - name: Test O2Switch delivery scripts
+        run: |
+          set -euo pipefail
+          for script in .github/scripts/o2switch/*.sh .github/scripts/tests/o2switch-livraison.sh; do bash -n "$script"; done
+          bash .github/scripts/tests/o2switch-livraison.sh
+          node --test .github/scripts/tests/o2switch-verifier-promotion.test.mjs
+          # CONNECT, Rapport and Coupe deliveries use the shared SSH model only: no FTPS, no cPanel
+          # password, no host key learned with ssh-keyscan.
+          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml _livraison-o2switch.yml; do
+            for forbidden in CPANEL_PASSWORD ftps- StrictHostKeyChecking=no ssh-keyscan; do
+              if grep -Fq -- "$forbidden" ".github/workflows/$workflow"; then
+                echo "$workflow must not use: $forbidden" >&2
+                exit 1
+              fi
+            done
+          done
 
       - name: Validate PHP syntax
         run: |
