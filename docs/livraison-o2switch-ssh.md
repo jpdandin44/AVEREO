@@ -74,7 +74,7 @@ Variable de dépôt : `O2SWITCH_HOST_KEY` = la ligne relevée en 3.1.2 (informat
 
 Les workflows d'appel transmettent les secrets au modèle commun (`secrets: inherit`). Sans cela, le modèle réutilisable ne voit aucun secret, pas même ceux de son environnement (constat du premier lancement, 01/12/2026). Un secret d'environnement est prioritaire sur un secret de dépôt de même nom. Tant que les secrets de dépôt existent, l'absence d'un secret d'environnement serait donc comblée sans bruit par celui du dépôt : d'où l'intérêt de les supprimer une fois la migration faite.
 
-`O2SWITCH_SSH_KEY` : la clé privée déjà utilisée pour Vision peut servir. Le workflow commun ne lit **que** des secrets d'environnement. Après une première livraison réussie de chaque application, supprimer le secret de dépôt `CPANEL_PASSWORD` s'il ne sert plus. Projet, Thermo, Drone et Recherche l'utilisent encore : leurs workflows restent à convertir avant leur ouverture en production.
+`O2SWITCH_SSH_KEY` : clé privée **sans phrase de passe** (un workflow ne peut pas en saisir : `ssh-add` échoue). Une clé dédiée à la livraison, révocable seule, est recommandée : `ssh-keygen -t ed25519 -C github-livraison-apps`, puis import et autorisation de la clé publique dans cPanel → Accès SSH → Gérer les clés SSH (autoriser la clé importée ne suffit pas à l'ajouter : il faut cliquer sur « Autoriser »). cPanel garde alors une copie de la clé privée dans `~/.ssh` si elle est collée à l'import : la supprimer ensuite. Le lancement affiche l'empreinte publique de la clé chargée, à comparer à `~/.ssh/authorized_keys`. L'ancienne clé de Vision peut aussi servir. Le workflow commun ne lit **que** des secrets d'environnement. Après une première livraison réussie de chaque application, supprimer le secret de dépôt `CPANEL_PASSWORD` s'il ne sert plus. Projet, Thermo, Drone et Recherche l'utilisent encore : leurs workflows restent à convertir avant leur ouverture en production.
 
 ## 4. Première utilisation (ordre conseillé)
 
@@ -82,6 +82,8 @@ Les workflows d'appel transmettent les secrets au modèle commun (`secrets: inhe
 2. **À VÉRIFIER** : présence de `~/.avereo/rapport-preprod/config.php`, `~/.avereo/coupe-preprod/config.php` et `~/private/connect-preprod/config.php`. Sinon, le lancement s'arrête sans rien publier.
 3. Préproduction de chaque application, depuis `main` : relire la liste des suppressions dans le résumé du lancement. La préproduction a été mise à jour à la main jusqu'ici, des écarts sont donc attendus. Relancer avec `autoriser_suppressions` après relecture, puis faire la recette.
 4. Production, sur le même commit, avec la phrase de confirmation et l'approbation du second compte.
+
+**Constats du premier essai (Coupe, 01/12/2026)** : la sonde de santé exige `authConfigured:true`. La configuration `~/.avereo/coupe-preprod/config.php` imposait encore l'ancien mode `auth_mode = drupal_oauth` et a dû passer à `connect_gateway`, comme en production. Les `error_log` créés par le serveur dans les sous-dossiers ne sont jamais supprimés. Une préproduction qui diffère de la production par sa configuration est donc détectée par les contrôles, avant la promotion.
 
 **Décisions à prendre avant la première livraison en production** :
 
