@@ -19,6 +19,7 @@ echo 'memory_limit=256M' > "$distant/.user.ini"
 echo ancien > "$distant/assets/index-ANCIEN.js"
 echo ancien > "$distant/index.html"
 echo '<?php // ancien' > "$distant/connect/retire.php"
+echo 'PHP Warning' > "$distant/connect/error_log"
 paquet="$T/livraison/paquet"
 mkdir -p "$paquet/racine/assets" "$paquet/racine/connect"
 echo nouveau > "$paquet/racine/index.html"
@@ -32,6 +33,7 @@ verifier "sauvegarde : fichiers du serveur exclus" '[ ! -e "$T/sauvegarde/racine
 
 code=0; bash "$S/publier.sh" simuler rapport "$paquet" "$distant" > "$T/sim.txt" 2>&1 || code=$?
 verifier "simulation : suppression hors assets/ bloquante (code 3)" '[ "$code" = 3 ]'
+verifier "simulation : error_log d'un sous-dossier jamais proposé à la suppression" '! grep -q error_log "$T/sim.txt"'
 verifier "simulation : suppression listée" 'grep -q "SUPPRESSION À VALIDER : connect/retire.php" "$T/sim.txt"'
 verifier "simulation : assets/ attendus" 'grep -q "suppression attendue : assets/index-ANCIEN.js" "$T/sim.txt"'
 verifier "simulation : rien n'a changé" '[ "$(cat "$distant/index.html")" = ancien ]'
@@ -41,6 +43,7 @@ ok "simulation : suppressions acceptées si autorisées"
 bash "$S/publier.sh" publier rapport "$paquet" "$distant" >/dev/null
 verifier "publication : fichiers à jour" '[ "$(cat "$distant/index.html")" = nouveau ] && [ -f "$distant/connect/gate.php" ] && [ -f "$distant/.htaccess" ]'
 verifier "publication : anciens fichiers retirés" '[ ! -e "$distant/connect/retire.php" ] && [ ! -e "$distant/assets/index-ANCIEN.js" ]'
+verifier "publication : error_log d'un sous-dossier conservé" '[ -f "$distant/connect/error_log" ]'
 verifier "publication : .well-known, cgi-bin et .user.ini conservés" '[ -f "$distant/.well-known/acme-challenge/x" ] && [ -d "$distant/cgi-bin" ] && [ -f "$distant/.user.ini" ]'
 verifier "publication : droits 644 / 755" '[ "$(stat -c %a "$distant/index.html")" = 644 ] && [ "$(stat -c %a "$distant/connect")" = 755 ]'
 verifier "publication : aucun dossier temporaire de rsync restant" '[ -z "$(find "$distant" -name "~tmp~" -o -name ".~tmp~")" ]'
