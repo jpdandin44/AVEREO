@@ -214,10 +214,16 @@ jobs:
             # La préproduction doit avoir sa propre configuration : pas de repli sur la production (N03).
             */preproduction) prive=".avereo/$APPLICATION-preprod/config.php" ;;
           esac
+          # Empreinte publique de la clé chargée (aucun secret) : à comparer à ~/.ssh/authorized_keys.
+          echo "Clé SSH utilisée : $(ssh-add -l | cut -d' ' -f1-3)"
+          code=0
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p "$O2SWITCH_PORT" \
-            "$O2SWITCH_USER@$O2SWITCH_HOST" "test -s \"\$HOME/$prive\"" \
-            || { echo "Configuration privée absente : ~/$prive" >&2; exit 1; }
-          echo "Configuration privée présente : ~/$prive"
+            "$O2SWITCH_USER@$O2SWITCH_HOST" "test -s \"\$HOME/$prive\"" || code=$?
+          case "$code" in
+            0) echo "Configuration privée présente : ~/$prive" ;;
+            1) echo "Configuration privée absente : ~/$prive" >&2; exit 1 ;;
+            *) echo "Connexion SSH refusée ou impossible (code $code) : vérifier que la clé O2SWITCH_SSH_KEY de cet environnement est autorisée sur le compte (empreinte ci-dessus)." >&2; exit 1 ;;
+          esac
 
       - name: Sauvegarder l'état distant
         run: bash .github/scripts/o2switch/publier.sh sauvegarder "$APPLICATION" "$RUNNER_TEMP/sauvegarde" "$DISTANT"
