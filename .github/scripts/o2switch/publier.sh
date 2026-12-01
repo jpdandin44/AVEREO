@@ -14,7 +14,7 @@
 # <distant> : « utilisateur@hôte:chemin/ » (SSH, avec RSYNC_RSH) ou un chemin local (essais).
 # Le chemin distant est la racine du site : le dossier parent de public/ pour CONNECT, la racine
 # web pour Rapport et Coupe. Les fichiers propres au serveur ne sont jamais supprimés ni remplacés :
-# .well-known/ (Let's Encrypt), cgi-bin/ (cPanel), .user.ini, php.ini, error_log.
+# .well-known/ (Let's Encrypt), cgi-bin/ (cPanel), .user.ini, php.ini, et error_log à tous les niveaux.
 
 set -euo pipefail
 export LC_ALL=C
@@ -36,7 +36,9 @@ plan() {
   esac
 }
 
-EXCLUSIONS=(--exclude=/.well-known/ --exclude=/cgi-bin/ --exclude=/.user.ini --exclude=/php.ini --exclude=/error_log)
+# error_log sans « / » initial : le journal PHP est créé par le serveur dans chaque dossier où une
+# erreur survient (constat : connect/error_log en préproduction Coupe, 01/12/2026).
+EXCLUSIONS=(--exclude=/.well-known/ --exclude=/cgi-bin/ --exclude=/.user.ini --exclude=/php.ini --exclude=error_log)
 
 empreinte() {
   local paquet="$1"
