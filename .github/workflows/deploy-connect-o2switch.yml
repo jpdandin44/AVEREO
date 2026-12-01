@@ -46,3 +46,6 @@ jobs:
       confirmation: ${{ inputs.confirmation }}
       autoriser_suppressions: ${{ inputs.autoriser_suppressions }}
       retour_run_id: ${{ inputs.retour_run_id }}
+    # Sans transmission explicite, le modèle réutilisable ne voit aucun secret, pas même ceux
+    # de son environnement GitHub. Les secrets d'environnement restent prioritaires.
+    secrets: inherit

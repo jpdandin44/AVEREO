@@ -72,6 +72,8 @@ Workflows : `deploy-connect-o2switch.yml`, `deploy-rapport-o2switch.yml` et `dep
 
 Variable de dépôt : `O2SWITCH_HOST_KEY` = la ligne relevée en 3.1.2 (information publique, pas un secret).
 
+Les workflows d'appel transmettent les secrets au modèle commun (`secrets: inherit`). Sans cela, le modèle réutilisable ne voit aucun secret, pas même ceux de son environnement (constat du premier lancement, 01/12/2026). Un secret d'environnement est prioritaire sur un secret de dépôt de même nom. Tant que les secrets de dépôt existent, l'absence d'un secret d'environnement serait donc comblée sans bruit par celui du dépôt : d'où l'intérêt de les supprimer une fois la migration faite.
+
 `O2SWITCH_SSH_KEY` : la clé privée déjà utilisée pour Vision peut servir. Le workflow commun ne lit **que** des secrets d'environnement. Après une première livraison réussie de chaque application, supprimer le secret de dépôt `CPANEL_PASSWORD` s'il ne sert plus. Projet, Thermo, Drone et Recherche l'utilisent encore : leurs workflows restent à convertir avant leur ouverture en production.
 
 ## 4. Première utilisation (ordre conseillé)
