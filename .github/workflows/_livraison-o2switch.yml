@@ -1,0 +1,268 @@
+name: Livraison O2Switch (modèle commun)
+
+# Workflow réutilisable appelé par deploy-connect-o2switch.yml, deploy-rapport-o2switch.yml et
+# deploy-coupe-o2switch.yml. Modèle éprouvé par Vision : jeton d'API cPanel (la double authentification
+# refuse le mot de passe), SSH sur le port 22 avec clé d'hôte épinglée, rsync avec exclusions.
+#
+# Préproduction : construction et tests sans secret, paquet conservé avec son empreinte, publication.
+# Production    : aucun reconstruction ; le paquet exact du lancement de préproduction réussi sur le
+#                 même commit est promu, après contrôle de son empreinte.
+# Retour arrière : retour_run_id republie la sauvegarde prise par ce lancement-là.
+
+on:
+  workflow_call:
+    inputs:
+      application:
+        type: string
+        required: true
+      cible:
+        type: string
+        required: true
+      confirmation:
+        type: string
+        required: false
+        default: ''
+      autoriser_suppressions:
+        type: boolean
+        required: false
+        default: false
+      retour_run_id:
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+
+jobs:
+  paquet:
+    name: Paquet ${{ inputs.application }} (${{ inputs.cible }})
+    if: inputs.retour_run_id == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      APPLICATION: ${{ inputs.application }}
+      CIBLE: ${{ inputs.cible }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Contrôler les entrées
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: bash .github/scripts/o2switch/controler-entrees.sh
+
+      - name: Retrouver la préproduction qualifiée
+        id: promotion
+        if: inputs.cible == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/o2switch/verifier-promotion.mjs
+
+      - name: Récupérer le paquet qualifié en préproduction
+        if: inputs.cible == 'production'
+        uses: actions/download-artifact@v4
+        with:
+          name: paquet-${{ inputs.application }}
+          path: ${{ runner.temp }}/livraison
+          run-id: ${{ steps.promotion.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/setup-node@v4
+        if: inputs.cible == 'preproduction' && inputs.application != 'connect'
+        with:
+          node-version: 20.19.0
+
+      - uses: shivammathur/setup-php@v2
+        if: inputs.cible == 'preproduction'
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Construire et tester
+        if: inputs.cible == 'preproduction'
+        run: bash .github/scripts/o2switch/construire.sh "$APPLICATION" "$RUNNER_TEMP/livraison"
+
+      - name: Empreinte du paquet
+        run: |
+          set -euo pipefail
+          valeur="$(bash .github/scripts/o2switch/publier.sh empreinte "$RUNNER_TEMP/livraison/paquet")"
+          if [ "$CIBLE" = production ]; then
+            attendu="$(cat "$RUNNER_TEMP/livraison/empreinte.txt")"
+            [ "$valeur" = "$attendu" ] || { echo "Paquet altéré : $valeur au lieu de $attendu" >&2; exit 1; }
+          else
+            printf '%s\n' "$valeur" > "$RUNNER_TEMP/livraison/empreinte.txt"
+          fi
+          echo "Empreinte du paquet : $valeur" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Conserver le paquet
+        uses: actions/upload-artifact@v4
+        with:
+          name: paquet-${{ inputs.application }}
+          path: ${{ runner.temp }}/livraison
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  livrer:
+    name: Livrer ${{ inputs.application }} (${{ inputs.cible }})
+    needs: paquet
+    if: always() && (needs.paquet.result == 'success' || (needs.paquet.result == 'skipped' && inputs.retour_run_id != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.cible == 'production' && inputs.application || format('{0}-preprod', inputs.application) }}
+      url: ${{ inputs.cible == 'production' && format('https://{0}.avereo.fr/', inputs.application) || format('https://{0}-preprod.avereo.fr/', inputs.application) }}
+    env:
+      APPLICATION: ${{ inputs.application }}
+      CIBLE: ${{ inputs.cible }}
+      DOMAINE: ${{ inputs.cible == 'production' && format('{0}.avereo.fr', inputs.application) || format('{0}-preprod.avereo.fr', inputs.application) }}
+      O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
+      O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
+      # O2Switch reçoit le SSH sur le port 22 (le secret partagé O2SWITCH_PORT vaut 8888, faux ici).
+      O2SWITCH_PORT: '22'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Contrôler les entrées
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          RETOUR_RUN_ID: ${{ inputs.retour_run_id }}
+        run: bash .github/scripts/o2switch/controler-entrees.sh
+
+      - name: Récupérer le paquet
+        if: inputs.retour_run_id == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: paquet-${{ inputs.application }}
+          path: ${{ runner.temp }}/livraison
+
+      - name: Récupérer la sauvegarde à republier (retour arrière)
+        if: inputs.retour_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: sauvegarde-${{ inputs.application }}-${{ inputs.cible }}
+          path: ${{ runner.temp }}/livraison/paquet
+          run-id: ${{ inputs.retour_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Vérifier l'empreinte du paquet
+        if: inputs.retour_run_id == ''
+        run: |
+          set -euo pipefail
+          valeur="$(bash .github/scripts/o2switch/publier.sh empreinte "$RUNNER_TEMP/livraison/paquet")"
+          [ "$valeur" = "$(cat "$RUNNER_TEMP/livraison/empreinte.txt")" ] || { echo 'Paquet altéré entre les deux étapes.' >&2; exit 1; }
+
+      - name: Résoudre la racine du site
+        env:
+          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+          CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
+        run: |
+          set -euo pipefail
+          for nom in CPANEL_USERNAME CPANEL_API_TOKEN CPANEL_SERVER O2SWITCH_HOST O2SWITCH_USER; do
+            [ -n "${!nom:-}" ] || { echo "Secret $nom absent de l'environnement GitHub." >&2; exit 1; }
+          done
+          racine="$(python3 .github/scripts/cpanel-domain-docroot.py "$DOMAINE")"
+          racine="${racine#/}"; racine="${racine%/}"
+          # La racine attendue est fixée par application : toute autre valeur arrête la livraison.
+          case "$APPLICATION" in
+            connect) attendu="$DOMAINE/public" ;;
+            *) attendu="$DOMAINE" ;;
+          esac
+          [ "$racine" = "$attendu" ] || { echo "Racine web inattendue : $racine (attendu : $attendu)." >&2; exit 1; }
+          echo "DISTANT=$O2SWITCH_USER@$O2SWITCH_HOST:$DOMAINE/" >> "$GITHUB_ENV"
+
+      - name: Identifier le runner
+        id: runner
+        run: echo "ipv4=$(curl -fsS --max-time 20 https://api.ipify.org)" >> "$GITHUB_OUTPUT"
+
+      - name: Autoriser temporairement SSH
+        env:
+          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+          CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
+          RUNNER_IPV4: ${{ steps.runner.outputs.ipv4 }}
+        run: |
+          echo 'AUTORISATION_DEMANDEE=1' >> "$GITHUB_ENV"
+          bash .github/scripts/o2switch/autoriser-ssh.sh add
+
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.O2SWITCH_SSH_KEY }}
+
+      - name: Épingler la clé d'hôte et vérifier la configuration privée
+        env:
+          CLE_HOTE: ${{ vars.O2SWITCH_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          # Clé d'hôte relevée indépendamment (Terminal cPanel), jamais apprise à la connexion.
+          [[ "$CLE_HOTE" =~ ^ssh-(ed25519|rsa)\ [A-Za-z0-9+/=]+$ ]] || { echo 'Variable O2SWITCH_HOST_KEY absente ou invalide.' >&2; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s %s\n' "$O2SWITCH_HOST" "$CLE_HOTE" > ~/.ssh/known_hosts
+          # L'autorisation peut mettre un moment à s'appliquer au pare-feu : jusqu'à 3 minutes d'essais.
+          for essai in $(seq 1 12); do
+            timeout 10 bash -c "</dev/tcp/$O2SWITCH_HOST/$O2SWITCH_PORT" 2>/dev/null && break
+            echo "Port SSH pas encore joignable (essai $essai/12)."; sleep 15
+          done
+          echo "RSYNC_RSH=ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p $O2SWITCH_PORT" >> "$GITHUB_ENV"
+          case "$APPLICATION/$CIBLE" in
+            connect/production) prive='private/connect-production/config.php' ;;
+            connect/preproduction) prive='private/connect-preprod/config.php' ;;
+            */production) prive=".avereo/$APPLICATION/config.php" ;;
+            # La préproduction doit avoir sa propre configuration : pas de repli sur la production (N03).
+            */preproduction) prive=".avereo/$APPLICATION-preprod/config.php" ;;
+          esac
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p "$O2SWITCH_PORT" \
+            "$O2SWITCH_USER@$O2SWITCH_HOST" "test -s \"\$HOME/$prive\"" \
+            || { echo "Configuration privée absente : ~/$prive" >&2; exit 1; }
+          echo "Configuration privée présente : ~/$prive"
+
+      - name: Sauvegarder l'état distant
+        run: bash .github/scripts/o2switch/publier.sh sauvegarder "$APPLICATION" "$RUNNER_TEMP/sauvegarde" "$DISTANT"
+
+      - name: Conserver la sauvegarde (retour arrière)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-${{ inputs.application }}-${{ inputs.cible }}
+          path: ${{ runner.temp }}/sauvegarde
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Simuler la publication (suppressions)
+        env:
+          AUTORISER_SUPPRESSIONS: ${{ (inputs.autoriser_suppressions || inputs.retour_run_id != '') && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          bash .github/scripts/o2switch/publier.sh simuler "$APPLICATION" "$RUNNER_TEMP/livraison/paquet" "$DISTANT" | tee "$RUNNER_TEMP/simulation.txt"
+          { echo '### Suppressions prévues'; echo '```'; cat "$RUNNER_TEMP/simulation.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier
+        run: bash .github/scripts/o2switch/publier.sh publier "$APPLICATION" "$RUNNER_TEMP/livraison/paquet" "$DISTANT"
+
+      - name: Contrôles HTTPS publics
+        run: bash .github/scripts/o2switch/verifier-public.sh "$APPLICATION" "$CIBLE"
+
+      - name: Résumé
+        if: always()
+        env:
+          RETOUR_RUN_ID: ${{ inputs.retour_run_id }}
+        run: |
+          {
+            echo "Application : $APPLICATION — cible : $CIBLE — domaine : $DOMAINE"
+            echo "Commit : $GITHUB_SHA"
+            if [ -n "$RETOUR_RUN_ID" ]; then echo "Retour arrière : sauvegarde du lancement $RETOUR_RUN_ID republiée"; fi
+            if [ -f "$RUNNER_TEMP/livraison/empreinte.txt" ]; then echo "Empreinte du paquet : $(cat "$RUNNER_TEMP/livraison/empreinte.txt")"; fi
+            echo "Retour arrière possible : relancer avec retour_run_id=$GITHUB_RUN_ID"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retirer l'autorisation SSH du runner
+        if: always() && env.AUTORISATION_DEMANDEE == '1'
+        env:
+          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+          CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
+          RUNNER_IPV4: ${{ steps.runner.outputs.ipv4 }}
+        run: bash .github/scripts/o2switch/autoriser-ssh.sh remove

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Contrôles HTTPS publics après livraison. Certificat strictement vérifié (aucun repli -k) ;
+# échec si la configuration indispensable est incomplète (sonde de santé lue, pas seulement HTTP 200).
+# Usage : verifier-public.sh <application> <preproduction|production>
+set -euo pipefail
+application="${1:?application}"; cible="${2:?cible}"
+case "$cible" in
+  production) suffixe='' ;;
+  preproduction) suffixe='-preprod' ;;
+  *) echo "Cible invalide : $cible" >&2; exit 2 ;;
+esac
+site="https://${application}${suffixe}.avereo.fr"
+portail="https://connect${suffixe}.avereo.fr/"
+curl_strict=(curl -sS --max-time 20 --proto '=https' --tlsv1.2)
+
+echec() { echo "ÉCHEC : $*" >&2; exit 1; }
+ok() { echo "OK   $*"; }
+
+case "$application" in
+  connect)
+    page="$("${curl_strict[@]}" -f "$site/")" || echec "$site/ injoignable"
+    grep -q 'AVEREO CONNECT' <<<"$page" || echec "$site/ ne sert pas le portail CONNECT"
+    ok "$site/ sert le portail"
+    sante="$("${curl_strict[@]}" -f "$site/api/v1/health")" || echec "sonde de santé injoignable"
+    grep -q '"service":"avereo-connect-api"' <<<"$sante" || echec "sonde de santé inattendue"
+    grep -q '"status":"ok"' <<<"$sante" || echec "CONNECT n'est pas en état ok : $sante"
+    ok "sonde de santé : status ok"
+    ;;
+  rapport|coupe)
+    entetes="$(mktemp)"; trap 'rm -f "$entetes"' EXIT
+    code="$("${curl_strict[@]}" -D "$entetes" -o /dev/null -w '%{http_code}' "$site/")" || echec "$site/ injoignable"
+    [ "$code" = 303 ] || echec "$site/ répond $code au lieu de 303 vers CONNECT"
+    grep -qiF "location: $portail" "$entetes" || echec "$site/ ne renvoie pas vers $portail"
+    ok "$site/ renvoie vers $portail"
+    code="$("${curl_strict[@]}" -o /dev/null -w '%{http_code}' "$site/connect/entry.php")" || echec "entrée injoignable"
+    [ "$code" = 403 ] || echec "$site/connect/entry.php répond $code sans ticket (403 attendu)"
+    ok "entrée sans ticket refusée (403)"
+    sante="$("${curl_strict[@]}" -f "$site/api/health.php")" || echec "sonde de santé injoignable"
+    grep -q '"authConfigured":true' <<<"$sante" || echec "authentification CONNECT non configurée : $sante"
+    # Rapport stocke ses dossiers côté serveur ; Coupe fonctionne aujourd'hui sans base en production (constat E2).
+    if [ "$application" = rapport ]; then
+      grep -q '"databaseConfigured":true' <<<"$sante" || echec "base Rapport non configurée : $sante"
+    fi
+    ok "sonde de santé : configuration complète"
+    ;;
+  *) echo "Application inconnue : $application" >&2; exit 2 ;;
+esac
