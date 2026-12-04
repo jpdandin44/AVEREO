@@ -5,10 +5,14 @@ title: Historique des changements
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-11-12
+updated: 2026-12-04
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
+
+## 4 décembre 2026 — Suivi des livraisons pour le cockpit
+
+Les livraisons constatées du 27 novembre au 1er décembre (préproductions, correctif de passerelle en production, Coupe en production) sont consignées dans un suivi lisible par le cockpit. Aucun code, accès ou déploiement. [Faits et limites](docs/livraisons-20261127-20261204.md).
 
 ## 12 novembre 2026 — Médaillon individuel, candidat local
 
