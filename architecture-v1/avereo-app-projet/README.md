@@ -5,13 +5,17 @@ title: Projet AVEREO — planning local
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-11-24
+updated: 2026-12-04
 owner: jpdandin
 tags:
   - projet
   - planning
   - local
 ---
+
+## 4 décembre — capacité du cockpit des développements
+
+Le cockpit accepte 300 vues de suivi et 1 000 pièces jointes, au lieu de 100 et 500, pour accueillir les suivis de Vision et les livraisons récentes sans retirer l'historique. Le plafond de 32 Mio par projection est inchangé. Candidat local : aucune installation attestée. [Portée, ordre d'installation et limites](docs/suivis-courants-et-historique.md).
 
 ## 24 novembre — accès au cockpit et environnements des sites
 

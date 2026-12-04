@@ -5,13 +5,17 @@ title: Audit et recette du planning Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-11-24
+updated: 2026-12-04
 owner: jpdandin
 tags:
   - projet
   - audit
   - recette
 ---
+
+## 4 décembre — capacité des suivis et des pièces
+
+Constat : la copie hébergée approche la borne de 100 vues et l'envoi des suivis récents la dépasse ; la publication entière, collecte GitHub comprise, serait alors refusée. Essai reproduit avec le code courant, puis tests des nouvelles bornes en échec avant correction et réussis après. Écart limité aux bornes de 300 vues et 1 000 pièces. [Portée et limites](suivis-courants-et-historique.md).
 
 ## 24 novembre — correction accès et références des sites
 

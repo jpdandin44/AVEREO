@@ -5,12 +5,16 @@ title: Exigences du planning local Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-11-24
+updated: 2026-12-04
 owner: jpdandin
 tags:
   - projet
   - exigences
 ---
+
+## 4 décembre — capacité du cockpit
+
+Admettre jusqu'à 300 vues de suivi, archives comprises, et 1 000 pièces jointes, avec refus au-delà par l'export, le stockage signé et le lecteur PHP. Ne retirer aucun historique pour faire de la place. Les autres quotas, les accès et la consultation seule sont inchangés. Terminé quand les tests des deux bornes réussissent et que le lecteur compatible est installé avant l'envoi d'une projection plus grande. [Portée](docs/suivis-courants-et-historique.md).
 
 ## 24 novembre — accès et lisibilité des environnements
 

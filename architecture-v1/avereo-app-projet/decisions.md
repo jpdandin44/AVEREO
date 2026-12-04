@@ -5,12 +5,16 @@ title: Décisions de Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-11-23
+updated: 2026-12-04
 owner: jpdandin
 tags:
   - projet
   - decisions
 ---
+
+## 4 décembre — capacité des vues et des pièces
+
+Contexte : la copie hébergée approche 100 vues, et l'envoi des suivis récents, Vision comprise, dépasse la borne. Décision demandée par le responsable : préparer le relèvement à 300 vues et 1 000 pièces. Raisons : conserver tout l'historique, les archives automatiques recopiant leurs pièces. Conséquences : le lecteur compatible doit être installé avant la projection plus grande, et un retour à l'ancien lecteur exige d'abord de revenir à une copie sous les anciennes bornes. Les plafonds de taille, le quota de publications, les accès et la consultation seule ne changent pas. [Détails](docs/suivis-courants-et-historique.md).
 
 ## 23 novembre — catalogue de projets et admission par reçu
 
