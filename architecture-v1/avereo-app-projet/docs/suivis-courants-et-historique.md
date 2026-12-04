@@ -57,6 +57,8 @@ Les tests couvrent 300 vues et le refus de 301, 1 000 pièces et le refus de 1 0
 
 Aucune installation dans ce lot. Installer le lecteur PHP et le publicateur compatibles **avant** d'admettre des sources dépassant les anciennes bornes, après sauvegarde et essai sur une copie. Pour revenir en arrière après une publication plus grande : suspendre la planification, revenir à une copie sous les anciennes bornes et aux anciennes sources, puis seulement restaurer l'ancien lecteur, qui refuserait sinon la copie.
 
+Revenir à la seule copie précédente ne suffit pas. La copie plus grande reste dans le stockage ; or l'ancien publicateur valide chaque copie avant de l'archiver et échoue dès que son archivage se déclenche, à l'approche du quota de 20. Avant de lui rendre la main : republier avec le code compatible le contenu précédent, deux fois et avec un compteur croissant, pour que les copies courante et précédente tiennent sous les anciennes bornes, puis archiver toutes les autres avec ce même code. Constat du 4 décembre sur un serveur fictif local : sans cette étape, échec au 17e passage ; avec elle, 30 passages réussis.
+
 ## À VÉRIFIER
 
 - Taille de la copie hébergée avec ses pièces, et marge sous 32 Mio.
