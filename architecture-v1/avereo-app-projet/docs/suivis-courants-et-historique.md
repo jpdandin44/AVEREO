@@ -5,7 +5,7 @@ title: Lecture des suivis courants et conservation de l’historique
 status: active
 version: git
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-04
 owner: jpdandin
 tags: [cockpit, suivis, historique, preproduction]
 ---
@@ -35,3 +35,32 @@ Cette opération ne met pas en service le publicateur permanent préparé sépar
 # Mise en production
 
 Aucune intervention de production incluse. La publication ponctuelle de préproduction, les reçus et la qualification d’un éventuel service permanent restent des résultats distincts.
+
+# Complément du 4 décembre 2026 — capacité
+
+## Constat
+
+La copie hébergée contient 95 vues pour une borne de 100. Les suivis à envoyer, Vision et les livraisons récentes, la dépassent. La publication est alors refusée en entier : l'ancienne copie reste affichée et la collecte GitHub n'est plus publiée tant que les sources refusées restent admises.
+
+## Bornes
+
+| Élément | Avant | Après |
+| --- | --- | --- |
+| Vues de suivi, archives comprises | 100 | 300 |
+| Pièces jointes d'une projection, et sélection d'export | 500 | 1 000 |
+
+Elles s'appliquent au registre local, à l'export, au stockage signé Node et au lecteur PHP. Une source modifiée dont des pièces sont publiées crée une vue d'archive qui recopie ces pièces : les deux compteurs progressent ensemble. Restent inchangés : 32 Mio par projection, 10 Mio par pièce, le quota d'instantanés, les accès et la consultation seule. Le plafond de 32 Mio peut être atteint avant les nouvelles bornes.
+
+Les tests couvrent 300 vues et le refus de 301, 1 000 pièces et le refus de 1 001, dans Node et dans PHP, ainsi que le retour à la copie précédente.
+
+## Installation et retour arrière
+
+Aucune installation dans ce lot. Installer le lecteur PHP et le publicateur compatibles **avant** d'admettre des sources dépassant les anciennes bornes, après sauvegarde et essai sur une copie. Pour revenir en arrière après une publication plus grande : suspendre la planification, revenir à une copie sous les anciennes bornes et aux anciennes sources, puis seulement restaurer l'ancien lecteur, qui refuserait sinon la copie.
+
+Revenir à la seule copie précédente ne suffit pas. La copie plus grande reste dans le stockage ; or l'ancien publicateur valide chaque copie avant de l'archiver et échoue dès que son archivage se déclenche, à l'approche du quota de 20. Avant de lui rendre la main : republier avec le code compatible le contenu précédent, deux fois et avec un compteur croissant, pour que les copies courante et précédente tiennent sous les anciennes bornes, puis archiver toutes les autres avec ce même code. Constat du 4 décembre sur un serveur fictif local : sans cette étape, échec au 17e passage ; avec elle, 30 passages réussis.
+
+## À VÉRIFIER
+
+- Taille de la copie hébergée avec ses pièces, et marge sous 32 Mio.
+- Mémoire et durée de lecture PHP sur l'hébergement avec une copie plus grande.
+- La sélection explicite de très nombreuses pièces d'une même fiche est lente, la fiche étant relue pour chaque pièce ; ce comportement n'est pas modifié.

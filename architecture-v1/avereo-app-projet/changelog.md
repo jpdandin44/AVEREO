@@ -5,12 +5,16 @@ title: Changelog de Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-11-24
+updated: 2026-12-04
 owner: jpdandin
 tags:
   - projet
   - changelog
 ---
+
+## 2026-12-04 — Capacité du cockpit portée à 300 vues et 1 000 pièces
+
+Bornes relevées dans le registre local, l'export, le stockage signé Node et le lecteur PHP (100 vues et 500 pièces auparavant). Plafonds de taille, quota de publications et accès inchangés. [Portée, installation et retour arrière](docs/suivis-courants-et-historique.md). Candidat local, aucune installation attestée.
 
 ## 2026-11-24 — Correctif accès et environnements des sites
 

@@ -39,7 +39,7 @@ function selectProjection(raw,source){
 function safeLink(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}}
 
 export async function createDevelopmentStore(entries,{adminId=null,applications=[],githubObservationFile=null,evidenceQualificationFile=null,patrimonyObservationFile=null}={}){
-  if(!Array.isArray(entries)||!entries.length||entries.length>100)throw new Error('Registre privé absent ou invalide.');
+  if(!Array.isArray(entries)||!entries.length||entries.length>300)throw new Error('Registre privé absent ou invalide.');
   if(evidenceQualificationFile&&entries.some(e=>e.writable!==false))throw Error('Qualifications réservées aux sources consultatives.');
   const sources=new Map();
   for(const entry of entries){
