@@ -7,7 +7,9 @@ name: Livraison O2Switch (modèle commun)
 # Préproduction : construction et tests sans secret, paquet conservé avec son empreinte, publication.
 # Production    : aucun reconstruction ; le paquet exact du lancement de préproduction réussi sur le
 #                 même commit est promu, après contrôle de son empreinte.
-# Retour arrière : retour_run_id republie la sauvegarde prise par ce lancement-là.
+# Sauvegardes : conservées sur le serveur (~/private/sauvegardes-livraison/), jamais envoyées sur
+# GitHub : le dépôt est public, ses artefacts et ses journaux aussi.
+# Retour arrière : retour_run_id republie, sur le serveur, la sauvegarde prise par ce lancement-là.
 
 on:
   workflow_call:
@@ -23,6 +25,10 @@ on:
         required: false
         default: ''
       autoriser_suppressions:
+        type: boolean
+        required: false
+        default: false
+      autoriser_remplacements:
         type: boolean
         required: false
         default: false
@@ -138,15 +144,6 @@ jobs:
           name: paquet-${{ inputs.application }}
           path: ${{ runner.temp }}/livraison
 
-      - name: Récupérer la sauvegarde à republier (retour arrière)
-        if: inputs.retour_run_id != ''
-        uses: actions/download-artifact@v4
-        with:
-          name: sauvegarde-${{ inputs.application }}-${{ inputs.cible }}
-          path: ${{ runner.temp }}/livraison/paquet
-          run-id: ${{ inputs.retour_run_id }}
-          github-token: ${{ github.token }}
-
       - name: Vérifier l'empreinte du paquet
         if: inputs.retour_run_id == ''
         run: |
@@ -225,28 +222,31 @@ jobs:
             *) echo "Connexion SSH refusée ou impossible (code $code) : vérifier que la clé O2SWITCH_SSH_KEY de cet environnement est autorisée sur le compte (empreinte ci-dessus)." >&2; exit 1 ;;
           esac
 
-      - name: Sauvegarder l'état distant
-        run: bash .github/scripts/o2switch/publier.sh sauvegarder "$APPLICATION" "$RUNNER_TEMP/sauvegarde" "$DISTANT"
+      - name: Sauvegarder l'état en ligne (sur le serveur)
+        run: bash .github/scripts/o2switch/publier.sh sauvegarder "$APPLICATION" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$DISTANT"
 
-      - name: Conserver la sauvegarde (retour arrière)
-        uses: actions/upload-artifact@v4
-        with:
-          name: sauvegarde-${{ inputs.application }}-${{ inputs.cible }}
-          path: ${{ runner.temp }}/sauvegarde
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Simuler la publication (suppressions)
+      - name: Simuler la publication (suppressions et .htaccess)
+        if: inputs.retour_run_id == ''
         env:
-          AUTORISER_SUPPRESSIONS: ${{ (inputs.autoriser_suppressions || inputs.retour_run_id != '') && 'true' || 'false' }}
+          AUTORISER_SUPPRESSIONS: ${{ inputs.autoriser_suppressions && 'true' || 'false' }}
+          AUTORISER_REMPLACEMENTS: ${{ inputs.autoriser_remplacements && 'true' || 'false' }}
         run: |
           set -euo pipefail
-          bash .github/scripts/o2switch/publier.sh simuler "$APPLICATION" "$RUNNER_TEMP/livraison/paquet" "$DISTANT" | tee "$RUNNER_TEMP/simulation.txt"
-          { echo '### Suppressions prévues'; echo '```'; cat "$RUNNER_TEMP/simulation.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          code=0
+          bash .github/scripts/o2switch/publier.sh simuler "$APPLICATION" "$RUNNER_TEMP/livraison/paquet" "$DISTANT" > "$RUNNER_TEMP/simulation.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/simulation.txt"
+          { echo '### Simulation'; echo '```'; cat "$RUNNER_TEMP/simulation.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
 
       - name: Publier
+        if: inputs.retour_run_id == ''
         run: bash .github/scripts/o2switch/publier.sh publier "$APPLICATION" "$RUNNER_TEMP/livraison/paquet" "$DISTANT"
+
+      - name: Retour arrière (republier une sauvegarde du serveur)
+        if: inputs.retour_run_id != ''
+        env:
+          RETOUR_RUN_ID: ${{ inputs.retour_run_id }}
+        run: bash .github/scripts/o2switch/publier.sh restaurer "$APPLICATION" "$RETOUR_RUN_ID" "$DISTANT"
 
       - name: Contrôles HTTPS publics
         run: bash .github/scripts/o2switch/verifier-public.sh "$APPLICATION" "$CIBLE"
@@ -259,9 +259,9 @@ jobs:
           {
             echo "Application : $APPLICATION — cible : $CIBLE — domaine : $DOMAINE"
             echo "Commit : $GITHUB_SHA"
-            if [ -n "$RETOUR_RUN_ID" ]; then echo "Retour arrière : sauvegarde du lancement $RETOUR_RUN_ID republiée"; fi
+            if [ -n "$RETOUR_RUN_ID" ]; then echo "Retour arrière demandé : sauvegarde du lancement $RETOUR_RUN_ID"; fi
             if [ -f "$RUNNER_TEMP/livraison/empreinte.txt" ]; then echo "Empreinte du paquet : $(cat "$RUNNER_TEMP/livraison/empreinte.txt")"; fi
-            echo "Retour arrière possible : relancer avec retour_run_id=$GITHUB_RUN_ID"
+            echo "Sauvegarde sur le serveur ; retour arrière : relancer avec retour_run_id=$GITHUB_RUN_ID"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Retirer l'autorisation SSH du runner

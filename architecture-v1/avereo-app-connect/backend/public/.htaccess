@@ -2,8 +2,20 @@ Options -Indexes
 DirectoryIndex index.html index.php
 AddType application/manifest+json .webmanifest
 
+# Protections d'abord ajoutées à la main sur la préproduction, désormais versionnées pour qu'une
+# livraison ne les retire pas. La configuration privée est trouvée par public/index.php sans SetEnv.
+# Protect operating files even when CONNECT uses personal sign-in only.
+<FilesMatch "(?i)^(?:[.]|error_log$|.*[.]bak(?:[-.]|$))">
+  Require all denied
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # HTTPS obligatoire, par redirection ; le défi de renouvellement du certificat reste accessible.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^ index.php [QSA,L]

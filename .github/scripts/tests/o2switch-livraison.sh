@@ -6,6 +6,7 @@ export LC_ALL=C
 racine_depot="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 S="$racine_depot/.github/scripts/o2switch"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+export HOME="$T/home"; mkdir -p "$HOME"
 echecs=0
 ok() { echo "OK    $*"; }
 ko() { echo "ÉCHEC $*"; echecs=$((echecs + 1)); }
@@ -26,10 +27,17 @@ echo nouveau > "$paquet/racine/index.html"
 echo nouveau > "$paquet/racine/assets/index-NOUVEAU.js"
 echo '<?php // gate' > "$paquet/racine/connect/gate.php"
 echo 'RewriteEngine On' > "$paquet/racine/.htaccess"
+# .htaccess du serveur sans ligne propre : mêmes directives, en fins de ligne Windows, avec un commentaire.
+printf '# ajoute a la main\r\n  RewriteEngine On\r\n' > "$distant/.htaccess"
 
-bash "$S/publier.sh" sauvegarder rapport "$T/sauvegarde" "$distant" >/dev/null
-verifier "sauvegarde : contenu distant copié" '[ "$(cat "$T/sauvegarde/racine/index.html")" = ancien ]'
-verifier "sauvegarde : fichiers du serveur exclus" '[ ! -e "$T/sauvegarde/racine/.well-known" ] && [ ! -e "$T/sauvegarde/racine/.user.ini" ]'
+copie="$HOME/private/sauvegardes-livraison/rapport.avereo.fr/100-1"
+bash "$S/publier.sh" sauvegarder rapport 100-1 "$distant" > "$T/sauv.txt"
+verifier "sauvegarde : conservée côté serveur" '[ "$(cat "$copie/racine/index.html")" = ancien ] && [ -s "$copie/COMPLETE" ]'
+verifier "sauvegarde : droits privés" '[ "$(stat -c %a "$copie")" = 700 ] && [ "$(stat -c %a "$copie/racine/index.html")" = 600 ]'
+verifier "sauvegarde : fichiers du serveur exclus" '[ ! -e "$copie/racine/.well-known" ] && [ ! -e "$copie/racine/.user.ini" ]'
+verifier "sauvegarde : sortie sans contenu de fichier" '[ "$(wc -l < "$T/sauv.txt")" = 1 ]'
+verifier "sauvegarde : identifiant déjà utilisé refusé" '! bash "$S/publier.sh" sauvegarder rapport 100-1 "$distant" >/dev/null 2>&1'
+verifier "sauvegarde : identifiant invalide refusé" '! bash "$S/publier.sh" sauvegarder rapport "../x" "$distant" >/dev/null 2>&1'
 
 code=0; bash "$S/publier.sh" simuler rapport "$paquet" "$distant" > "$T/sim.txt" 2>&1 || code=$?
 verifier "simulation : suppression hors assets/ bloquante (code 3)" '[ "$code" = 3 ]'
@@ -37,6 +45,7 @@ verifier "simulation : error_log d'un sous-dossier jamais proposé à la suppres
 verifier "simulation : suppression listée" 'grep -q "SUPPRESSION À VALIDER : connect/retire.php" "$T/sim.txt"'
 verifier "simulation : assets/ attendus" 'grep -q "suppression attendue : assets/index-ANCIEN.js" "$T/sim.txt"'
 verifier "simulation : rien n'a changé" '[ "$(cat "$distant/index.html")" = ancien ]'
+verifier "simulation : .htaccess équivalent (commentaire, CRLF) non signalé" 'grep -q "perdant des lignes du serveur : 0" "$T/sim.txt"'
 AUTORISER_SUPPRESSIONS=true bash "$S/publier.sh" simuler rapport "$paquet" "$distant" >/dev/null
 ok "simulation : suppressions acceptées si autorisées"
 
@@ -48,11 +57,49 @@ verifier "publication : .well-known, cgi-bin et .user.ini conservés" '[ -f "$di
 verifier "publication : droits 644 / 755" '[ "$(stat -c %a "$distant/index.html")" = 644 ] && [ "$(stat -c %a "$distant/connect")" = 755 ]'
 verifier "publication : aucun dossier temporaire de rsync restant" '[ -z "$(find "$distant" -name "~tmp~" -o -name ".~tmp~")" ]'
 
-# Retour arrière : republier la sauvegarde rétablit l'état antérieur.
-AUTORISER_SUPPRESSIONS=true bash "$S/publier.sh" simuler rapport "$T/sauvegarde" "$distant" >/dev/null
-bash "$S/publier.sh" publier rapport "$T/sauvegarde" "$distant" >/dev/null
-verifier "retour arrière : état antérieur rétabli" '[ "$(cat "$distant/index.html")" = ancien ] && [ -f "$distant/connect/retire.php" ] && [ ! -e "$distant/connect/gate.php" ]'
+# Retour arrière : la sauvegarde du serveur rétablit l'état antérieur.
+bash "$S/publier.sh" sauvegarder rapport 100-2 "$distant" >/dev/null
+bash "$S/publier.sh" restaurer rapport 100 "$distant" >/dev/null
+verifier "retour arrière : état d'avant la 1re tentative rétabli" '[ "$(cat "$distant/index.html")" = ancien ] && [ -f "$distant/connect/retire.php" ] && [ ! -e "$distant/connect/gate.php" ]'
 verifier "retour arrière : fichiers du serveur toujours présents" '[ -f "$distant/.well-known/acme-challenge/x" ] && [ -f "$distant/.user.ini" ]'
+verifier "retour arrière : droits web rétablis" '[ "$(stat -c %a "$distant/index.html")" = 644 ]'
+verifier "retour arrière : lancement inconnu refusé" '! bash "$S/publier.sh" restaurer rapport 999 "$distant" >/dev/null 2>&1'
+for n in $(seq 201 212); do bash "$S/publier.sh" sauvegarder rapport "$n-1" "$distant" >/dev/null; sleep 0.02; done
+verifier "sauvegarde : dix copies conservées" '[ "$(ls "$HOME/private/sauvegardes-livraison/rapport.avereo.fr" | wc -l)" = 10 ] && [ -d "$HOME/private/sauvegardes-livraison/rapport.avereo.fr/212-1" ]'
+
+# ---------------------------------------------------------------- .htaccess durci sur le serveur
+dur="$T/durci/site.test"; mkdir -p "$dur/sous"
+printf 'Options -Indexes\nSetEnv AVEREO_PRIVATE_CONFIG /chemin\nSSLRequireSSL\n<RequireAny>\nRequire ip 203.0.113.9\n</RequireAny>\n' > "$dur/.htaccess"
+printf 'Require all denied\n' > "$dur/sous/.htaccess"
+echo x > "$dur/index.html.bak-login-203-0-113-9"
+pq="$T/durci/paquet"; mkdir -p "$pq/racine/sous"; echo 'Options -Indexes' > "$pq/racine/.htaccess"; echo 'Require all denied' > "$pq/racine/sous/.htaccess"
+code=0; AUTORISER_SUPPRESSIONS=true bash "$S/publier.sh" simuler rapport "$pq" "$dur" > "$T/dur.txt" 2>&1 || code=$?
+verifier ".htaccess : perte de lignes bloquante même si les suppressions sont autorisées" '[ "$code" = 3 ] && grep -q "autoriser_remplacements=true" "$T/dur.txt"'
+verifier ".htaccess : fichier et directives perdues signalés" 'grep -q "REMPLACEMENT À VALIDER : .htaccess : 5 ligne(s)" "$T/dur.txt" && grep -q "SSLRequireSSL" "$T/dur.txt" && grep -q "SetEnv" "$T/dur.txt"'
+verifier ".htaccess : sous-dossier inchangé non signalé" '! grep -q "sous/.htaccess" "$T/dur.txt"'
+verifier "journaux : aucune adresse IP (contenu et noms de fichiers)" '! grep -Eq "203[._-]0[._-]113" "$T/dur.txt" && grep -q "<IP>" "$T/dur.txt"'
+verifier ".htaccess : simulation sans écriture" 'grep -q SSLRequireSSL "$dur/.htaccess"'
+AUTORISER_SUPPRESSIONS=true AUTORISER_REMPLACEMENTS=true bash "$S/publier.sh" simuler rapport "$pq" "$dur" >/dev/null
+ok ".htaccess : perte acceptée si autorisée explicitement"
+
+# ---------------------------------------------------------------- mode distant (SSH simulé)
+cat > "$T/faux-ssh" <<'MOCK'
+#!/usr/bin/env bash
+while [ "$#" -gt 0 ]; do case "$1" in -o|-p|-l) shift 2 ;; -*) shift ;; *) break ;; esac; done
+shift
+cd "$HOME" && exec bash -c "$*"
+MOCK
+chmod +x "$T/faux-ssh"
+mkdir -p "$HOME/coupe.avereo.fr"; echo avant > "$HOME/coupe.avereo.fr/index.html"
+pd="$T/distant/paquet"; mkdir -p "$pd/racine"; echo apres-publication > "$pd/racine/index.html"
+export RSYNC_RSH="$T/faux-ssh -o BatchMode=yes"
+bash "$S/publier.sh" sauvegarder coupe 300-1 u@serveur:coupe.avereo.fr/ >/dev/null
+bash "$S/publier.sh" simuler coupe "$pd" u@serveur:coupe.avereo.fr/ >/dev/null
+bash "$S/publier.sh" publier coupe "$pd" u@serveur:coupe.avereo.fr/ >/dev/null
+verifier "SSH : sauvegarde sur le serveur puis publication" '[ "$(cat "$HOME/private/sauvegardes-livraison/coupe.avereo.fr/300-1/racine/index.html")" = avant ] && [ "$(cat "$HOME/coupe.avereo.fr/index.html")" = apres-publication ]'
+bash "$S/publier.sh" restaurer coupe 300 u@serveur:coupe.avereo.fr/ >/dev/null
+verifier "SSH : retour arrière sur le serveur" '[ "$(cat "$HOME/coupe.avereo.fr/index.html")" = avant ]'
+unset RSYNC_RSH
 
 # ---------------------------------------------------------------- publier.sh : CONNECT (plusieurs dossiers)
 site="$T/connect.avereo.fr"
@@ -60,12 +107,15 @@ mkdir -p "$site/public/.well-known" "$site/src" "$site/tests"
 echo garde > "$site/tests/run.php"; echo acme > "$site/public/.well-known/a"
 pc="$T/connect/paquet"; mkdir -p "$pc/public" "$pc/src" "$pc/bin" "$pc/database/migrations"
 echo '<?php' > "$pc/public/index.php"; echo '<?php' > "$pc/src/autoload.php"; echo '<?php' > "$pc/bin/migrate.php"; echo doc > "$pc/database/README.md"
-bash "$S/publier.sh" sauvegarder connect "$T/sauv-connect" "$site" >/dev/null
-verifier "CONNECT : sauvegarde d'un dossier distant absent sans erreur" '[ -d "$T/sauv-connect/bin" ] && [ -d "$T/sauv-connect/database" ]'
+bash "$S/publier.sh" sauvegarder connect 400-1 "$site" >/dev/null
+sc="$HOME/private/sauvegardes-livraison/connect.avereo.fr/400-1"
+verifier "CONNECT : dossiers absents repérés à la sauvegarde" '[ -e "$sc/bin.absent" ] && [ -e "$sc/database.absent" ]'
 bash "$S/publier.sh" publier connect "$pc" "$site" >/dev/null
 verifier "CONNECT : public, src, bin, database publiés" '[ -f "$site/public/index.php" ] && [ -f "$site/src/autoload.php" ] && [ -f "$site/bin/migrate.php" ] && [ -f "$site/database/README.md" ]'
 verifier "CONNECT : dossier non publié (tests/) intact" '[ "$(cat "$site/tests/run.php")" = garde ] && [ -f "$site/public/.well-known/a" ]'
 verifier "CONNECT : sources en 640, public en 644" '[ "$(stat -c %a "$site/src/autoload.php")" = 640 ] && [ "$(stat -c %a "$site/public/index.php")" = 644 ]'
+bash "$S/publier.sh" restaurer connect 400 "$site" > "$T/rc.txt"
+verifier "CONNECT : un dossier absent à la sauvegarde n'efface rien au retour" '[ -f "$site/bin/migrate.php" ] && grep -q "Ignoré (absent à la sauvegarde) : bin/" "$T/rc.txt"'
 
 # ---------------------------------------------------------------- empreinte
 e1="$(bash "$S/publier.sh" empreinte "$paquet")"; e2="$(bash "$S/publier.sh" empreinte "$paquet")"

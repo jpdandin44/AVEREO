@@ -152,23 +152,23 @@ jobs:
           ssh $SSH_OPTIONS "$O2SWITCH_USER@$O2SWITCH_HOST" \
             "set -euo pipefail; cd \"\$HOME/$DRUPAL_ROOT\"; test -f vendor/bin/drush; test -d modules/custom/avereo_identity_bridge; php vendor/bin/drush status --field=bootstrap | grep -Fq Successful; php vendor/bin/drush pm:list --status=enabled --type=module --field=name | grep -Fxq avereo_identity_bridge"
 
-      - name: Backup current Drupal identity bridge
+      - name: Backup current Drupal identity bridge (kept on the server)
         id: backup_module
         env:
           MODULE_DIR: ${{ steps.drupal_target.outputs.module_dir }}
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/drupal-identity-bridge-backup"
-          rsync -rlt -e "ssh $SSH_OPTIONS" "$O2SWITCH_USER@$O2SWITCH_HOST:$MODULE_DIR" "$RUNNER_TEMP/drupal-identity-bridge-backup/"
-          test -s "$RUNNER_TEMP/drupal-identity-bridge-backup/avereo_identity_bridge.info.yml"
-
-      - name: Store Drupal identity bridge rollback artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: drupal-identity-bridge-production-before-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/drupal-identity-bridge-backup
-          include-hidden-files: true
-          retention-days: 30
+          # The repository is public, so are its artifacts: the backup never leaves the server.
+          # shellcheck disable=SC2086
+          ssh $SSH_OPTIONS "$O2SWITCH_USER@$O2SWITCH_HOST" bash -s -- "$MODULE_DIR" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          copy="$HOME/private/sauvegardes-livraison/drupal-identity-bridge/$2"
+          mkdir -p "$copy"
+          rsync -rlt "$HOME/$1" "$copy/"
+          test -s "$copy/avereo_identity_bridge.info.yml"
+          echo "Backup kept on the server: ~/private/sauvegardes-livraison/drupal-identity-bridge/$2"
+          REMOTE
 
       - name: Deploy Drupal identity bridge with rsync
         id: deploy_module
@@ -208,8 +208,13 @@ jobs:
           MODULE_DIR: ${{ steps.drupal_target.outputs.module_dir }}
         run: |
           set -euo pipefail
-          rsync -rlt --delete-delay --delay-updates -e "ssh $SSH_OPTIONS" \
-            "$RUNNER_TEMP/drupal-identity-bridge-backup/" "$O2SWITCH_USER@$O2SWITCH_HOST:$MODULE_DIR"
+          # shellcheck disable=SC2086
+          ssh $SSH_OPTIONS "$O2SWITCH_USER@$O2SWITCH_HOST" bash -s -- "$MODULE_DIR" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" <<'REMOTE'
+          set -euo pipefail
+          copy="$HOME/private/sauvegardes-livraison/drupal-identity-bridge/$2"
+          test -s "$copy/avereo_identity_bridge.info.yml"
+          rsync -rlt --delete-delay --delay-updates --chmod=D755,F644 "$copy/" "$HOME/$1"
+          REMOTE
 
       - name: Rebuild Drupal cache after rollback
         if: ${{ failure() && steps.backup_module.outcome == 'success' && steps.deploy_module.outcome != 'skipped' }}
