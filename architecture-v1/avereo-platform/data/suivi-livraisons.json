@@ -1,0 +1,101 @@
+{
+  "protocol": "developpement-github-cockpit",
+  "project": "avereo-platform",
+  "owner": "jpdandin",
+  "version": "git",
+  "updatedAt": "2026-12-04",
+  "scope": "Livraisons constatées du 27/11 au 04/12/2026. Chaque bloc est lu séparément par le cockpit ; aucune validation humaine n'y est déclarée.",
+  "documentation": "../docs/livraisons-20261127-20261204.md",
+  "approvals": [],
+  "connectInstallablePreproduction": {
+    "iterationId": "livraison-connect-installable-preprod",
+    "title": "CONNECT installable (PR #218) — préproduction",
+    "stage": "preproduction",
+    "status": "installed_awaiting_device_tests",
+    "updatedAt": "2026-11-27",
+    "candidate": {"sourceSha": "9438fe1e817ad2e72ce6a9fc20e29ea1910e9119", "artifactSha256": null},
+    "delivery": {"status": "delivered", "sourceSha": "9438fe1e817ad2e72ce6a9fc20e29ea1910e9119", "artifactSha256": null, "target": "https://connect-preprod.avereo.fr/", "observedAt": "2026-11-27", "evidence": "docs/livraisons-20261127-20261204.md"},
+    "checks": [
+      {"id": "connect-installable-en-ligne-20261127", "title": "Fichiers de l'application installable servis et santé de l'API", "kind": "preproduction", "status": "passed", "sourceSha": "9438fe1e817ad2e72ce6a9fc20e29ea1910e9119", "target": "https://connect-preprod.avereo.fr/", "evidence": "docs/livraisons-20261127-20261204.md", "observedAt": "2026-11-27"}
+    ],
+    "github": {"prUrl": "https://github.com/jpdandin44/AVEREO/pull/218"},
+    "openItems": ["Essai Android de l'installation et du hors ligne à consigner"],
+    "nextAction": "Essayer sur Android en préproduction avant toute livraison de CONNECT en production."
+  },
+  "rapportPreproduction": {
+    "iterationId": "livraison-rapport-suppression-preprod",
+    "title": "Rapport installable et confirmation de suppression (PR #219, #221) — préproduction",
+    "stage": "preproduction",
+    "status": "installed_awaiting_human_review",
+    "updatedAt": "2026-11-29",
+    "candidate": {"sourceSha": "285a10cfed3fe4b546745d249446693573831ef7", "artifactSha256": null},
+    "delivery": {"status": "delivered", "sourceSha": "285a10cfed3fe4b546745d249446693573831ef7", "artifactSha256": null, "target": "https://rapport-preprod.avereo.fr/", "observedAt": "2026-11-29", "evidence": "docs/livraisons-20261127-20261204.md"},
+    "checks": [
+      {"id": "rapport-suppression-installation-20261129", "title": "Installation contrôlée du candidat de recette, sauvegarde et restauration sur copie", "kind": "preproduction", "status": "passed", "sourceSha": "285a10cfed3fe4b546745d249446693573831ef7", "target": "https://rapport-preprod.avereo.fr/", "evidence": "docs/livraisons-20261127-20261204.md", "observedAt": "2026-11-29"}
+    ],
+    "github": {"prUrl": "https://github.com/jpdandin44/AVEREO/pull/221"},
+    "openItems": [
+      "Essais humains Global et Technique, essai Android",
+      "PR #225 fusionnée dans la branche de recette, pas dans main ; installation en préproduction non établie"
+    ],
+    "nextAction": "Reprendre la PR #225 vers main, puis livrer Rapport en préproduction par la chaîne SSH."
+  },
+  "passerellePreproduction": {
+    "iterationId": "livraison-pr224-preprod",
+    "title": "Correctif de la passerelle CONNECT (PR #224) — préproduction",
+    "stage": "preproduction",
+    "status": "installed_verified",
+    "updatedAt": "2026-12-04",
+    "candidate": {"sourceSha": "4279a772366182215e87726f9a6a328abb18a12e", "artifactSha256": null},
+    "delivery": {"status": "delivered", "sourceSha": "4279a772366182215e87726f9a6a328abb18a12e", "artifactSha256": null, "target": "Préproduction des applications à passerelle CONNECT", "observedAt": "2026-11-30", "evidence": "docs/livraisons-20261127-20261204.md"},
+    "checks": [
+      {"id": "pr224-preprod-controles-20261204", "title": "Fichiers relus, refus sans connexion, ouvertures connectées du 30/11 et du 04/12", "kind": "preproduction", "status": "passed", "sourceSha": "4279a772366182215e87726f9a6a328abb18a12e", "target": "Préproduction des applications à passerelle CONNECT", "evidence": "docs/livraisons-20261127-20261204.md", "observedAt": "2026-12-04"}
+    ],
+    "github": {"prUrl": "https://github.com/jpdandin44/AVEREO/pull/224"},
+    "openItems": ["Recherche n'a pas de site de préproduction"],
+    "nextAction": "Aucune pour ce correctif ; les prochaines livraisons complètes le contiennent."
+  },
+  "passerelleProduction": {
+    "iterationId": "livraison-pr224-production",
+    "title": "Correctif de la passerelle CONNECT rétroporté — production",
+    "stage": "production",
+    "status": "delivered_backport",
+    "updatedAt": "2026-12-01",
+    "candidate": {"sourceSha": null, "artifactSha256": null},
+    "delivery": {"status": "delivered", "sourceSha": null, "artifactSha256": null, "target": "Production de Rapport, Coupe et Passeport Immo", "observedAt": "2026-12-01T13:58:30Z", "evidence": "docs/livraisons-20261127-20261204.md"},
+    "checks": [
+      {"id": "pr224-production-controles-20261201", "title": "Refus sans connexion et ouverture depuis CONNECT confirmée", "kind": "production", "status": "passed", "target": "Production de Rapport, Coupe et Passeport Immo", "evidence": "docs/livraisons-20261127-20261204.md", "observedAt": "2026-12-01"}
+    ],
+    "github": {"prUrl": "https://github.com/jpdandin44/AVEREO/pull/224"},
+    "openItems": ["Rétroportage sans commit de référence : la version livrée n'est pas celle de main"],
+    "nextAction": "Remplacer par les livraisons complètes de Rapport (Coupe fait le 01/12) et de Passeport Immo."
+  },
+  "coupePreproduction": {
+    "iterationId": "livraison-coupe-preprod",
+    "title": "Coupe, livraison complète par SSH — préproduction",
+    "stage": "preproduction",
+    "status": "delivered_verified",
+    "updatedAt": "2026-12-01",
+    "candidate": {"sourceSha": "2c21e5e25c4076a55c0580a14e6f78e631f0ffca", "artifactSha256": "79d4aa59f6bf163030b1ac50eadfb381917f084949f4607d290daf8ab1bee8ce"},
+    "delivery": {"status": "delivered_verified", "sourceSha": "2c21e5e25c4076a55c0580a14e6f78e631f0ffca", "artifactSha256": "79d4aa59f6bf163030b1ac50eadfb381917f084949f4607d290daf8ab1bee8ce", "target": "https://coupe-preprod.avereo.fr/", "observedAt": "2026-12-01T19:47:48Z", "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/46730106594"},
+    "checks": [
+      {"id": "coupe-preprod-run-46730106594", "title": "Lancement de livraison réussi, contrôles HTTPS compris", "kind": "preproduction", "status": "passed", "sourceSha": "2c21e5e25c4076a55c0580a14e6f78e631f0ffca", "artifactSha256": "79d4aa59f6bf163030b1ac50eadfb381917f084949f4607d290daf8ab1bee8ce", "target": "https://coupe-preprod.avereo.fr/", "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/46730106594", "observedAt": "2026-12-01T19:47:48Z"}
+    ],
+    "github": {"prUrl": "https://github.com/jpdandin44/AVEREO/pull/227"},
+    "nextAction": "Aucune pour cette livraison, promue en production."
+  },
+  "coupeProduction": {
+    "iterationId": "livraison-coupe-production",
+    "title": "Coupe, livraison complète par SSH — production",
+    "stage": "production",
+    "status": "delivered_verified",
+    "updatedAt": "2026-12-01",
+    "candidate": {"sourceSha": "2c21e5e25c4076a55c0580a14e6f78e631f0ffca", "artifactSha256": "79d4aa59f6bf163030b1ac50eadfb381917f084949f4607d290daf8ab1bee8ce"},
+    "delivery": {"status": "delivered_verified", "sourceSha": "2c21e5e25c4076a55c0580a14e6f78e631f0ffca", "artifactSha256": "79d4aa59f6bf163030b1ac50eadfb381917f084949f4607d290daf8ab1bee8ce", "target": "https://coupe.avereo.fr/", "observedAt": "2026-12-01T20:04:49Z", "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/46730807705"},
+    "checks": [
+      {"id": "coupe-production-run-46730807705", "title": "Promotion du paquet de préproduction réussie ; ouverture confirmée par le responsable", "kind": "production", "status": "passed", "sourceSha": "2c21e5e25c4076a55c0580a14e6f78e631f0ffca", "artifactSha256": "79d4aa59f6bf163030b1ac50eadfb381917f084949f4607d290daf8ab1bee8ce", "target": "https://coupe.avereo.fr/", "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/46730807705", "observedAt": "2026-12-01T20:04:49Z"}
+    ],
+    "github": {"prUrl": "https://github.com/jpdandin44/AVEREO/pull/227"},
+    "nextAction": "Retour arrière disponible : relancer la livraison avec l'identifiant de ce lancement."
+  }
+}

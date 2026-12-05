@@ -5,7 +5,7 @@ title: Plan des lots de Vision
 status: active
 version: git
 created: 2026-11-23
-updated: 2026-11-26
+updated: 2026-12-04
 owner: jpdandin
 tags: [vision, terrain]
 ---
@@ -30,8 +30,8 @@ Version : Lot 0, 23/11/2026. Tenu par Claude Code (sous-agent scribe-cockpit). L
 | 1 | Fondations, plan 2D manuel, métrés, charte | fait (PR [#190](https://github.com/jpdandin44/AVEREO/pull/190) mergée par le responsable le 24/11/2026, commit 6ca2822) ; R27, R29 et R32 restent en cours | L | R10, R11, R12, R23 à R35 (R27, R29, R32 en cours : essais smartphone et vraie pièce de référence) | pièce de référence et cotes laser fournies par le responsable (R29) ; caniuse-lite (CC-BY-4.0) accepté le 24/11/2026 |
 | 2A | API PHP, base MySQL, authentification, projets | fait, mergé le 24/11/2026 (#195) | M | R01 (partiel), R02, R08 (partiel) | essai avec un vrai ticket CONNECT : enregistrement dans le code de CONNECT mergé (#196) ; activation hébergée selon `docs/deploiement-mutualise.md` (accord requis) |
 | 2B | Stockage local, enregistrement automatique, synchronisation (création de projet hors ligne comprise) | fait, mergé le 25/11/2026 (#200) | L | R01 (fin), R03, R05, R06, R04 (partie logique) | accord du 24/11/2026 : `id` de projet choisi par le navigateur (modification compatible de l'API du 2A) ; relecture de sécurité faite |
-| 2C | PWA installable, service worker, rechargement hors ligne, essais Android et iPhone | fait côté code et tests, PR ouverte le 25/11/2026 ; essais téléphone à faire sur la préproduction | M | R09, fin de R04 | D13 (licences des outils de construction) ; icônes provisoires (À VÉRIFIER : fichier logo carré) ; essais physiques Android et iPhone |
-| 3 | Capture terrain : cotes laser, photos, commentaires, vidéo jointe | 3A fait (PR [#217](https://github.com/jpdandin44/AVEREO/pull/217) mergée le 26/11/2026) ; 3B en cours (`vision/lot-3b-video`, code et recette locale faits le 29/11/2026, non déployé) | L | R13 à R17, R36 à R38 | essais sur 1 Android et 1 iPhone fournis par le responsable |
+| 2C | PWA installable, service worker, rechargement hors ligne, essais Android et iPhone | fait côté code et tests, mergé le 25/11/2026 (#203) ; essais téléphone à faire sur la préproduction | M | R09, fin de R04 | D13 (licences des outils de construction) ; icônes provisoires (À VÉRIFIER : fichier logo carré) ; essais physiques Android et iPhone |
+| 3 | Capture terrain : cotes laser, photos, commentaires, vidéo jointe | 3A fait (PR [#217](https://github.com/jpdandin44/AVEREO/pull/217) mergée le 26/11/2026) ; 3B fait côté code et tests, en préproduction depuis le 29/11/2026 et mergé le 30/11/2026 (PR [#220](https://github.com/jpdandin44/AVEREO/pull/220)) ; essais Android restants | L | R13 à R17, R36 à R38 | essais sur 1 Android et 1 iPhone fournis par le responsable |
 | 3C | Capture assistée : télémètre Bluetooth (phase 1), essai de mesure ARCore (phase 2), décision sur le plan automatique (phase 3) | **proposé** ([ADR 0004](adr/0004-capture-assistee.md), 29/11/2026), en attente de décision | M (phase 1) | R50 à R52 (proposées) | décision du responsable ; accès officiel aux protocoles Leica/Bosch ; pièce de référence (R29) pour la phase 2 ; tout changement de stack (applications natives) = nouvel ADR |
 | 4 | Exports CSV, PDF, DXF | à faire | M | R42, R43, R47, R48 | contrôle des licences de Gotenberg (Chromium, LibreOffice) ; décision D6 prise (règle serveur), audit de l'image Gotenberg à faire ; accord avant tout conteneur sur le serveur OVH |
 | 5 | Maquette 3D, vue 3D, exports glTF et OBJ, partage par lien | à faire | L | R07, R39, R40, R45, R46 | — |
@@ -126,7 +126,7 @@ Décision du responsable : **recette = locale** (candidat de la PR, http://127.0
 | T-RL-03 Vérification réelle (parcours A/B/F, relevé REF-2, rejeu des données) | fait | — | Claude | Sonnet | medium | — |
 | T-RL-04 Correction du responsable : un seul environnement local (la recette, candidat de la PR) ; la validation est la préproduction | fait | Le deuxième environnement local (5251) est supprimé ; la source de la recette est mémorisée | Claude | Sonnet | low | — |
 | T-RL-05 Documents, suivi, relecture Codex, PR, adresse de recette dans la PR #200 | fait | — | Claude / Codex | Sonnet / défaut | medium | voir PR |
-| T-RL-06 Installation de la validation en préproduction | à faire | Procédure prête ; accord du responsable à chaque étape ; livraison préalable de CONNECT #196 | responsable / Claude | — | — | — |
+| T-RL-06 Installation de la validation en préproduction | fait | En service depuis le 26/11/2026, déploiement automatisé (PR #205 à #211, `docs/deploiement-mutualise.md`) | responsable / Claude | — | — | — |
 
 ### Lot 3 — Capture terrain : cotes laser, photos, commentaires, vidéo jointe
 
@@ -140,8 +140,8 @@ Découpage décidé le 26/11/2026 : **3A** (R13, R17, R36, R37, R38), puis **3B*
 | T3-04 Capture vidéo MediaRecorder + secours fichier (R14) | fait (local) | Appareil natif sur Android, enregistreur intégré sans son sur PC/Surface ; essai Android restant | Claude | Sonnet | medium | — |
 | T3-05 Envoi reprenable (tus ou morceaux maison) côté API et navigateur (R15) | fait (local) | tus maison côté serveur ET navigateur (tus-js-client refusé pour licence, ADR 0003) ; recette locale : coupure à 36 %, reprise, SHA-256 identique | Codex (brief T-12) | `--model` le plus capable | high | — |
 | T3-06 Rattachement des vidéos aux pièces (R16) | fait (local) | Carte Vidéos, repère sur le plan, lecteur, choix à la suppression de la pièce | Claude | Sonnet | medium | — |
-| T3-07 Essais sur 1 Android et 1 iPhone (formats vidéo, caméra en PWA iOS) | à faire | Essai physique par le responsable ; Android seulement pour l'instant (27/11/2026) ; limites O2Switch à mesurer après la démo du 28/11 | responsable | — | — | — |
-| T3-08 Licences, tests, relecture Codex, suivi | en cours | Licences : aucune dépendance ajoutée ; tests PHP stricts 156/156, frontend 325 ; relecture de sécurité Codex en cours | verif-licences / testeur / Codex / scribe | Haiku / Haiku / défaut / Haiku | medium / low / — / low | — |
+| T3-07 Essais sur 1 Android et 1 iPhone (formats vidéo, caméra en PWA iOS) | à faire | Essai physique par le responsable ; Android seulement pour l'instant (27/11/2026) ; limites d'envoi O2Switch mesurées le 29/11/2026 (PR #220) | responsable | — | — | — |
+| T3-08 Licences, tests, relecture Codex, suivi | fait | Licences : aucune dépendance ajoutée ; tests PHP stricts 158/158, frontend 325 ; relecture de sécurité Codex : 5 constats importants corrigés (PR #220) | verif-licences / testeur / Codex / scribe | Haiku / Haiku / défaut / Haiku | medium / low / — / low | — |
 
 ### Lot 4 — Exports CSV, PDF, DXF
 | Tâche | Statut | Pourquoi | Qui | Modèle | Effort | Job Codex |
