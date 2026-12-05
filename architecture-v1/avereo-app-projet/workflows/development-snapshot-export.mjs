@@ -9,7 +9,7 @@ import {githubInventoryView} from './development-github-inventory.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 export async function exportDevelopmentSnapshot(registry,{sequence,publisherId='local-owner',proofSelection=[]}={}){
   if(registry.schema!=='development-portfolio-registry'||!Array.isArray(registry.entries)||registry.entries.some(e=>e.writable!==false))throw Error('Sources strictement consultatives requises.');
-  if(!Array.isArray(proofSelection)||proofSelection.length>500)throw Error('Sélection de pièces invalide.');
+  if(!Array.isArray(proofSelection)||proofSelection.length>1000)throw Error('Sélection de pièces invalide.');
   const startedAt=new Date().toISOString(),store=await createDevelopmentStore(registry.entries,{applications:registry.applications,githubObservationFile:registry.githubObservationFile,evidenceQualificationFile:registry.evidenceQualificationFile});
   const views=await Promise.all(registry.entries.map(e=>store.get(e.id)));
   const proofs=[];

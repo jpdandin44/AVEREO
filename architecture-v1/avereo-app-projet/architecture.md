@@ -5,13 +5,17 @@ title: Architecture du planning Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-11-24
+updated: 2026-12-04
 owner: jpdandin
 tags:
   - projet
   - architecture
   - stockage
 ---
+
+## 4 décembre — bornes de la projection signée
+
+La projection admet 300 vues et 1 000 pièces ; les rubriques antérieures citant 100 vues ou 500 pièces décrivent leur étape. Le contrat signé, les 32 Mio par projection et les accès sont inchangés. Le lecteur PHP et le publicateur s'installent avant toute projection dépassant les anciennes bornes. [Ordre et retour arrière](docs/suivis-courants-et-historique.md).
 
 ## 24 novembre — références des sites et registre anti-rejeu
 
