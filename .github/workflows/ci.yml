@@ -73,7 +73,7 @@ jobs:
           # workflow must use the API token, pinned SSH host key and rsync, never the password or FTPS.
           grep -Fq '.github/scripts/o2switch/autoriser-ssh.sh' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml
           grep -Fq 'StrictHostKeyChecking=yes' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml
-          for forbidden in CPANEL_PASSWORD ftps- StrictHostKeyChecking=no; do
+          for forbidden in CPANEL_PASSWORD ftps- StrictHostKeyChecking=no upload-artifact; do
             if grep -Fq -- "$forbidden" .github/workflows/deploy-drupal-identity-bridge-o2switch.yml; then
               echo "The Drupal workflow must not use: $forbidden" >&2
               exit 1
@@ -105,6 +105,17 @@ jobs:
               fi
             done
           done
+
+          # Public repository: nothing read from a server may become an artifact. The only upload of the
+          # shared delivery workflow is the package built from the repository.
+          test "$(grep -c 'actions/upload-artifact' .github/workflows/_livraison-o2switch.yml)" = 1
+          grep -Fq 'name: paquet-${{ inputs.application }}' .github/workflows/_livraison-o2switch.yml
+          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml; do
+            grep -Fq 'autoriser_remplacements: ${{ inputs.autoriser_remplacements }}' ".github/workflows/$workflow"
+          done
+          # CONNECT server protections live in the repository, so that a delivery cannot remove them.
+          grep -Fq 'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]' architecture-v1/avereo-app-connect/backend/public/.htaccess
+          grep -Fq '.*[.]bak' architecture-v1/avereo-app-connect/backend/public/.htaccess
 
       - name: Validate PHP syntax
         run: |

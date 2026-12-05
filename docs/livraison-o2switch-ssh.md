@@ -5,7 +5,7 @@ title: Livraison O2Switch par SSH — CONNECT, Rapport, Coupe et module Drupal
 status: active
 version: git
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-05
 owner: jpdandin
 tags: [avereo, deploiement, o2switch, securite]
 ---
@@ -42,14 +42,24 @@ Workflows : `deploy-connect-o2switch.yml`, `deploy-rapport-o2switch.yml` et `dep
 | Accès SSH | autorisation temporaire du runner (jeton, port 22, entrante), retirée à la fin | idem |
 | Clé du serveur | épinglée (variable `O2SWITCH_HOST_KEY`), jamais apprise à la connexion | idem |
 | Configuration privée | doit exister et être propre à la préproduction (`~/.avereo/<app>-preprod/config.php`, `~/private/connect-preprod/config.php`) : pas de repli sur la production (N03) | `~/.avereo/<app>/config.php`, `~/private/connect-production/config.php` |
-| Sauvegarde | état distant copié avant toute écriture (artefact `sauvegarde-<app>-<cible>`, 30 jours) | idem |
-| Simulation | suppressions listées ; **arrêt** si une suppression hors `assets/` n'est pas autorisée (`autoriser_suppressions`) | idem |
+| Sauvegarde | avant toute écriture, **sur le serveur** : `~/private/sauvegardes-livraison/<site>/<lancement>-<tentative>/` (droits privés, dix conservées par site). **Rien n'est envoyé sur GitHub** | idem |
+| Simulation | suppressions listées, et lignes de `.htaccess` du serveur absentes du paquet ; **arrêt** si une suppression hors `assets/` (`autoriser_suppressions`) ou une perte de lignes (`autoriser_remplacements`) n'est pas autorisée ; adresses IP masquées | idem |
 | Publication | rsync ; fichiers mis en place ensemble à la fin, anciens fichiers retirés ensuite ; jamais `.well-known/`, `cgi-bin/`, `.user.ini`, `php.ini`, `error_log` | idem |
 | Contrôles | HTTPS strict ; 303 vers CONNECT, 403 sans ticket, sonde de santé complète ; pour CONNECT, `status: ok` | idem |
 
 **CONNECT** publie `public/`, `src/`, `bin/` et `database/` dans le dossier du site (le parent de `public/`) ; les autres dossiers (par exemple `tests/`) ne sont pas touchés. Les **migrations ne sont pas exécutées** par le workflow. Elles restent une opération manuelle, précédée d'une sauvegarde vérifiée de la base (`MEP_etape1_point_de_restauration`, N07 et N12).
 
-**Retour arrière** : relancer le workflow avec la même cible et `retour_run_id` = le numéro du lancement à annuler. Sa sauvegarde est republiée, après une nouvelle sauvegarde.
+**Retour arrière** : relancer le workflow avec la même cible et `retour_run_id` = le numéro du lancement à annuler. Sa sauvegarde est republiée directement sur le serveur, après une nouvelle sauvegarde. Si le lancement a été relancé, c'est la sauvegarde de sa première tentative qui est reprise. Un dossier absent au moment de la sauvegarde n'est jamais utilisé pour effacer le site.
+
+### Dépôt public : ce qui ne doit pas sortir du serveur
+
+Le dépôt est public : ses artefacts sont téléchargeables par tout utilisateur GitHub, et ses journaux lisibles. La première préproduction de CONNECT (05/12/2026) avait enregistré en artefact la racine web, dont des copies de `.htaccess` contenant des adresses IP ; l'artefact et les journaux ont été supprimés. Depuis, le seul artefact de la livraison commune est le paquet construit depuis le dépôt, une règle de CI l'impose, et les noms ou lignes affichés par la simulation ont leurs adresses IP masquées. Le workflow du module Drupal garde lui aussi sa sauvegarde sur le serveur.
+
+**Non traité ici** : le workflow de Vision envoie encore la sauvegarde de sa racine web en artefact, et les anciens workflows de Projet, Thermo, Drone et Recherche feraient de même.
+
+### Protections de CONNECT
+
+`architecture-v1/avereo-app-connect/backend/public/.htaccess` refuse désormais les fichiers cachés, `error_log` et les `.bak`, et redirige HTTP vers HTTPS (hors `.well-known/`). La préproduction portait ces protections, ajoutées à la main, avec `SSLRequireSSL` (refus du HTTP) et `SetEnv AVEREO_PRIVATE_CONFIG`. La redirection remplace `SSLRequireSSL` : l'authentification HTTP Basic qui le justifiait n'est plus en place. `SetEnv` est inutile, car `public/index.php` retrouve la configuration privée d'après la racine web. La production répondait en HTTP simple au 05/12/2026 : elle redirigera désormais.
 
 **Module Drupal** (`deploy-drupal-identity-bridge-o2switch.yml`) : même transport (jeton, port 22, clé épinglée, rsync), racine fixe `public_html`, sauvegarde et retour automatique inchangés.
 
@@ -80,7 +90,7 @@ Les workflows d'appel transmettent les secrets au modèle commun (`secrets: inhe
 
 1. Réglages 3.1 et 3.2.
 2. **À VÉRIFIER** : présence de `~/.avereo/rapport-preprod/config.php`, `~/.avereo/coupe-preprod/config.php` et `~/private/connect-preprod/config.php`. Sinon, le lancement s'arrête sans rien publier.
-3. Préproduction de chaque application, depuis `main` : relire la liste des suppressions dans le résumé du lancement. La préproduction a été mise à jour à la main jusqu'ici, des écarts sont donc attendus. Relancer avec `autoriser_suppressions` après relecture, puis faire la recette.
+3. Préproduction de chaque application, depuis `main` : relire la simulation dans le résumé du lancement. La préproduction a été mise à jour à la main jusqu'ici, des écarts sont donc attendus. Comparer sur le serveur, puis relancer avec `autoriser_suppressions` et, si besoin, `autoriser_remplacements`, puis faire la recette. Pour CONNECT préproduction sont attendus : 19 copies `.bak` à supprimer, et la perte de `SetEnv` et `SSLRequireSSL` dans `public/.htaccess`.
 4. Production, sur le même commit, avec la phrase de confirmation et l'approbation du second compte.
 
 **Constats du premier essai (Coupe, 01/12/2026)** : la sonde de santé exige `authConfigured:true`. La configuration `~/.avereo/coupe-preprod/config.php` imposait encore l'ancien mode `auth_mode = drupal_oauth` et a dû passer à `connect_gateway`, comme en production. Les `error_log` créés par le serveur dans les sous-dossiers ne sont jamais supprimés. Une préproduction qui diffère de la production par sa configuration est donc détectée par les contrôles, avant la promotion.
@@ -96,3 +106,5 @@ Les workflows d'appel transmettent les secrets au modèle commun (`secrets: inhe
 - Un seul compte cPanel sert la préproduction et la production : une fuite des secrets de préproduction donne accès à la production. La protection des environnements (3.2) est la barrière principale.
 - La publication n'est pas strictement atomique. La mise en place groupée réduit la fenêtre d'incohérence sans la supprimer (N09).
 - Le paquet de préproduction est conservé 30 jours : au-delà, il faut relivrer la préproduction avant de promouvoir.
+- Les sauvegardes restent sur le même hébergement : elles servent au retour arrière, pas à la reprise après sinistre.
+- La simulation ne compare que les `.htaccess` ligne à ligne : un autre fichier modifié à la main sur le serveur est remplacé sans alerte, et reste récupérable dans la sauvegarde.

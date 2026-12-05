@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Publication rsync d'une application AVEREO sur O2Switch (CONNECT, Rapport, Coupe).
 #
-#   publier.sh sauvegarder <application> <dossier-local> <distant>
-#       copie l'état distant de chaque dossier publié dans <dossier-local> (retour arrière)
+#   publier.sh sauvegarder <application> <identifiant> <distant>
+#       copie l'état en ligne dans ~/private/sauvegardes-livraison/<site>/<identifiant>/, SUR LE
+#       SERVEUR, hors racine web. Rien n'est rapatrié : le dépôt est public, les artefacts aussi.
+#   publier.sh restaurer <application> <numéro-de-lancement> <distant>
+#       republie, sur le serveur, la sauvegarde prise par ce lancement (retour arrière)
 #   publier.sh simuler <application> <paquet> <distant>
-#       liste ce que la publication supprimerait ; code 3 si des suppressions hors assets/ ne sont
-#       pas autorisées (AUTORISER_SUPPRESSIONS=true pour les accepter après relecture)
+#       liste ce que la publication supprimerait et les lignes de .htaccess du serveur qu'elle
+#       retirerait ; code 3 si l'un n'est pas autorisé (AUTORISER_SUPPRESSIONS=true,
+#       AUTORISER_REMPLACEMENTS=true, après relecture). Les adresses IP sont masquées.
 #   publier.sh publier <application> <paquet> <distant>
 #       publie le paquet ; les fichiers modifiés sont mis en place ensemble à la fin (--delay-updates)
 #   publier.sh empreinte <paquet>
@@ -40,6 +44,9 @@ plan() {
 # erreur survient (constat : connect/error_log en préproduction Coupe, 01/12/2026).
 EXCLUSIONS=(--exclude=/.well-known/ --exclude=/cgi-bin/ --exclude=/.user.ini --exclude=/php.ini --exclude=error_log)
 
+# Les journaux GitHub d'un dépôt public sont lisibles par tous : aucune adresse IP n'y figure.
+masquer() { sed -E 's/([0-9]{1,3}\\?[._-]){3}[0-9]{1,3}/<IP>/g'; }
+
 empreinte() {
   local paquet="$1"
   [ -d "$paquet" ] || erreur "paquet introuvable : $paquet"
@@ -48,50 +55,146 @@ empreinte() {
 
 mode="${1:-}"
 [ "$mode" = empreinte ] && { empreinte "${2:?paquet}"; exit 0; }
-application="${2:?application}"; local_dir="${3:?dossier local}"; distant="${4:?distant}"
+case "$mode" in sauvegarder|restaurer|simuler|publier) ;; *) sed -n '2,21p' "$0"; exit 2 ;; esac
+application="${2:?application}"; argument="${3:?paquet ou identifiant}"; distant="${4:?distant}"
 case "$distant" in */) ;; *) distant="$distant/" ;; esac
+plan "$application" >/dev/null
 rsync_base=(rsync -rlt)
+
+# Exécute sur la cible le script lu sur l'entrée standard. Les arguments sont limités à des
+# caractères sûrs, car SSH les réassemble en une ligne de commande.
+sur_cible() {
+  local a
+  for a in "$@"; do [[ "$a" =~ ^[A-Za-z0-9._/-]+$ ]] || erreur "argument refusé : $a"; done
+  if [[ "$distant" == *:* ]]; then
+    # shellcheck disable=SC2086
+    ${RSYNC_RSH:?RSYNC_RSH requis} "${distant%%:*}" bash -s -- "$@"
+  else
+    bash -s -- "$@"
+  fi
+}
+
+# Début commun des scripts exécutés sur le serveur. Pas de substitution de processus « <(…) » :
+# CloudLinux (O2Switch) ne fournit pas /dev/fd.
+prologue() {
+  printf '%s\n' 'set -euo pipefail' 'umask 077' 'export LC_ALL=C'
+  declare -f erreur plan
+  declare -p EXCLUSIONS
+  cat <<'DISTANT'
+application="$1"; identifiant="$2"; site="${3%/}"
+case "$site" in /*) ;; *) site="$HOME/$site" ;; esac
+[ -d "$site" ] || erreur "racine du site absente : $site"
+depot="$HOME/private/sauvegardes-livraison"
+racine="$depot/$(basename "$site")"
+DISTANT
+}
 
 case "$mode" in
   sauvegarder)
-    mkdir -p "$local_dir"
-    while IFS='|' read -r nom chemin droits; do
-      mkdir -p "$local_dir/$nom"
-      # Un dossier distant absent (première livraison) donne une sauvegarde vide, pas une erreur.
-      "${rsync_base[@]}" "${EXCLUSIONS[@]}" "$distant$chemin" "$local_dir/$nom/" 2>"$local_dir/.rsync-$nom.err" \
-        || grep -qiE 'No such file|change_dir' "$local_dir/.rsync-$nom.err" \
-        || { cat "$local_dir/.rsync-$nom.err" >&2; erreur "sauvegarde de $chemin impossible"; }
-      rm -f "$local_dir/.rsync-$nom.err"
-    done < <(plan "$application")
+    [[ "$argument" =~ ^[0-9]+-[0-9]+$ ]] || erreur "identifiant de sauvegarde invalide : $argument"
+    chemin_distant="${distant#*:}"
+    { prologue; cat <<'DISTANT'; } | sur_cible "$application" "$argument" "$chemin_distant"
+copie="$racine/$identifiant"
+[ -e "$copie" ] && erreur "la sauvegarde $identifiant existe déjà"
+mkdir -p "$copie"; chmod 700 "$depot" "$racine" "$copie"
+parties="$(plan "$application")"
+while IFS='|' read -r nom chemin droits; do
+  mkdir -p "$copie/$nom"
+  if [ -d "$site/$chemin" ]; then
+    rsync -rlt "${EXCLUSIONS[@]}" "$site/$chemin" "$copie/$nom/"
+  else
+    : > "$copie/$nom.absent"
+  fi
+done <<< "$parties"
+date -u +%Y-%m-%dT%H:%M:%SZ > "$copie/COMPLETE"
+# Dix sauvegardes conservées par site ; seules les copies créées par la chaîne sont retirées.
+ls -1t "$racine" | sed -n '11,$p' | while read -r ancienne; do
+  if [[ "$ancienne" =~ ^[0-9]+-[0-9]+$ ]]; then rm -rf -- "$racine/$ancienne"; fi
+done
+echo "Sauvegarde sur le serveur : ~/private/sauvegardes-livraison/$(basename "$site")/$identifiant ($(find "$copie" -type f | wc -l) fichiers)"
+DISTANT
+    ;;
+  restaurer)
+    [[ "$argument" =~ ^[0-9]+$ ]] || erreur "numéro de lancement invalide : $argument"
+    chemin_distant="${distant#*:}"
+    { prologue; cat <<'DISTANT'; } | sur_cible "$application" "$argument" "$chemin_distant"
+# Première tentative du lancement : l'état d'avant toute publication de ce lancement.
+source=""
+for essai in $(seq 1 50); do
+  if [ -f "$racine/$identifiant-$essai/COMPLETE" ]; then source="$racine/$identifiant-$essai"; break; fi
+done
+[ -n "$source" ] || erreur "aucune sauvegarde complète du lancement $identifiant pour ce site"
+parties="$(plan "$application")"
+while IFS='|' read -r nom chemin droits; do
+  # Un dossier absent ou vide à la sauvegarde n'est jamais utilisé pour effacer le site.
+  if [ -e "$source/$nom.absent" ] || [ -z "$(find "$source/$nom" -type f -print -quit)" ]; then
+    echo "Ignoré (absent à la sauvegarde) : $nom/"; continue
+  fi
+  rsync -rlt --delete-delay --delay-updates --chmod="$droits" "${EXCLUSIONS[@]}" "$source/$nom/" "$site/$chemin"
+  echo "Restauré : $nom/"
+done <<< "$parties"
+echo "Retour arrière terminé depuis la sauvegarde $(basename "$source")"
+DISTANT
     ;;
   simuler)
-    total=0; bloquantes=0
+    travail="$(mktemp -d)"; trap 'rm -rf "$travail"' EXIT
+    total=0; bloquantes=0; remplacements=0
+    normaliser() { tr -d '\r' < "$1" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | { grep -vE '^(#|$)' || true; }; }
+    plan "$application" > "$travail/plan.txt"
     while IFS='|' read -r nom chemin droits; do
-      [ -d "$local_dir/$nom" ] || erreur "paquet incomplet : $nom/ absent"
+      [ -d "$argument/$nom" ] || erreur "paquet incomplet : $nom/ absent"
+      "${rsync_base[@]}" -n -i --delete "${EXCLUSIONS[@]}" "$argument/$nom/" "$distant$chemin" > "$travail/essai.txt" < /dev/null
       while IFS= read -r ligne; do
-        [ -z "$ligne" ] && continue
+        case "$ligne" in '*deleting '*) ;; *) continue ;; esac
         fichier="${ligne#\*deleting }"; fichier="${fichier#"${fichier%%[![:space:]]*}"}"
         total=$((total + 1))
+        affiche="$(printf '%s%s' "$chemin" "$fichier" | masquer)"
         case "/$fichier" in
-          */assets/*) printf '  suppression attendue : %s%s\n' "$chemin" "$fichier" ;;
-          *) bloquantes=$((bloquantes + 1)); printf '  SUPPRESSION À VALIDER : %s%s\n' "$chemin" "$fichier" ;;
+          */assets/*) printf '  suppression attendue : %s\n' "$affiche" ;;
+          *) bloquantes=$((bloquantes + 1)); printf '  SUPPRESSION À VALIDER : %s\n' "$affiche" ;;
         esac
-      done < <("${rsync_base[@]}" -n -i --delete "${EXCLUSIONS[@]}" "$local_dir/$nom/" "$distant$chemin" | grep '^\*deleting' || true)
-    done < <(plan "$application")
+      done < "$travail/essai.txt"
+
+      # .htaccess : des protections ajoutées à la main sur le serveur ne doivent pas disparaître
+      # sans relecture (constat CONNECT préproduction, 05/12/2026).
+      mkdir -p "$travail/$nom"
+      if ! "${rsync_base[@]}" --prune-empty-dirs "${EXCLUSIONS[@]}" --include='*/' --include='.htaccess' --exclude='*' \
+           "$distant$chemin" "$travail/$nom/" 2>"$travail/erreur.txt" < /dev/null; then
+        if ! grep -qiE 'No such file|change_dir' "$travail/erreur.txt"; then
+          masquer < "$travail/erreur.txt" >&2; erreur "lecture des .htaccess de $nom/ impossible"
+        fi
+      fi
+      find "$travail/$nom" -type f -name .htaccess | sort > "$travail/liste.txt"
+      while IFS= read -r enligne; do
+        relatif="${enligne#"$travail/$nom/"}"
+        normaliser "$enligne" > "$travail/serveur.txt"
+        if [ -f "$argument/$nom/$relatif" ]; then normaliser "$argument/$nom/$relatif" > "$travail/paquet.txt"; else : > "$travail/paquet.txt"; fi
+        grep -Fxv -f "$travail/paquet.txt" "$travail/serveur.txt" > "$travail/pertes.txt" || true
+        if [ -s "$travail/pertes.txt" ]; then
+          remplacements=$((remplacements + 1))
+          directives="$(awk '{print $1}' "$travail/pertes.txt" | sort -u | tr '\n' ' ')"
+          printf '  REMPLACEMENT À VALIDER : %s%s : %s ligne(s) du serveur absentes du paquet (%s)\n' \
+            "$chemin" "$relatif" "$(grep -c . "$travail/pertes.txt")" "${directives% }" | masquer
+        fi
+      done < "$travail/liste.txt"
+    done < "$travail/plan.txt"
     printf 'Suppressions prévues : %s (dont %s hors assets/)\n' "$total" "$bloquantes"
-    if [ "$bloquantes" -gt 0 ] && [ "${AUTORISER_SUPPRESSIONS:-false}" != true ]; then
-      echo "Publication refusée : relire les suppressions ci-dessus, puis relancer avec autoriser_suppressions=true." >&2
+    printf '.htaccess perdant des lignes du serveur : %s\n' "$remplacements"
+    refus=""
+    if [ "$bloquantes" -gt 0 ] && [ "${AUTORISER_SUPPRESSIONS:-false}" != true ]; then refus="autoriser_suppressions=true"; fi
+    if [ "$remplacements" -gt 0 ] && [ "${AUTORISER_REMPLACEMENTS:-false}" != true ]; then refus="$refus${refus:+ et }autoriser_remplacements=true"; fi
+    if [ -n "$refus" ]; then
+      echo "Publication refusée : comparer sur le serveur les fichiers ci-dessus, puis relancer avec $refus." >&2
       exit 3
     fi
     ;;
   publier)
-    while IFS='|' read -r nom chemin droits; do
-      [ -d "$local_dir/$nom" ] || erreur "paquet incomplet : $nom/ absent"
+    plan "$application" | while IFS='|' read -r nom chemin droits; do
+      [ -d "$argument/$nom" ] || erreur "paquet incomplet : $nom/ absent"
       # --delete-delay : les anciens fichiers ne disparaissent qu'une fois les nouveaux en place.
       "${rsync_base[@]}" --delete-delay --delay-updates --chmod="$droits" "${EXCLUSIONS[@]}" \
-        "$local_dir/$nom/" "$distant$chemin"
+        "$argument/$nom/" "$distant$chemin" < /dev/null
       printf 'Publié : %s -> %s\n' "$nom/" "${chemin:-./}"
-    done < <(plan "$application")
+    done
     ;;
-  *) sed -n '2,17p' "$0"; exit 2 ;;
 esac

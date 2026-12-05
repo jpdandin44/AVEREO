@@ -22,6 +22,10 @@ on:
         description: Accepter les suppressions hors assets/ listées par une simulation précédente
         type: boolean
         default: false
+      autoriser_remplacements:
+        description: Accepter la perte de lignes de .htaccess du serveur, listées par une simulation précédente
+        type: boolean
+        default: false
       retour_run_id:
         description: Retour arrière - numéro du lancement dont la sauvegarde doit être republiée (sinon vide)
         type: string
@@ -45,6 +49,7 @@ jobs:
       cible: ${{ inputs.cible }}
       confirmation: ${{ inputs.confirmation }}
       autoriser_suppressions: ${{ inputs.autoriser_suppressions }}
+      autoriser_remplacements: ${{ inputs.autoriser_remplacements }}
       retour_run_id: ${{ inputs.retour_run_id }}
     # Sans transmission explicite, le modèle réutilisable ne voit aucun secret, pas même ceux
     # de son environnement GitHub. Les secrets d'environnement restent prioritaires.
