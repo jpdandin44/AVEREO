@@ -3,8 +3,8 @@
   "project": "avereo-platform",
   "owner": "jpdandin",
   "version": "git",
-  "updatedAt": "2026-12-04",
-  "scope": "Livraisons constatées du 27/11 au 04/12/2026. Chaque bloc est lu séparément par le cockpit ; aucune validation humaine n'y est déclarée.",
+  "updatedAt": "2026-12-05",
+  "scope": "Livraisons constatées du 27/11 au 05/12/2026. Chaque bloc est lu séparément par le cockpit ; aucune validation humaine n'y est déclarée.",
   "documentation": "../docs/livraisons-20261127-20261204.md",
   "approvals": [],
   "connectInstallablePreproduction": {
@@ -97,5 +97,46 @@
     ],
     "github": {"prUrl": "https://github.com/jpdandin44/AVEREO/pull/227"},
     "nextAction": "Retour arrière disponible : relancer la livraison avec l'identifiant de ce lancement."
+  },
+  "connectSshPreproduction": {
+    "iterationId": "livraison-connect-ssh-preprod",
+    "title": "CONNECT, livraison complète par SSH — préproduction",
+    "stage": "preproduction",
+    "status": "installed_awaiting_human_review",
+    "updatedAt": "2026-12-05",
+    "candidate": {
+      "sourceSha": "4808bc152f0a9927a8011628d7f4a3451535346c",
+      "artifactSha256": "1c33ca9dc4d58cb6f23aa9f549ea9e8d9774ff4621fbd7375967a4eb5d1641f4"
+    },
+    "delivery": {
+      "status": "delivered_verified",
+      "sourceSha": "4808bc152f0a9927a8011628d7f4a3451535346c",
+      "artifactSha256": "1c33ca9dc4d58cb6f23aa9f549ea9e8d9774ff4621fbd7375967a4eb5d1641f4",
+      "target": "https://connect-preprod.avereo.fr/",
+      "observedAt": "2026-12-05T14:14:16Z",
+      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/47529061073"
+    },
+    "checks": [
+      {
+        "id": "connect-preproduction-run-47529061073",
+        "title": "Publication par SSH réussie ; portail servi et santé de l’API « ok »",
+        "kind": "preproduction",
+        "status": "passed",
+        "sourceSha": "4808bc152f0a9927a8011628d7f4a3451535346c",
+        "artifactSha256": "1c33ca9dc4d58cb6f23aa9f549ea9e8d9774ff4621fbd7375967a4eb5d1641f4",
+        "target": "https://connect-preprod.avereo.fr/",
+        "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/47529061073",
+        "observedAt": "2026-12-05T14:14:16Z"
+      }
+    ],
+    "github": {
+      "prUrl": "https://github.com/jpdandin44/AVEREO/pull/230"
+    },
+    "openItems": [
+      "Recette connectée à terminer : profil, ouverture de Coupe et Rapport depuis CONNECT, gestion des comptes, déconnexion puis reconnexion",
+      "Application de la migration 20261110120000 à la base de préproduction à vérifier",
+      "Application de préproduction et de production du même nom sur Android"
+    ],
+    "nextAction": "Terminer la recette en préproduction avant de préparer la production (sauvegarde, migrations, configuration)."
   }
 }
