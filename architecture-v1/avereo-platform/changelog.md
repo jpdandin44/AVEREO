@@ -5,10 +5,14 @@ title: Historique des changements
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-12-04
+updated: 2026-12-05
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
+
+## 5 décembre 2026 — Reçu de la préproduction CONNECT
+
+La livraison de CONNECT en préproduction du 5 décembre est consignée dans le suivi des livraisons lu par le cockpit. Aucun code, accès ou déploiement. [Faits et limites](docs/livraisons-20261127-20261204.md#5-décembre--connect-préproduction).
 
 ## 4 décembre 2026 — Suivi des livraisons pour le cockpit
 
