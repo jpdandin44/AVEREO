@@ -1,47 +1,89 @@
-// Production : retrouve le lancement de préproduction réussi sur le même commit, dont le paquet sera
-// promu tel quel (sans reconstruction). Sortie : numéro du lancement (run_id) dans GITHUB_OUTPUT.
+// Production : retrouve la préproduction réussie dont le paquet sera promu tel quel (sans
+// reconstruction), sur le même commit ou sur un commit antérieur après lequel seuls les suivis de
+// livraison ont changé. Sorties dans GITHUB_OUTPUT : run_id et source_sha (commit du paquet).
 // Usage (GitHub Actions) : APPLICATION=rapport GH_TOKEN=… node verifier-promotion.mjs
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// Suivis de livraison, absents de tout paquet publié : leur changement ne remet pas en cause la
+// préproduction. Toute autre différence, changelog compris, impose de la relivrer.
+const TOLERES = [
+  /^architecture-v1\/avereo-platform\/data\/suivi-livraisons\.json$/,
+  /^architecture-v1\/avereo-platform\/docs\/livraisons-[^/]+\.md$/,
+];
+const COMMITS_EXAMINES = 10;
+// L'API de comparaison de GitHub ne liste pas plus de 300 fichiers.
+const LIMITE_FICHIERS = 300;
+
 export async function trouverPreproduction(repository, sha, application, token, request = fetch) {
   const environnement = `${application}-preprod`;
+  const filtre = `deployments?environment=${encodeURIComponent(environnement)}`;
+  const appeler = (chemin) => request(`https://api.github.com/repos/${repository}/${chemin}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(20000),
+  });
+  async function lire(reponse) {
+    if (!reponse.ok) throw new Error(`Contrôle de préproduction impossible : HTTP ${reponse.status}`);
+    return reponse.json();
+  }
+  async function liste(chemin) {
+    const lot = await lire(await appeler(chemin));
+    if (!Array.isArray(lot)) throw new Error('Réponse GitHub inattendue.');
+    return lot;
+  }
   async function lister(chemin) {
     const lignes = [];
     for (let page = 1; ; page++) {
       const separateur = chemin.includes('?') ? '&' : '?';
-      const reponse = await request(`https://api.github.com/repos/${repository}/${chemin}${separateur}per_page=100&page=${page}`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!reponse.ok) throw new Error(`Contrôle de préproduction impossible : HTTP ${reponse.status}`);
-      const lot = await reponse.json();
-      if (!Array.isArray(lot)) throw new Error('Réponse GitHub inattendue.');
+      const lot = await liste(`${chemin}${separateur}per_page=100&page=${page}`);
       lignes.push(...lot);
       if (lot.length < 100) return lignes;
     }
   }
-  const deploiements = await lister(`deployments?environment=${encodeURIComponent(environnement)}&sha=${encodeURIComponent(sha)}`);
-  // Les déploiements sont listés du plus récent au plus ancien : le premier réussi est retenu.
-  for (const deploiement of deploiements) {
-    if (deploiement.sha !== sha || deploiement.environment !== environnement) continue;
+  async function lancementReussi(deploiement) {
     const statuts = await lister(`deployments/${deploiement.id}/statuses`);
     const reussi = statuts.find((statut) => statut.state === 'success');
-    if (!reussi) continue;
-    const lien = `${reussi.log_url ?? ''} ${reussi.target_url ?? ''}`;
-    const trouve = lien.match(/\/actions\/runs\/(\d+)/);
-    if (trouve) return trouve[1];
+    const lien = `${reussi?.log_url ?? ''} ${reussi?.target_url ?? ''}`;
+    return lien.match(/\/actions\/runs\/(\d+)/)?.[1] ?? null;
   }
-  throw new Error(`Production refusée : ce même commit doit avoir été livré avec succès en préproduction (${environnement}).`);
+
+  // Les déploiements sont listés du plus récent au plus ancien : le premier réussi est retenu.
+  for (const deploiement of await lister(`${filtre}&sha=${encodeURIComponent(sha)}`)) {
+    if (deploiement.sha !== sha || deploiement.environment !== environnement) continue;
+    const runId = await lancementReussi(deploiement);
+    if (runId) return { runId, sha };
+  }
+
+  const examines = new Set([sha]);
+  let motif = '';
+  for (const deploiement of await liste(`${filtre}&per_page=100`)) {
+    if (examines.size > COMMITS_EXAMINES) break;
+    if (deploiement.environment !== environnement || examines.has(deploiement.sha)) continue;
+    const runId = await lancementReussi(deploiement);
+    if (!runId) continue;
+    examines.add(deploiement.sha);
+    const reponse = await appeler(`compare/${deploiement.sha}...${sha}`);
+    if (reponse.status === 404) continue; // commit disparu (branche réécrite)
+    const ecart = await lire(reponse);
+    // « ahead » : le commit livré en préproduction est un ancêtre de celui à mettre en production.
+    if (ecart.status !== 'ahead' || !Array.isArray(ecart.files)) continue;
+    const autres = ecart.files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean))
+      .filter((nom) => !TOLERES.some((motifTolere) => motifTolere.test(nom)));
+    if (!autres.length && ecart.files.length < LIMITE_FICHIERS) return { runId, sha: deploiement.sha };
+    motif ||= ` Depuis la préproduction du commit ${deploiement.sha.slice(0, 7)}, ${autres.length
+      ? `ces fichiers ont changé : ${autres.slice(0, 5).join(', ')}${autres.length > 5 ? ` (et ${autres.length - 5} autres)` : ''}.`
+      : 'trop de fichiers ont changé pour être vérifiés.'}`;
+  }
+  throw new Error(`Production refusée : ce commit doit avoir été livré avec succès en préproduction (${environnement}), ou n'en différer que par les suivis de livraison.${motif}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    const runId = await trouverPreproduction(process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA,
+    const { runId, sha } = await trouverPreproduction(process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA,
       process.env.APPLICATION, process.env.GH_TOKEN);
-    console.log(`Préproduction qualifiée : lancement ${runId}`);
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `run_id=${runId}\n`);
+    console.log(`Préproduction qualifiée : lancement ${runId}, commit ${sha}`);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `run_id=${runId}\nsource_sha=${sha}\n`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
