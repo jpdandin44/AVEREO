@@ -1402,6 +1402,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   const [deleteRequest, setDeleteRequest] = useState(null);
   const [deleteMessage, setDeleteMessage] = useState('');
   const [photoCapabilities, setPhotoCapabilities] = useState(null);
+  const [syntheticReading, setSyntheticReading] = useState(false);
   const selectTechnicalObservation = id => {
     const current = document.getElementById(`observation-${activeObservation?.id}`);
     if (cameraFor || photoTransfers > 0 || current?.querySelector('dialog[open], [role="dialog"], [aria-label="Arreter la dictee"][aria-pressed="true"]')) {
@@ -1461,9 +1462,17 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   };
   const habitologie = isHabitologieReport(report);
   const openBuildingFor = observation => {
+    if (!technical && habitologie && observation?.phase_habitologie === 'terrain') {
+      presentation.setOpen('observations-terrain', true);
+    }
     if (!technical && habitologie && HABITOLOGIE_PROTOCOL_STAGES.some(stage => stage.key === observation?.phase_habitologie)) {
       presentation.setOpen('observations-bati', true);
     }
+  };
+  const showSyntheticReading = () => {
+    presentation.setMany(['observations-terrain', 'observations-bati'], true);
+    presentation.setMany(report.observations.map(obs => `observation-${obs.id}`), false);
+    setSyntheticReading(true);
   };
   const photoAllowed = !habitologie || Boolean(report.ecoute?.consentement_photos);
   const dictationAllowed = !habitologie || Boolean(report.ecoute?.consentement_dictee);
@@ -1562,6 +1571,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
     return (
       <article className={`observation-card progressive-observation${draggedId === obs.id ? ' is-dragged' : ''}${dropId === obs.id ? ' is-drop-target' : ''}`} key={obs.id} id={`observation-${obs.id}`}>
         <ScreenDisclosure name={`observation-${obs.id}`} title={`Observation ${number} · ${excerpt(obs.titre, 180) || 'Sans titre'}`}
+          compactWhenClosed={habitologie && syntheticReading}
           defaultOpen={technical || (presentation.initiallyNew && report.observations.length === 1)}
           summary={[obs.piece, `${obs.photos.length} photo(s)`, observationPlanNames(report, obs).length ? `${observationPlanNames(report, obs).length} vue(s) repérée(s)` : 'Sans repère'].filter(Boolean).join(' · ')}
           status={`Gravité : ${obs.gravite || 'à préciser'}`} busy={cameraFor === obs.id || photoTransfers > 0}
@@ -1787,13 +1797,11 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
 
   const renderObservationPhase = stage => {
     const items = observationsInOrder.filter(obs => obs.phase_habitologie === stage.key);
-    return <section className={`observation-phase phase-${stage.key}${isHabitologieStageEnabled(report, stage.key) ? '' : ' is-inactive'}`} key={stage.key}>
-      <div className="observation-phase-heading"><div>
-        <span>{stage.key === 'terrain' ? 'TERRAIN · T1, T2…' : `Phase ${protocolStageNumber(stage)}`}</span>
-        <h3>{stage.label}</h3><p>{stage.summary}</p>
-      </div><button className="button secondary" type="button" disabled={!isHabitologieStageEnabled(report, stage.key)}
-        aria-label={`Ajouter une observation ${stage.key === 'terrain' ? 'terrain' : stage.label}`}
-        onClick={() => addObservation(stage.key)}><Plus size={18} />Ajouter</button></div>
+    const className = `observation-phase phase-${stage.key}${isHabitologieStageEnabled(report, stage.key) ? '' : ' is-inactive'}`;
+    const addButton = <button className="button secondary" type="button" disabled={!isHabitologieStageEnabled(report, stage.key)}
+      aria-label={`Ajouter une observation ${stage.key === 'terrain' ? 'terrain' : stage.label}`}
+      onClick={() => addObservation(stage.key)}><Plus size={18} />Ajouter</button>;
+    const content = <>
       {stage.key === 'terrain' && environmentContext(report) && <details className="legacy-terrain-context">
         <summary>Notes de terrain déjà saisies — conservées dans le dossier</summary>
         <EnvironmentContext report={report} setReport={setReport} onPhotoTransfer={onPhotoTransfer} />
@@ -1801,7 +1809,21 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
       {!isHabitologieStageEnabled(report, stage.key) && <p className="phase-status"><strong>Non retenue pour cette visite.</strong> Les observations et photos restent conservées et exportées. Réactivez le bloc dans Protocoles pour ajouter un constat.</p>}
       {items.length ? <div className="observation-list">{items.map(renderObservationCard)}</div>
         : <p className="empty-phase">Aucune observation enregistrée pour ce groupe.</p>}
-    </section>;
+    </>;
+    return stage.key === 'terrain'
+      ? <ScreenDisclosure key={stage.key} name="observations-terrain" title={stage.label}
+          summary="Terrain · T1, T2…" defaultOpen className={`observations-terrain ${className}`}
+          busy={Boolean(cameraFor) || photoTransfers > 0}>
+          <div className="observation-phase-heading"><p>{stage.summary}</p>{addButton}</div>
+          {content}
+        </ScreenDisclosure>
+      : <section className={className} key={stage.key}>
+          <div className="observation-phase-heading"><div>
+            <span>{`Phase ${protocolStageNumber(stage)}`}</span>
+            <h3>{stage.label}</h3><p>{stage.summary}</p>
+          </div>{addButton}</div>
+          {content}
+        </section>;
   };
 
   return (
@@ -1823,7 +1845,11 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
 
       <div className="observation-order-toolbar">
         <p>{habitologie ? 'Terrain : T1, T2… Bâti : Eau, Air, Terre, Feu, puis les constats à classer ; leurs numéros restent indépendants du terrain. ' : ''}Changez le numéro ou glissez une fiche pour choisir sa place{habitologie ? ' dans sa phase' : ''}.</p>
-        {!technical && <DisclosureControls label="Affichage des observations" ids={[...(habitologie ? ['observations-bati'] : []), ...report.observations.map(obs => `observation-${obs.id}`)]} />}
+        {!technical && <DisclosureControls label="Affichage des observations"
+          ids={[...(habitologie ? ['observations-terrain', 'observations-bati'] : []), ...report.observations.map(obs => `observation-${obs.id}`)]}
+          onExpand={() => setSyntheticReading(false)}>
+          {habitologie && <button type="button" className="button secondary" onClick={showSyntheticReading}>Lecture synthétique</button>}
+        </DisclosureControls>}
       </div>
       {orderMessage && <p role="status" className="observation-order-status">{orderMessage}</p>}
 

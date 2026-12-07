@@ -5,12 +5,17 @@ title: Architecture de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-26
+updated: 2026-12-07
 owner: jpdandin
 tags:
   - rapport
   - architecture
 ---
+
+## 7 décembre — Lecture rapide, présentation seule
+
+ObservationStep réutilise ScreenPresentation/ScreenDisclosure pour Terrain et la lecture par titres. Les états ouverts et le choix de lecture restent en mémoire d’interface, hors JSON ; les corps masqués restent montés. Les liens depuis un plan rouvrent le bon groupe. Aucun flux API, stockage ou moteur Word modifié. [Contrat](docs/lecture-rapide.md).
+
 
 ## 26 novembre — Conditions de visite et transfert Projet
 

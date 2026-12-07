@@ -5,13 +5,18 @@ title: Matrice de migration fonctionnelle
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-11-30
+updated: 2026-12-07
 owner: jpdandin
 tags:
   - rapport
   - migration
   - fonctionnalites
 ---
+
+## 2026-12-07 — Lecture rapide sans migration
+
+Terrain repliable et Lecture synthétique réutilisent les préférences de présentation de session. Aucun champ JSON ou schéma SQL ajouté, aucun reclassement, perte de médias ou changement de propriétaire. Technique garde ses trois étapes et son comportement. Code d’export Word et circuit privé inchangés. [Compatibilité et critères](lecture-rapide.md).
+
 
 ## 2026-11-30 — APP30-02 sans migration
 
