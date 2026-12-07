@@ -17,6 +17,10 @@
 .progressive-observation .screen-disclosure { border: 0; margin: 0; }
 .progressive-observation .screen-disclosure-body { padding: 12px 0 0; }
 .progressive-observation .disclosure-header { padding: 0; }
+.disclosure-compact > .disclosure-header .disclosure-summary,
+.disclosure-compact > .disclosure-header .disclosure-status,
+.disclosure-compact > .disclosure-header > .icon-button,
+.disclosure-compact > .observation-order-controls { display: none; }
 .progressive-observation .form-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .progressive-observation .observation-order-controls { flex-wrap: wrap; padding: 8px 0; margin: 0; gap: 8px; }
 .progressive-observation .observation-order-controls .field { max-width: 185px; }

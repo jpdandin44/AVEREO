@@ -42,23 +42,24 @@ export function excerpt(value, max = 140) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-export function DisclosureControls({ ids, label }) {
+export function DisclosureControls({ ids, label, children, onExpand }) {
   const { setMany } = useScreenPresentation();
   return <div className="disclosure-tools" role="group" aria-label={label}>
+    {children}
     <button type="button" className="button secondary" onClick={() => setMany(ids, false)}>Tout replier</button>
-    <button type="button" className="button secondary" onClick={() => setMany(ids, true)}>Tout déplier</button>
+    <button type="button" className="button secondary" onClick={() => { setMany(ids, true); onExpand?.(); }}>Tout déplier</button>
   </div>;
 }
 
 export default function ScreenDisclosure({ name, title, summary, status, defaultOpen = false,
-  leading, actions, toolbar, busy = false, className = '', children }) {
+  leading, actions, toolbar, busy = false, compactWhenClosed = false, className = '', children }) {
   const { opened, register, setOpen, notice } = useScreenPresentation();
   const contentId = useId();
   const body = useRef(null);
   const initialDefault = useRef(defaultOpen);
   const open = opened[name] ?? initialDefault.current;
   useLayoutEffect(() => register(name, { element: body.current, busy }), [name, busy, register]);
-  return <section className={`screen-disclosure ${className}`} data-screen-disclosure={name}>
+  return <section className={`screen-disclosure ${compactWhenClosed && !open ? 'disclosure-compact' : ''} ${className}`} data-screen-disclosure={name}>
     <div className="disclosure-header">
       {leading}
       <h3 className="disclosure-heading"><button type="button" className="disclosure-toggle"

@@ -5,13 +5,18 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-30
+updated: 2026-12-07
 owner: jpdandin
 tags:
   - rapport
   - exigences
   - habitologie
 ---
+
+## 7 décembre — Lecture rapide OPT07-01/02
+
+Terrain repliable, vue synthétique gardant les groupes et titres/numéros, ouverture d’une fiche et retour détaillé. Protéger toute saisie ou activité en cours ; conserver ordre, données, photos/plans, repères T1/T2 et exports. Périmètre Analyse globale, Technique inchangé. [Critères LR-01 à LR-06 et limites](docs/lecture-rapide.md).
+
 
 ## 30 novembre — Visibilité de sauvegarde APP30-02
 

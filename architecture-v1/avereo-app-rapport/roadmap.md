@@ -5,7 +5,7 @@ title: Feuille de route Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-30
+updated: 2026-12-07
 owner: jpdandin
 tags:
   - rapport
@@ -13,6 +13,11 @@ tags:
   - dette-technique
   - fonctionnalites
 ---
+
+## 7 décembre — Lecture rapide retenue
+
+OPT07-01/02 développé localement, vérifications et préparation de préproduction en cours. Revue humaine puis décision de passage sur le candidat exact ; aucune installation actuelle. Commentaires photo et autres OPT07 restent dans leur cadrage. [Lot et reprise](docs/lecture-rapide.md). Les réserves V1.2/volume, Projet et Word sont conservées.
+
 
 ## 30 novembre — APP30-02 choisi, revue locale à effectuer
 
