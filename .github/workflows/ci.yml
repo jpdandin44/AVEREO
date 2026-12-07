@@ -110,11 +110,14 @@ jobs:
           # shared delivery workflow are the package built from the repository and the delivery receipt,
           # a single file whose fields are all format-checked by recu.mjs.
           test "$(grep -c 'actions/upload-artifact' .github/workflows/_livraison-o2switch.yml)" = 2
-          grep -Fq 'name: paquet-${{ inputs.application }}' .github/workflows/_livraison-o2switch.yml
-          grep -Fq 'name: recu-${{ inputs.application }}-${{ inputs.cible }}' .github/workflows/_livraison-o2switch.yml
-          grep -Fq 'path: ${{ runner.temp }}/recu/recu.json' .github/workflows/_livraison-o2switch.yml
+          # GitHub substitutes its expressions inside this script before running it: the searched
+          # expressions are therefore spelled with bracket classes.
+          o='[$][{][{] ' c=' [}][}]'
+          grep -Eq "name: paquet-${o}inputs[.]application${c}" .github/workflows/_livraison-o2switch.yml
+          grep -Eq "name: recu-${o}inputs[.]application${c}-${o}inputs[.]cible${c}" .github/workflows/_livraison-o2switch.yml
+          grep -Eq "path: ${o}runner[.]temp${c}/recu/recu[.]json" .github/workflows/_livraison-o2switch.yml
           for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml; do
-            grep -Fq 'autoriser_remplacements: ${{ inputs.autoriser_remplacements }}' ".github/workflows/$workflow"
+            grep -Eq "autoriser_remplacements: ${o}inputs[.]autoriser_remplacements${c}" ".github/workflows/$workflow"
           done
           # CONNECT server protections live in the repository, so that a delivery cannot remove them.
           grep -Fq 'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]' architecture-v1/avereo-app-connect/backend/public/.htaccess
