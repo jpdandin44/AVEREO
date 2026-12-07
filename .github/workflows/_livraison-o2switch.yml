@@ -6,7 +6,10 @@ name: Livraison O2Switch (modèle commun)
 #
 # Préproduction : construction et tests sans secret, paquet conservé avec son empreinte, publication.
 # Production    : aucun reconstruction ; le paquet exact du lancement de préproduction réussi sur le
-#                 même commit est promu, après contrôle de son empreinte.
+#                 même commit (ou antérieur, si seuls les suivis de livraison ont changé) est promu,
+#                 après contrôle de son empreinte.
+# Reçu          : après une livraison réussie, recu.mjs le rédige à partir de valeurs contrôlées, sans
+#                 rien lire sur le serveur ; son intégration au suivi se fait ensuite par une PR.
 # Sauvegardes : conservées sur le serveur (~/private/sauvegardes-livraison/), jamais envoyées sur
 # GitHub : le dépôt est public, ses artefacts et ses journaux aussi.
 # Retour arrière : retour_run_id republie, sur le serveur, la sauvegarde prise par ce lancement-là.
@@ -101,6 +104,11 @@ jobs:
             printf '%s\n' "$valeur" > "$RUNNER_TEMP/livraison/empreinte.txt"
           fi
           echo "Empreinte du paquet : $valeur" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Noter le commit du paquet
+        env:
+          SOURCE_SHA: ${{ inputs.cible == 'production' && steps.promotion.outputs.source_sha || github.sha }}
+        run: printf '%s\n' "$SOURCE_SHA" > "$RUNNER_TEMP/livraison/source.txt"
 
       - name: Conserver le paquet
         uses: actions/upload-artifact@v4
@@ -260,6 +268,7 @@ jobs:
             echo "Application : $APPLICATION — cible : $CIBLE — domaine : $DOMAINE"
             echo "Commit : $GITHUB_SHA"
             if [ -n "$RETOUR_RUN_ID" ]; then echo "Retour arrière demandé : sauvegarde du lancement $RETOUR_RUN_ID"; fi
+            if [ -n "$RETOUR_RUN_ID" ]; then echo "Aucun reçu pour un retour arrière : corriger le suivi des livraisons à la main."; fi
             if [ -f "$RUNNER_TEMP/livraison/empreinte.txt" ]; then echo "Empreinte du paquet : $(cat "$RUNNER_TEMP/livraison/empreinte.txt")"; fi
             echo "Sauvegarde sur le serveur ; retour arrière : relancer avec retour_run_id=$GITHUB_RUN_ID"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -272,3 +281,22 @@ jobs:
           CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
           RUNNER_IPV4: ${{ steps.runner.outputs.ipv4 }}
         run: bash .github/scripts/o2switch/autoriser-ssh.sh remove
+
+      # En dernier : uniquement si tout a réussi. Un reçu manqué ne fait pas échouer une livraison
+      # faite, sinon la production refuserait cette préproduction.
+      - name: Rédiger le reçu de livraison
+        id: recu
+        if: inputs.retour_run_id == ''
+        continue-on-error: true
+        run: node .github/scripts/o2switch/recu.mjs produire "$RUNNER_TEMP/livraison" "$RUNNER_TEMP/recu/recu.json"
+
+      - name: Conserver le reçu
+        if: steps.recu.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: recu-${{ inputs.application }}-${{ inputs.cible }}
+          path: ${{ runner.temp }}/recu/recu.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true

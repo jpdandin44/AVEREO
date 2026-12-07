@@ -5,7 +5,7 @@ title: Livraison O2Switch par SSH — CONNECT, Rapport, Coupe et module Drupal
 status: active
 version: git
 created: 2026-12-01
-updated: 2026-12-05
+updated: 2026-12-07
 owner: jpdandin
 tags: [avereo, deploiement, o2switch, securite]
 ---
@@ -36,7 +36,7 @@ Workflows : `deploy-connect-o2switch.yml`, `deploy-rapport-o2switch.yml` et `dep
 | Étape | Préproduction | Production |
 |---|---|---|
 | Branche | toute branche | `main` uniquement, et phrase `DEPLOYER <APPLICATION> EN PRODUCTION` |
-| Paquet | construit et testé **sans secret** (`construire.sh`), empreinte SHA-256 enregistrée | **pas de reconstruction** : paquet du lancement de préproduction réussi sur le **même commit**, empreinte revérifiée |
+| Paquet | construit et testé **sans secret** (`construire.sh`), empreinte SHA-256 enregistrée | **pas de reconstruction** : paquet d'une préproduction réussie sur le **même commit**, ou sur un commit antérieur si [seuls les suivis de livraison ont changé](#promotion-après-un-reçu), empreinte revérifiée |
 | Environnement GitHub | `<application>-preprod` | `<application>` |
 | Racine du site | résolue par l'API cPanel (jeton), puis comparée à la valeur attendue (`connect-preprod.avereo.fr/public`, `rapport-preprod.avereo.fr`…) | même contrôle (`connect.avereo.fr/public`, `rapport.avereo.fr`…) |
 | Accès SSH | autorisation temporaire du runner (jeton, port 22, entrante), retirée à la fin | idem |
@@ -46,14 +46,48 @@ Workflows : `deploy-connect-o2switch.yml`, `deploy-rapport-o2switch.yml` et `dep
 | Simulation | suppressions listées, et lignes de `.htaccess` du serveur absentes du paquet ; **arrêt** si une suppression hors `assets/` (`autoriser_suppressions`) ou une perte de lignes (`autoriser_remplacements`) n'est pas autorisée ; adresses IP masquées | idem |
 | Publication | rsync ; fichiers mis en place ensemble à la fin, anciens fichiers retirés ensuite ; jamais `.well-known/`, `cgi-bin/`, `.user.ini`, `php.ini`, `error_log` | idem |
 | Contrôles | HTTPS strict ; 303 vers CONNECT, 403 sans ticket, sonde de santé complète ; pour CONNECT, `status: ok` | idem |
+| Reçu | si tout a réussi : artefact `recu-<application>-preproduction` et résumé du lancement | idem, `recu-<application>-production` |
 
 **CONNECT** publie `public/`, `src/`, `bin/` et `database/` dans le dossier du site (le parent de `public/`) ; les autres dossiers (par exemple `tests/`) ne sont pas touchés. Les **migrations ne sont pas exécutées** par le workflow. Elles restent une opération manuelle, précédée d'une sauvegarde vérifiée de la base (`MEP_etape1_point_de_restauration`, N07 et N12).
 
 **Retour arrière** : relancer le workflow avec la même cible et `retour_run_id` = le numéro du lancement à annuler. Sa sauvegarde est republiée directement sur le serveur, après une nouvelle sauvegarde. Si le lancement a été relancé, c'est la sauvegarde de sa première tentative qui est reprise. Un dossier absent au moment de la sauvegarde n'est jamais utilisé pour effacer le site.
 
+### Reçu de livraison et suivi du cockpit
+
+Le cockpit affiche le dernier lot **déclaré** dans `architecture-v1/avereo-platform/data/suivi-livraisons.json`, pas l'état des serveurs. Une livraison réussie rédige donc son reçu (`recu.mjs produire`) : application, cible, commit du paquet, empreinte, adresse du lancement et heure. Rien d'autre, et rien n'est lu sur le serveur. Le workflow n'écrit pas dans le dépôt.
+
+Pour l'intégrer, depuis une branche neuve à jour de `main` (le résumé du lancement donne les deux commandes avec le bon numéro) :
+
+```powershell
+gh run download <lancement> -R jpdandin44/AVEREO -n recu-<application>-<cible> -D ../recu-<lancement>
+```
+
+```powershell
+node .github/scripts/o2switch/recu.mjs integrer ../recu-<lancement>/recu.json
+```
+
+La commande remplace un seul bloc, fixe pour chaque application et chaque cible. Les points ouverts déjà notés sont conservés : retirer à la relecture ceux qui sont réglés. Un reçu plus ancien que le bloc est refusé. Ouvrir ensuite une PR qui ne modifie que le suivi, **sans entrée de changelog**. Après la fusion, l'envoi des suivis au cockpit reste manuel.
+
+| Bloc | Application, cible | Registre privé du cockpit |
+|---|---|---|
+| `connectSshPreproduction` | CONNECT, préproduction | déjà inscrit |
+| `connectProduction` | CONNECT, production | **à inscrire** à la première livraison |
+| `rapportPreproduction` | Rapport, préproduction | déjà inscrit |
+| `rapportProduction` | Rapport, production | **à inscrire** à la première livraison |
+| `coupePreproduction` | Coupe, préproduction | déjà inscrit |
+| `coupeProduction` | Coupe, production | déjà inscrit |
+
+Pour les deux blocs à inscrire, la commande d'intégration affiche la ligne à ajouter à `construire-registre.mjs`. Ensuite, plus aucune ligne n'est nécessaire.
+
+#### Promotion après un reçu
+
+La production accepte une préproduction réussie sur un commit antérieur si les seuls fichiers différents sont les suivis de livraison : `architecture-v1/avereo-platform/data/suivi-livraisons.json` et `architecture-v1/avereo-platform/docs/livraisons-*.md`. Ils n'entrent dans aucun paquet. Le reçu de préproduction peut donc être fusionné avant la production (choix du responsable, 05/12/2026).
+
+Toute autre différence, changelog compris, refuse la production et le message nomme les fichiers : relivrer alors la préproduction. La règle porte sur le contenu : une préproduction livrée depuis une branche est aussi promouvable après fusion si `main` n'en diffère que par ces fichiers, ou pas du tout. Le reçu de production désigne le commit qui a construit le paquet.
+
 ### Dépôt public : ce qui ne doit pas sortir du serveur
 
-Le dépôt est public : ses artefacts sont téléchargeables par tout utilisateur GitHub, et ses journaux lisibles. La première préproduction de CONNECT (05/12/2026) avait enregistré en artefact la racine web, dont des copies de `.htaccess` contenant des adresses IP ; l'artefact et les journaux ont été supprimés. Depuis, le seul artefact de la livraison commune est le paquet construit depuis le dépôt, une règle de CI l'impose, et les noms ou lignes affichés par la simulation ont leurs adresses IP masquées. Le workflow du module Drupal garde lui aussi sa sauvegarde sur le serveur.
+Le dépôt est public : ses artefacts sont téléchargeables par tout utilisateur GitHub, et ses journaux lisibles. La première préproduction de CONNECT (05/12/2026) avait enregistré en artefact la racine web, dont des copies de `.htaccess` contenant des adresses IP ; l'artefact et les journaux ont été supprimés. Depuis, les seuls artefacts de la livraison commune sont le paquet construit depuis le dépôt et le reçu (un fichier dont chaque champ est contrôlé par son format), une règle de CI l'impose, et les noms ou lignes affichés par la simulation ont leurs adresses IP masquées. Le workflow du module Drupal garde lui aussi sa sauvegarde sur le serveur.
 
 **Non traité ici** : le workflow de Vision envoie encore la sauvegarde de sa racine web en artefact, et les anciens workflows de Projet, Thermo, Drone et Recherche feraient de même.
 
@@ -91,7 +125,7 @@ Les workflows d'appel transmettent les secrets au modèle commun (`secrets: inhe
 1. Réglages 3.1 et 3.2.
 2. **À VÉRIFIER** : présence de `~/.avereo/rapport-preprod/config.php`, `~/.avereo/coupe-preprod/config.php` et `~/private/connect-preprod/config.php`. Sinon, le lancement s'arrête sans rien publier.
 3. Préproduction de chaque application, depuis `main` : relire la simulation dans le résumé du lancement. La préproduction a été mise à jour à la main jusqu'ici, des écarts sont donc attendus. Comparer sur le serveur, puis relancer avec `autoriser_suppressions` et, si besoin, `autoriser_remplacements`, puis faire la recette. Pour CONNECT préproduction sont attendus : 19 copies `.bak` à supprimer, et la perte de `SetEnv` et `SSLRequireSSL` dans `public/.htaccess`.
-4. Production, sur le même commit, avec la phrase de confirmation et l'approbation du second compte.
+4. Production, sur le même commit (ou après fusion du seul [reçu](#reçu-de-livraison-et-suivi-du-cockpit) de préproduction), avec la phrase de confirmation et l'approbation du second compte.
 
 **Constats du premier essai (Coupe, 01/12/2026)** : la sonde de santé exige `authConfigured:true`. La configuration `~/.avereo/coupe-preprod/config.php` imposait encore l'ancien mode `auth_mode = drupal_oauth` et a dû passer à `connect_gateway`, comme en production. Les `error_log` créés par le serveur dans les sous-dossiers ne sont jamais supprimés. Une préproduction qui diffère de la production par sa configuration est donc détectée par les contrôles, avant la promotion.
 
@@ -107,4 +141,7 @@ Les workflows d'appel transmettent les secrets au modèle commun (`secrets: inhe
 - La publication n'est pas strictement atomique. La mise en place groupée réduit la fenêtre d'incohérence sans la supprimer (N09).
 - Le paquet de préproduction est conservé 30 jours : au-delà, il faut relivrer la préproduction avant de promouvoir.
 - Les sauvegardes restent sur le même hébergement : elles servent au retour arrière, pas à la reprise après sinistre.
+- Un retour arrière ne produit pas de reçu : le suivi montre encore la version annulée jusqu'à correction à la main.
+- Le reçu est conservé 90 jours. S'il n'a pas pu être rédigé, le lancement reste réussi et affiche une erreur : consigner la livraison à la main.
+- Un retour arrière en préproduction compte comme une préproduction réussie alors qu'il n'a pas de paquet : si la production le retient, elle s'arrête au téléchargement. Relivrer la préproduction.
 - La simulation ne compare que les `.htaccess` ligne à ligne : un autre fichier modifié à la main sur le serveur est remplacé sans alerte, et reste récupérable dans la sauvegarde.

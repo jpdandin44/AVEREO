@@ -89,7 +89,7 @@ jobs:
           set -euo pipefail
           for script in .github/scripts/o2switch/*.sh .github/scripts/tests/o2switch-livraison.sh; do bash -n "$script"; done
           bash .github/scripts/tests/o2switch-livraison.sh
-          node --test .github/scripts/tests/o2switch-verifier-promotion.test.mjs
+          node --test .github/scripts/tests/o2switch-verifier-promotion.test.mjs .github/scripts/tests/o2switch-recu.test.mjs
           # CONNECT, Rapport and Coupe deliveries use the shared SSH model only: no FTPS, no cPanel
           # password, no host key learned with ssh-keyscan.
           # Without explicit transmission, the reusable workflow sees no secret at all, not even its
@@ -106,10 +106,13 @@ jobs:
             done
           done
 
-          # Public repository: nothing read from a server may become an artifact. The only upload of the
-          # shared delivery workflow is the package built from the repository.
-          test "$(grep -c 'actions/upload-artifact' .github/workflows/_livraison-o2switch.yml)" = 1
+          # Public repository: nothing read from a server may become an artifact. The only uploads of the
+          # shared delivery workflow are the package built from the repository and the delivery receipt,
+          # a single file whose fields are all format-checked by recu.mjs.
+          test "$(grep -c 'actions/upload-artifact' .github/workflows/_livraison-o2switch.yml)" = 2
           grep -Fq 'name: paquet-${{ inputs.application }}' .github/workflows/_livraison-o2switch.yml
+          grep -Fq 'name: recu-${{ inputs.application }}-${{ inputs.cible }}' .github/workflows/_livraison-o2switch.yml
+          grep -Fq 'path: ${{ runner.temp }}/recu/recu.json' .github/workflows/_livraison-o2switch.yml
           for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml; do
             grep -Fq 'autoriser_remplacements: ${{ inputs.autoriser_remplacements }}' ".github/workflows/$workflow"
           done
