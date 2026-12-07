@@ -5,13 +5,18 @@ title: Rapport AVEREO Pro
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-11-30
+updated: 2026-12-07
 owner: jpdandin
 tags:
   - rapport
   - application
   - connect
 ---
+
+## 7 décembre — Lecture rapide, candidat local
+
+Terrain devient repliable ; Lecture synthétique garde les titres et numéros des constats visibles, puis Tout déplier retrouve les détails. Plans, données, Technique et Word conservés. [Contrat, preuves, sécurité et revue locale](docs/lecture-rapide.md). Préparation de préproduction seulement ; aucune installation ni validation humaine créée.
+
 
 ## 30 novembre — État de sauvegarde mobile, candidat local
 

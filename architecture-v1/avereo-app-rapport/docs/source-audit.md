@@ -5,13 +5,18 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-11-30
+updated: 2026-12-07
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 2026-12-07 — Lecture rapide et sécurité des données
+
+Delta limité à App.jsx, ScreenDisclosure.jsx et son CSS. Les corps restent montés ; la vue ne filtre ni ne réordonne le JSON, les médias ou les exports. React conserve l’échappement des titres ; aucune API, règle de droits, dépendance ou écriture serveur nouvelle. Replis protégés pendant les activités simulées ; confirmations de suppression et sauvegarde conservées. Les fixtures sont fictives et ne sont pas une preuve de compte ou de matériel réel. [Contrat, preuves et limites](lecture-rapide.md).
+
 
 ## 2026-11-30 — APP30-02, retour de sauvegarde Rapport
 

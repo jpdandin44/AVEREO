@@ -5,12 +5,17 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-30
+updated: 2026-12-07
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 2026-12-07 — Lecture rapide des observations
+
+Candidat local : repli Terrain, commande Lecture synthétique, titres et numéros conservés, accès depuis les plans et protection des traitements en cours. Présentation seule, sans modification JSON/API/Word ou du parcours Technique. [Périmètre et vérifications](docs/lecture-rapide.md). Aucun déploiement par cette étape.
+
 
 ## 2026-11-30 — APP30-02, état de sauvegarde visible
 
