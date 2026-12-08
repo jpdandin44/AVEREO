@@ -1,8 +1,9 @@
 name: Livraison O2Switch (modèle commun)
 
-# Workflow réutilisable appelé par deploy-connect-o2switch.yml, deploy-rapport-o2switch.yml et
-# deploy-coupe-o2switch.yml. Modèle éprouvé par Vision : jeton d'API cPanel (la double authentification
-# refuse le mot de passe), SSH sur le port 22 avec clé d'hôte épinglée, rsync avec exclusions.
+# Workflow réutilisable appelé par deploy-connect-o2switch.yml, deploy-rapport-o2switch.yml,
+# deploy-coupe-o2switch.yml et deploy-passeport-immo-o2switch.yml. Modèle éprouvé par Vision : jeton
+# d'API cPanel (la double authentification refuse le mot de passe), SSH sur le port 22 avec clé d'hôte
+# épinglée, rsync avec exclusions.
 #
 # Préproduction : construction et tests sans secret, paquet conservé avec son empreinte, publication.
 # Production    : aucun reconstruction ; le paquet exact du lancement de préproduction réussi sur le
@@ -46,8 +47,25 @@ permissions:
   deployments: read
 
 jobs:
+  # Avant tout job lié à un environnement, retour arrière compris : GitHub créerait sans protection
+  # un environnement absent.
+  environnement:
+    name: Environnement ${{ inputs.application }} (${{ inputs.cible }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Exiger un relecteur obligatoire
+        if: inputs.application == 'passeport-immo'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOM: ${{ inputs.cible == 'production' && inputs.application || format('{0}-preprod', inputs.application) }}
+        run: bash .github/scripts/o2switch/verifier-environnement.sh "$NOM"
+
   paquet:
     name: Paquet ${{ inputs.application }} (${{ inputs.cible }})
+    needs: environnement
     if: inputs.retour_run_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -81,7 +99,8 @@ jobs:
       - uses: actions/setup-node@v4
         if: inputs.cible == 'preproduction' && inputs.application != 'connect'
         with:
-          node-version: 20.19.0
+          # Passeport Immo est construit et testé par sa CI avec Node 22.
+          node-version: ${{ inputs.application == 'passeport-immo' && '22' || '20.19.0' }}
 
       - uses: shivammathur/setup-php@v2
         if: inputs.cible == 'preproduction'
@@ -121,8 +140,8 @@ jobs:
 
   livrer:
     name: Livrer ${{ inputs.application }} (${{ inputs.cible }})
-    needs: paquet
-    if: always() && (needs.paquet.result == 'success' || (needs.paquet.result == 'skipped' && inputs.retour_run_id != ''))
+    needs: [environnement, paquet]
+    if: always() && needs.environnement.result == 'success' && (needs.paquet.result == 'success' || (needs.paquet.result == 'skipped' && inputs.retour_run_id != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -173,7 +192,7 @@ jobs:
           racine="${racine#/}"; racine="${racine%/}"
           # La racine attendue est fixée par application : toute autre valeur arrête la livraison.
           case "$APPLICATION" in
-            connect) attendu="$DOMAINE/public" ;;
+            connect|passeport-immo) attendu="$DOMAINE/public" ;;
             *) attendu="$DOMAINE" ;;
           esac
           [ "$racine" = "$attendu" ] || { echo "Racine web inattendue : $racine (attendu : $attendu)." >&2; exit 1; }

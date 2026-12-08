@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Construit et teste le paquet d'une application, sans aucun secret.
-# Usage : construire.sh <connect|rapport|coupe> <dossier-sortie>
+# Usage : construire.sh <connect|rapport|coupe|passeport-immo> <dossier-sortie>
 # Sortie : <dossier-sortie>/paquet/<dossier>/… selon le plan de publier.sh (public, src, bin,
-# database pour CONNECT ; racine pour Rapport et Coupe).
+# database pour CONNECT ; racine pour Rapport et Coupe ; public et outils pour Passeport Immo).
 set -euo pipefail
 export LC_ALL=C
 application="${1:?application}"; sortie="${2:?dossier de sortie}"
@@ -34,6 +34,23 @@ case "$application" in
       test -s "$front/dist/$f" || { echo "Construction $application incomplète : $f" >&2; exit 1; }
     done
     cp -a "$front/dist" "$paquet/racine"
+    ;;
+  passeport-immo)
+    app="$A/avereo-app-passeport-immo"
+    ( cd "$app/frontend"; npm ci; npm test; npm run build )
+    lint_php "$app/frontend/public" "$app/workflows"
+    php "$app/tests/connect-gate.php"
+    # Le paquet public est le candidat contrôlé par la CI de Passeport : inventaire autorisé et
+    # fins de ligne LF.
+    python3 "$app/workflows/package-candidate.py" --output "$sortie/candidat.zip"
+    mkdir -p "$paquet/public" "$paquet/outils"
+    python3 -m zipfile -e "$sortie/candidat.zip" "$paquet/public"
+    rm -f "$sortie/candidat.zip" "$sortie/candidat.manifest.json"
+    for f in index.html index.php .htaccess .user.ini connect/entry.php connect/gate.php connect/session.php api/index.php; do
+      test -s "$paquet/public/$f" || { echo "Construction passeport-immo incomplète : $f" >&2; exit 1; }
+    done
+    for f in organisation sharing; do cp "$app/workflows/migrate-document-$f.php" "$paquet/outils/"; done
+    for f in publications reviews; do cp "$app/workflows/migrate-report-$f.php" "$paquet/outils/"; done
     ;;
   *) echo "Application inconnue : $application" >&2; exit 2 ;;
 esac

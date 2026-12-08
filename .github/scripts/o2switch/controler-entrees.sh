@@ -2,7 +2,7 @@
 # Contrôle des entrées d'une livraison O2Switch (variables APPLICATION, CIBLE, CONFIRMATION,
 # RETOUR_RUN_ID, GITHUB_REF). La production exige main et la phrase exacte de confirmation.
 set -euo pipefail
-case "${APPLICATION:-}" in connect|rapport|coupe) ;; *) echo "Application invalide : ${APPLICATION:-}" >&2; exit 1 ;; esac
+case "${APPLICATION:-}" in connect|rapport|coupe|passeport-immo) ;; *) echo "Application invalide : ${APPLICATION:-}" >&2; exit 1 ;; esac
 if [ -n "${RETOUR_RUN_ID:-}" ] && ! [[ "$RETOUR_RUN_ID" =~ ^[0-9]{1,20}$ ]]; then
   echo "retour_run_id doit être le numéro d'un lancement précédent." >&2; exit 1
 fi

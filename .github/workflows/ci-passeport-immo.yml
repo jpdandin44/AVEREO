@@ -3,6 +3,7 @@ name: Passeport Immo CI
 on:
   push:
     paths:
+      - '.github/scripts/o2switch/construire.sh'
       - 'architecture-v1/avereo-app-passeport-immo/**'
       - 'architecture-v1/avereo-platform/shared/report-volumes.*'
       - '.github/scripts/prepare-report-volumes.mjs'
@@ -12,6 +13,7 @@ on:
       - 'architecture-v1/avereo-app-connect/backend/public/index.php'
   pull_request:
     paths:
+      - '.github/scripts/o2switch/construire.sh'
       - 'architecture-v1/avereo-app-passeport-immo/**'
       - 'architecture-v1/avereo-platform/shared/report-volumes.*'
       - '.github/scripts/prepare-report-volumes.mjs'
@@ -65,6 +67,9 @@ jobs:
       - name: Package and verify candidate
         working-directory: architecture-v1/avereo-app-passeport-immo
         run: python3 workflows/package-candidate.py
+      # Même construction que la chaîne de livraison, pour qu'une rupture soit vue avant la préproduction.
+      - name: Build the delivery package
+        run: bash .github/scripts/o2switch/construire.sh passeport-immo "$RUNNER_TEMP/livraison"
       - uses: actions/upload-artifact@v4
         with:
           name: passeport-immo-${{ github.event.pull_request.head.sha || github.sha }}

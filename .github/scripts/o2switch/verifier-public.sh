@@ -43,5 +43,19 @@ case "$application" in
     fi
     ok "sonde de santé : configuration complète"
     ;;
+  passeport-immo)
+    entetes="$(mktemp)"; trap 'rm -f "$entetes"' EXIT
+    code="$("${curl_strict[@]}" -D "$entetes" -o /dev/null -w '%{http_code}' "$site/")" || echec "$site/ injoignable"
+    [ "$code" = 303 ] || echec "$site/ répond $code au lieu de 303 vers CONNECT"
+    grep -qiF "location: $portail" "$entetes" || echec "$site/ ne renvoie pas vers $portail"
+    ok "$site/ renvoie vers $portail"
+    code="$("${curl_strict[@]}" -o /dev/null -w '%{http_code}' "$site/connect/entry.php")" || echec "entrée injoignable"
+    [ "$code" = 403 ] || echec "$site/connect/entry.php répond $code sans ticket (403 attendu)"
+    ok "entrée sans ticket refusée (403)"
+    # Pas de sonde de santé : l'API sans session répond 401 si le stockage est configuré, 503 sinon.
+    code="$("${curl_strict[@]}" -o /dev/null -w '%{http_code}' "$site/api/session")" || echec "API injoignable"
+    [ "$code" = 401 ] || echec "$site/api/session répond $code sans session (401 attendu ; 503 : stockage non configuré)"
+    ok "API : stockage configuré, accès anonyme refusé (401)"
+    ;;
   *) echo "Application inconnue : $application" >&2; exit 2 ;;
 esac
