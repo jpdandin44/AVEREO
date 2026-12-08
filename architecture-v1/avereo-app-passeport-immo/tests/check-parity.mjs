@@ -4,6 +4,13 @@ const app = new URL('../', import.meta.url);
 const original = readFileSync(new URL('../avereo-app-connect/frontend/src/App.jsx', app), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 const calculation = readFileSync(new URL('frontend/src/lib/chiffrage.js', app), 'utf8').replace(/\r\n/g, '\n');
 let restored = readFileSync(new URL('frontend/src/App.jsx', app), 'utf8').replace(/\r\n/g, '\n');
+// Écart o : inverser les cinq raccordements exacts de liaison privée.
+// Ne retire aucune comparaison historique des calculs, écritures ou composants UX.
+const bridge = JSON.parse(readFileSync(new URL('tests/review-bridge-parity.json', app), 'utf8'));
+for (const { current, previous } of bridge.changes) {
+  assert.equal(restored.split(current).length - 1, 1, 'Raccordement de liaison privée explicite et unique');
+  restored = restored.replace(current, previous);
+}
 // Écart n : inverser uniquement les deux raccordements explicites de revue privée.
 // Le conteneur UX puis toute la source historique restent comparés intégralement.
 for (const addition of [

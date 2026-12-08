@@ -5,15 +5,10 @@ title: Audit source Passeport Immo
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-12-08
+updated: 2026-10-03
 owner: jpdandin
 tags: [passeport-immo, audit, local]
 ---
-
-## 2026-12-08 — Delta de réception privée
-
-Le lot ajoute le canal contrôlé, le contexte de navigation éphémère et `connectAccount` issu de la session signée ; conservation et décision sur les Word restent dans le moteur existant. Tests locaux origines/comptes/empreintes/réponse perdue et transfert réel entre fenêtres du cas fictif61 Mo. [Contrat et limites hébergées](liaison-directe-rapport.md#candidat-local-20261208).
-
 
 # Audit source Passeport Immo
 

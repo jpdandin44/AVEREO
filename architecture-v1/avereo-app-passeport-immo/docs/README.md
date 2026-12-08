@@ -12,7 +12,7 @@ tags: [passeport-immo, local]
 
 ## 8 décembre — Candidat local de liaison directe
 
-[Liaison développée et qualification locale](liaison-directe-rapport.md#candidat-local-20261208), distincte des anciennes preuves de livraison et de la future revue hébergée.
+[Liaison développée et qualification locale](liaison-directe-rapport.md#candidat-local-20261208) · [delta source et parité](source-audit-liaison-rapport.md), distincte des anciennes preuves de livraison et de la future revue hébergée.
 
 
 ## 26 novembre — imports en lots et liaison directe
