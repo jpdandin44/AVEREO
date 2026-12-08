@@ -117,6 +117,25 @@ verifier "CONNECT : sources en 640, public en 644" '[ "$(stat -c %a "$site/src/a
 bash "$S/publier.sh" restaurer connect 400 "$site" > "$T/rc.txt"
 verifier "CONNECT : un dossier absent à la sauvegarde n'efface rien au retour" '[ -f "$site/bin/migrate.php" ] && grep -q "Ignoré (absent à la sauvegarde) : bin/" "$T/rc.txt"'
 
+# ---------------------------------------------------------------- publier.sh : Passeport Immo
+pi="$T/passeport-immo.avereo.fr"
+mkdir -p "$pi/public/.well-known"
+echo acme > "$pi/public/.well-known/a"
+printf 'upload_max_filesize=64M\nmemory_limit=512M\n' > "$pi/public/.user.ini"
+pp="$T/passeport/paquet"; mkdir -p "$pp/public" "$pp/outils"
+printf '; limites\nupload_max_filesize=500M\n' > "$pp/public/.user.ini"
+echo nouveau > "$pp/public/index.html"; echo '<?php' > "$pp/outils/migrate-report-reviews.php"
+code=0; bash "$S/publier.sh" simuler passeport-immo "$pp" "$pi" > "$T/pi.txt" 2>&1 || code=$?
+verifier "Passeport : réglage .user.ini retiré du serveur bloquant (code 3)" '[ "$code" = 3 ] && grep -q "REMPLACEMENT À VALIDER : public/.user.ini : 2 ligne(s)" "$T/pi.txt" && grep -q "memory_limit" "$T/pi.txt"'
+verifier "Passeport : valeurs de .user.ini absentes du journal" '! grep -Eq "512M|64M" "$T/pi.txt"'
+AUTORISER_REMPLACEMENTS=true bash "$S/publier.sh" simuler passeport-immo "$pp" "$pi" >/dev/null
+bash "$S/publier.sh" sauvegarder passeport-immo 500-1 "$pi" >/dev/null
+bash "$S/publier.sh" publier passeport-immo "$pp" "$pi" >/dev/null
+verifier "Passeport : .user.ini livré, .well-known conservé" 'grep -q "upload_max_filesize=500M" "$pi/public/.user.ini" && [ -f "$pi/public/.well-known/a" ]'
+verifier "Passeport : outils de migration hors racine web, en 640" '[ "$(stat -c %a "$pi/outils/migrate-report-reviews.php")" = 640 ] && [ ! -e "$pi/public/outils" ]'
+bash "$S/publier.sh" restaurer passeport-immo 500 "$pi" >/dev/null
+verifier "Passeport : retour arrière rétablit le .user.ini du serveur" 'grep -q "memory_limit=512M" "$pi/public/.user.ini"'
+
 # ---------------------------------------------------------------- empreinte
 e1="$(bash "$S/publier.sh" empreinte "$paquet")"; e2="$(bash "$S/publier.sh" empreinte "$paquet")"
 verifier "empreinte : déterministe" '[ "$e1" = "$e2" ] && [[ "$e1" =~ ^[0-9a-f]{64}$ ]]'
@@ -132,8 +151,22 @@ verifier "entrées : production acceptée avec main et la phrase" 'entrees APPLI
 verifier "entrées : application inconnue refusée" '! entrees APPLICATION=projet CIBLE=preproduction GITHUB_REF=refs/heads/x'
 verifier "entrées : retour_run_id non numérique refusé" '! entrees APPLICATION=rapport CIBLE=preproduction GITHUB_REF=refs/heads/x RETOUR_RUN_ID="1;rm"'
 
-# ---------------------------------------------------------------- autoriser-ssh.sh (curl simulé)
+verifier "entrées : phrase de production de Passeport Immo" 'entrees APPLICATION=passeport-immo CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER PASSEPORT-IMMO EN PRODUCTION"'
+
+# ---------------------------------------------------------------- verifier-environnement.sh (gh simulé)
 mkdir -p "$T/bin"
+cat > "$T/bin/gh" <<'MOCK'
+#!/usr/bin/env bash
+[ "$MOCK_RELECTEURS" = absent ] && { echo 'HTTP 404' >&2; exit 1; }
+echo "$MOCK_RELECTEURS"
+MOCK
+chmod +x "$T/bin/gh"
+environnement() { MOCK_RELECTEURS="$1" PATH="$T/bin:$PATH" GITHUB_REPOSITORY=o/d bash "$S/verifier-environnement.sh" passeport-immo >/dev/null 2>&1; }
+verifier "environnement : protégé par un relecteur accepté" 'environnement 1'
+verifier "environnement : sans relecteur refusé" '! environnement 0'
+verifier "environnement : absent refusé" '! environnement absent'
+
+# ---------------------------------------------------------------- autoriser-ssh.sh (curl simulé)
 cat > "$T/bin/curl" <<'MOCK'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$MOCK_CURL_LOG"

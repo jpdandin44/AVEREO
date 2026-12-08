@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publication rsync d'une application AVEREO sur O2Switch (CONNECT, Rapport, Coupe).
+# Publication rsync d'une application AVEREO sur O2Switch (CONNECT, Rapport, Coupe, Passeport Immo).
 #
 #   publier.sh sauvegarder <application> <identifiant> <distant>
 #       copie l'état en ligne dans ~/private/sauvegardes-livraison/<site>/<identifiant>/, SUR LE
@@ -7,18 +7,20 @@
 #   publier.sh restaurer <application> <numéro-de-lancement> <distant>
 #       republie, sur le serveur, la sauvegarde prise par ce lancement (retour arrière)
 #   publier.sh simuler <application> <paquet> <distant>
-#       liste ce que la publication supprimerait et les lignes de .htaccess du serveur qu'elle
-#       retirerait ; code 3 si l'un n'est pas autorisé (AUTORISER_SUPPRESSIONS=true,
-#       AUTORISER_REMPLACEMENTS=true, après relecture). Les adresses IP sont masquées.
+#       liste ce que la publication supprimerait et les lignes de .htaccess (et de .user.ini quand
+#       l'application le publie) du serveur qu'elle retirerait ; code 3 si l'un n'est pas autorisé
+#       (AUTORISER_SUPPRESSIONS=true, AUTORISER_REMPLACEMENTS=true, après relecture). Les adresses IP
+#       sont masquées.
 #   publier.sh publier <application> <paquet> <distant>
 #       publie le paquet ; les fichiers modifiés sont mis en place ensemble à la fin (--delay-updates)
 #   publier.sh empreinte <paquet>
 #       empreinte SHA-256 déterministe du paquet (noms triés et contenus)
 #
 # <distant> : « utilisateur@hôte:chemin/ » (SSH, avec RSYNC_RSH) ou un chemin local (essais).
-# Le chemin distant est la racine du site : le dossier parent de public/ pour CONNECT, la racine
-# web pour Rapport et Coupe. Les fichiers propres au serveur ne sont jamais supprimés ni remplacés :
-# .well-known/ (Let's Encrypt), cgi-bin/ (cPanel), .user.ini, php.ini, et error_log à tous les niveaux.
+# Le chemin distant est la racine du site : le dossier parent de public/ pour CONNECT et Passeport
+# Immo, la racine web pour Rapport et Coupe. Les fichiers propres au serveur ne sont jamais supprimés
+# ni remplacés : .well-known/ (Let's Encrypt), cgi-bin/ (cPanel), .user.ini, php.ini, et error_log à
+# tous les niveaux. Exception : Passeport Immo livre son propre .user.ini (limites d'envoi).
 
 set -euo pipefail
 export LC_ALL=C
@@ -36,6 +38,8 @@ plan() {
         'database|database/|D750,F640'
       ;;
     rapport|coupe) printf '%s\n' 'racine||D755,F644' ;;
+    # outils/ : scripts de migration en ligne de commande, hors racine web.
+    passeport-immo) printf '%s\n' 'public|public/|D755,F644' 'outils|outils/|D750,F640' ;;
     *) erreur "application inconnue : $1" ;;
   esac
 }
@@ -60,6 +64,9 @@ application="${2:?application}"; argument="${3:?paquet ou identifiant}"; distant
 case "$distant" in */) ;; *) distant="$distant/" ;; esac
 plan "$application" >/dev/null
 rsync_base=(rsync -rlt)
+if [ "$application" = passeport-immo ]; then
+  EXCLUSIONS=(--exclude=/.well-known/ --exclude=/cgi-bin/ --exclude=/php.ini --exclude=error_log)
+fi
 
 # Exécute sur la cible le script lu sur l'entrée standard. Les arguments sont limités à des
 # caractères sûrs, car SSH les réassemble en une ligne de commande.
@@ -139,7 +146,7 @@ DISTANT
   simuler)
     travail="$(mktemp -d)"; trap 'rm -rf "$travail"' EXIT
     total=0; bloquantes=0; remplacements=0
-    normaliser() { tr -d '\r' < "$1" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | { grep -vE '^(#|$)' || true; }; }
+    normaliser() { tr -d '\r' < "$1" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | { grep -vE '^(#|;|$)' || true; }; }
     plan "$application" > "$travail/plan.txt"
     while IFS='|' read -r nom chemin droits; do
       [ -d "$argument/$nom" ] || erreur "paquet incomplet : $nom/ absent"
@@ -156,15 +163,16 @@ DISTANT
       done < "$travail/essai.txt"
 
       # .htaccess : des protections ajoutées à la main sur le serveur ne doivent pas disparaître
-      # sans relecture (constat CONNECT préproduction, 05/12/2026).
+      # sans relecture (constat CONNECT préproduction, 05/12/2026). Même règle pour .user.ini quand
+      # il est publié (les exclusions l'écartent pour les autres applications).
       mkdir -p "$travail/$nom"
-      if ! "${rsync_base[@]}" --prune-empty-dirs "${EXCLUSIONS[@]}" --include='*/' --include='.htaccess' --exclude='*' \
+      if ! "${rsync_base[@]}" --prune-empty-dirs "${EXCLUSIONS[@]}" --include='*/' --include='.htaccess' --include='.user.ini' --exclude='*' \
            "$distant$chemin" "$travail/$nom/" 2>"$travail/erreur.txt" < /dev/null; then
         if ! grep -qiE 'No such file|change_dir' "$travail/erreur.txt"; then
           masquer < "$travail/erreur.txt" >&2; erreur "lecture des .htaccess de $nom/ impossible"
         fi
       fi
-      find "$travail/$nom" -type f -name .htaccess | sort > "$travail/liste.txt"
+      find "$travail/$nom" -type f \( -name .htaccess -o -name .user.ini \) | sort > "$travail/liste.txt"
       while IFS= read -r enligne; do
         relatif="${enligne#"$travail/$nom/"}"
         normaliser "$enligne" > "$travail/serveur.txt"
@@ -172,14 +180,15 @@ DISTANT
         grep -Fxv -f "$travail/paquet.txt" "$travail/serveur.txt" > "$travail/pertes.txt" || true
         if [ -s "$travail/pertes.txt" ]; then
           remplacements=$((remplacements + 1))
-          directives="$(awk '{print $1}' "$travail/pertes.txt" | sort -u | tr '\n' ' ')"
+          # Noms de réglages seulement : le journal est public, les valeurs de .user.ini n'y vont pas.
+          directives="$(awk '{sub(/=.*/, "", $1); print $1}' "$travail/pertes.txt" | sort -u | tr '\n' ' ')"
           printf '  REMPLACEMENT À VALIDER : %s%s : %s ligne(s) du serveur absentes du paquet (%s)\n' \
             "$chemin" "$relatif" "$(grep -c . "$travail/pertes.txt")" "${directives% }" | masquer
         fi
       done < "$travail/liste.txt"
     done < "$travail/plan.txt"
     printf 'Suppressions prévues : %s (dont %s hors assets/)\n' "$total" "$bloquantes"
-    printf '.htaccess perdant des lignes du serveur : %s\n' "$remplacements"
+    printf 'Fichiers de réglage (.htaccess, .user.ini) perdant des lignes du serveur : %s\n' "$remplacements"
     refus=""
     if [ "$bloquantes" -gt 0 ] && [ "${AUTORISER_SUPPRESSIONS:-false}" != true ]; then refus="autoriser_suppressions=true"; fi
     if [ "$remplacements" -gt 0 ] && [ "${AUTORISER_REMPLACEMENTS:-false}" != true ]; then refus="$refus${refus:+ et }autoriser_remplacements=true"; fi

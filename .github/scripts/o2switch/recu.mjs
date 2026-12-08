@@ -11,7 +11,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 const DEPOT = 'jpdandin44/AVEREO';
 const SUIVI = 'architecture-v1/avereo-platform/data/suivi-livraisons.json';
-const APPLICATIONS = { connect: 'CONNECT', rapport: 'Rapport', coupe: 'Coupe' };
+const APPLICATIONS = { connect: 'CONNECT', rapport: 'Rapport', coupe: 'Coupe', 'passeport-immo': 'Passeport Immo' };
 
 // Un bloc fixe par application et par cible : le registre privé du cockpit désigne chaque bloc par
 // son nom, qui ne doit donc plus changer. Les noms déjà inscrits au registre sont repris.
@@ -22,10 +22,12 @@ export const BLOCS = {
   'rapport/production': 'rapportProduction',
   'coupe/preproduction': 'coupePreproduction',
   'coupe/production': 'coupeProduction',
+  'passeport-immo/preproduction': 'passeportImmoPreproduction',
+  'passeport-immo/production': 'passeportImmoProduction',
 };
 
 const FORMATS = {
-  application: /^(connect|rapport|coupe)$/,
+  application: /^(connect|rapport|coupe|passeport-immo)$/,
   cible: /^(preproduction|production)$/,
   sourceSha: /^[0-9a-f]{40}$/,
   artifactSha256: /^[0-9a-f]{64}$/,
@@ -62,7 +64,7 @@ function construireBloc(recu, ancien, prUrl) {
   const target = `https://${application}${production ? '' : '-preprod'}.avereo.fr/`;
   const run = lancement.split('/').pop();
   const aFaire = [production ? 'Contrôles après livraison en production à consigner' : 'Recette de cette version en préproduction à faire'];
-  if (application === 'connect') aFaire.push('Migrations de la base non exécutées par la chaîne : à vérifier');
+  if (application === 'connect' || application === 'passeport-immo') aFaire.push('Migrations de la base non exécutées par la chaîne : à vérifier');
   const preuve = { sourceSha, artifactSha256, target, evidence: lancement, observedAt };
   return {
     iterationId: ancien?.iterationId ?? `livraison-${application}-${production ? 'production' : 'preprod'}`,

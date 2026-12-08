@@ -5,10 +5,14 @@ title: Changelog Passeport Immo
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-11-26
+updated: 2026-12-08
 owner: jpdandin
 tags: [passeport-immo, local]
 ---
+
+## 2026-12-08 — raccordement à la chaîne de livraison SSH (préparé)
+
+Passeport Immo rejoint la [livraison commune par SSH](../../docs/livraison-o2switch-ssh.md) : paquet issu du candidat contrôlé, scripts de migration hors racine web, `.user.ini` livré et comparé, environnement GitHub protégé exigé. Aucune ligne de l’application n’est modifiée. Aucun merge, aucune livraison.
 
 ## 2026-11-26 — correction locale de l’import des 27 fichiers
 
