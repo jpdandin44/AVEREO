@@ -5,10 +5,15 @@ title: Lecture rapide des observations — Terrain et titres
 status: active
 version: git
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-08
 owner: jpdandin
 tags: [rapport, lecture, terrain, observations, preproduction]
 ---
+
+## 2026-12-08 — Retour Android et extension locale
+
+Le responsable confirme le fonctionnement général sur Android. À classer est maintenant repliable dans le nouveau candidat local, avec les mêmes gardes, commandes globales et accès depuis un plan ; densité facultative ajoutée. [Contrat et preuve JSON](suite-lecture-sauvegarde-photos.md). Les réserves détaillées de la livraison antérieure ne sont pas cochées automatiquement.
+
 
 # Lecture rapide dans Analyse globale
 

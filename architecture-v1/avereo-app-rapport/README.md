@@ -5,13 +5,18 @@ title: Rapport AVEREO Pro
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-12-07
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - application
   - connect
 ---
+
+## Suite locale du 8 décembre
+
+Repli À classer, vue compacte, copie autonome contrôlée, légendes et options 1/2 photos : [contrat et revue locale](docs/suite-lecture-sauvegarde-photos.md). [Liaison directe privée vers Passeport](../avereo-app-passeport-immo/docs/liaison-directe-rapport.md#candidat-local-20261208). Aucun nouveau passage hébergé par ce candidat.
+
 
 ## 7 décembre — Lecture rapide, candidat local
 

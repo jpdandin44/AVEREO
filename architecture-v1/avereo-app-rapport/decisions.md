@@ -5,13 +5,18 @@ title: Decisions structurantes de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-26
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - decisions
   - architecture
 ---
+
+## 2026-12-08 — Transport privé et choix de restitution
+
+Contexte : compléter la lecture et supprimer le passage ZIP obligatoire. Décision locale : canal entre fenêtres d’origines exactes, compte frais identique, choix et dépôt dans Passeport, API de revue existante. Pas de nouveau relais serveur ou élargissement CORS ; le ZIP reste un secours de la même version. Le responsable confirme 1/2 photos dans les deux Word (défaut1) et commentaire avec date en option. [Contrat](docs/suite-lecture-sauvegarde-photos.md).
+
 
 ## 2026-11-26 — Conserver les interventions sans donner implicitement Projet
 

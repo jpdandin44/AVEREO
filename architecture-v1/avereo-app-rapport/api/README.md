@@ -5,13 +5,18 @@ title: API de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-26
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - api
   - php
 ---
+
+## Contrat de transport de revue — 8 décembre
+
+Le module [review-bridge.js](review-bridge.js) porte messages, identité et reçu du canal navigateur. Ce canal ne constitue aucune permission API. [Raccordement privé et identité fraîche](../../avereo-app-passeport-immo/docs/liaison-directe-rapport.md#candidat-local-20261208).
+
 
 ## Accès au transfert Projet — 26 novembre
 

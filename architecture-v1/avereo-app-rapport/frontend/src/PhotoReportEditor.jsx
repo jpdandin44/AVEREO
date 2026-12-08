@@ -27,7 +27,7 @@ export default function PhotoReportEditor({ photo, onApply, onClose }) {
     if (tool === 'text') {
       if (!comment.trim()) { setError('Saisissez un commentaire, puis cliquez sur la photo pour le placer.'); return; }
       if (operations.annotations.length >= MAX_ANNOTATIONS) { setError('30 annotations au maximum par photo.'); return; }
-      commit({ ...operations, annotations: [...operations.annotations, { type: 'text', ...originalPoint(p), text: comment.trim() }] }); setError('');
+      commit({ ...operations, annotations: [...operations.annotations, { type: 'text', ...originalPoint(p), text: comment.trim() }] }); setComment(''); setError('');
     } else { drag.current = { point: p, pointerId: e.pointerId }; canvas.current.setPointerCapture(e.pointerId); }
   };
   const move = e => {
@@ -50,6 +50,7 @@ export default function PhotoReportEditor({ photo, onApply, onClose }) {
     paintPhotoVersion(canvas.current, image, operations, 1000);
   };
   const apply = async () => {
+    if (comment.trim()) { setError('Ce commentaire n’est pas encore placé. Cliquez sur la photo pour l’inscrire, ou effacez-le. Pour une légende sous la photo, utilisez le champ du constat.'); return; }
     setBusy(true); setError('');
     try {
       const sourceSha256 = await blobSha256(photoBlob(photo));

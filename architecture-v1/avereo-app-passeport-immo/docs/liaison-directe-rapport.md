@@ -5,10 +5,34 @@ title: Préparation de la liaison directe Rapport vers Passeport Immo
 status: active
 version: git
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-08
 owner: jpdandin
 tags: [rapport, passeport, revue, word, integration]
 ---
+
+<a id="candidat-local-20261208"></a>
+
+## 8 décembre — Liaison développée et qualifiée localement
+
+La demande directe du responsable autorise le développement de la suite. Le cadrage du 26 novembre ci-dessous est conservé comme historique ; les mentions « non commencé » décrivent cette date. Le nouveau candidat réutilise `ReportReviews`, les contrôles de dépôt et l'idempotence serveur existants. Il ne valide aucun Word à la réception.
+
+Le bouton Rapport ouvre Passeport dans une nouvelle fenêtre, attend son authentification, compare les deux identités CONNECT fraîches, puis transmet le même Blob/version que le ZIP de secours. Le choix du bien et du relecteur et leur récapitulatif sont réalisés **dans Passeport**, au sein de sa session propriétaire ; ce placement du choix réduit les données de compte circulant entre origines. L'auteur peut se désigner. Aucun dépôt avant confirmation explicite.
+
+Le contrat détenu par Rapport est [api/review-bridge.js](../../avereo-app-rapport/api/review-bridge.js). Origines exactes, fenêtre `opener`, schéma/version et tentative aléatoire 256 bits sont contrôlés ; pas de `targetOrigin=*`, de secret dans l'URL, de CORS élargi, de nouvelle table ou de stockage intermédiaire. `GET /api/session` ajoute seulement `connectAccount={provider,id}` dérivé de la session signée. Les mêmes contrôles serveur de propriétaire, client, relecteur, CSRF, révision et fichiers restent obligatoires.
+
+Les deux frontends acceptent les paramètres de build `VITE_REVIEW_RAPPORT_ORIGIN` et `VITE_REVIEW_PASSPORT_ORIGIN` (HTTPS ou HTTP de boucle locale uniquement). Sans réglage, seules les origines `https://rapport-preprod.avereo.fr` et `https://passeport-immo-preprod.avereo.fr` correspondent. Aucun choix d'origine fourni par une URL utilisateur. Une origine de production ne rend pas le bouton disponible par défaut.
+
+Réception annoncée après relecture de l'API : bien, ID/série, relecteur, révision/statut, taille/SHA-256 du paquet et chaque fichier correspondent. Un échec ou une réponse perdue conserve le bien/relecteur et recherche cette version avant rejeu ; un conflit n'invente pas de nouvel ID. Le ZIP manuel et la liaison réutilisent le même paquet préparé. Ouvrir cette revue sélectionne le bon bien, Rapports privés et la version exacte, sans écrire ce contexte dans les données métier.
+
+| Phase | État du candidat du 8 décembre |
+| --- | --- |
+| Cadrage | Critères LD-01 à07 repris ; choix explicites et limites d'identité/transport établis. |
+| Développement local | Deux API natives et bases temporaires ; compte CONNECT signé fictif 42 des deux côtés. Dossier JSON61 Mo, paquet75,7 Mo reçu ; empreintes de chaque fichier/Word et du ZIP exactes ; réouverture et même version rejouée sans doublon. Tests d'origine/fenêtre/compte incorrects et réponse perdue ; garde Word/PDF inchangée. |
+| Préproduction | Préparée, non installée. SSO CONNECT réel, politiques d'ouverture, mémoire mobile et refus multi-comptes à requalifier sur le candidat coordonné. PR216 déjà fusionnée et présente dans la base du candidat, sans preuve de son installation hébergée déduite. |
+| Mise en production | Non engagée ; accord distinct requis. Aucun Word approuvé, PDF final ou document publié créé par la recette de cette version. |
+
+[Qualification locale et limites](../../avereo-app-rapport/docs/suite-lecture-sauvegarde-photos.md) · [reçu du grand dossier](<C:/Users/examg/OneDrive/Documents/AVEREO_2/preprod-acces-local/outillage/acces-preproduction/archives/rapport-suite-developpement-20261208/liaison-volume.json>). Le cas réel de Philippe, les deux exemples photo, R12-18 et les réserves antérieures ne sont pas clos par cette preuve fictive locale.
+
 
 # Liaison directe Rapport → Passeport Immo
 

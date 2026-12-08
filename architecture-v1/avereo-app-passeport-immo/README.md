@@ -5,10 +5,15 @@ title: AVEREO – Passeport Immo
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-11-26
+updated: 2026-12-08
 owner: jpdandin
 tags: [passeport-immo, local]
 ---
+
+## Liaison Rapport — candidat local du 8 décembre
+
+[Réception privée directe, contrat et revue](docs/liaison-directe-rapport.md#candidat-local-20261208) : choix bien/relecteur, reçu vérifié et ouverture de la version exacte, via l’API de revue existante. Aucun nouveau déploiement par ce candidat.
+
 
 ## 26 novembre — correction locale des lots et liaison directe préparée
 

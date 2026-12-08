@@ -39,3 +39,10 @@
   .progressive-observation .observation-order-controls .field { max-width: none; flex: 1 1 100%; }
   .disclosure-tools .button { flex: 1 1 130px; }
 }
+
+/* Optional density only: keep readable type, touch targets and mounted inputs. */
+.observations-compact .observation-list { gap: .6rem; }
+.observations-compact .screen-disclosure-body { padding: .65rem; }
+.observations-compact .field-grid { gap: .6rem; }
+.photo-caption-field { display: grid; gap: .35rem; margin-block: .5rem; }
+.photo-caption-field textarea { width: 100%; min-height: 3.5rem; }

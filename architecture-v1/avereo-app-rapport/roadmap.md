@@ -5,7 +5,7 @@ title: Feuille de route Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-07
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
@@ -13,6 +13,11 @@ tags:
   - dette-technique
   - fonctionnalites
 ---
+
+## Suite en développement local — 8 décembre
+
+Repli À classer, fiabilité de copie, présentation photo et liaison privée sont développés localement. Prochaine étape : revue du candidat et des Word, puis qualification coordonnée autorisée ; exemples photo réels, pagination native et réserves hébergées encore à traiter. [État précis](docs/suite-lecture-sauvegarde-photos.md).
+
 
 ## 7 décembre — Lecture rapide retenue
 

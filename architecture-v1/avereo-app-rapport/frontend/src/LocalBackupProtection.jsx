@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { reportExportBlob } from './reportFiles.js';
-import { saveAs } from './saveAs.js';
+import { completeLocalCopy } from './completeLocalCopy.js';
+import { saveAs, checkDownloadAuthorization } from './saveAs.js';
 import { localBackupRequired, sameLocalBackupVersion, warnBeforeUnload } from './localBackupProtection.js';
 import './localBackupProtection.css';
 
@@ -29,7 +29,7 @@ export function useLocalBackupProtection({ persistDraft, fileNameForReport }) {
   const [report, setReport] = useState(null), latest = useRef(null);
   const [busy, setBusy] = useState(false), [exporting, setExporting] = useState(false);
   const [confirmed, setConfirmed] = useState(null), [pending, setPending] = useState(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''), [progress, setProgress] = useState(null);
   latest.current = report;
   const required = localBackupRequired(report, confirmed, busy || exporting);
   useLayoutEffect(() => {
@@ -51,10 +51,12 @@ export function useLocalBackupProtection({ persistDraft, fileNameForReport }) {
     if (!snapshot || exportingRef.current) return false;
     fileName ||= fileNameForReport(snapshot);
     setReport(snapshot);
-    exportingRef.current = true; setExporting(true); setError('');
+    exportingRef.current = true; setExporting(true); setError(''); setProgress(null);
     try {
-      if (!await saveAs(reportExportBlob(snapshot), fileName)) {
-        setError('Copie locale non téléchargée. Vérifiez vos accès et conservez toute copie déjà récupérée.');
+      if (!await checkDownloadAuthorization()) throw new Error('La copie n’a pas été téléchargée : session expirée ou accès refusé. Relancez Rapport depuis CONNECT, puis réessayez sans effacer le brouillon.');
+      const blob = await completeLocalCopy(snapshot, { onProgress: setProgress });
+      if (!await saveAs(blob, fileName)) {
+        setError('Copie locale non téléchargée. Relancez Rapport depuis CONNECT si la session a expiré, puis réessayez. Le brouillon et les copies déjà récupérées sont conservés.');
         return false;
       }
       setPending({ snapshot, fileName });
@@ -70,7 +72,7 @@ export function useLocalBackupProtection({ persistDraft, fileNameForReport }) {
         ? 'Avant de fermer : enregistrez et vérifiez une copie JSON locale de cette version. Sans copie récente, vos dernières saisies risquent d’être perdues. Le brouillon automatique et la sauvegarde en ligne ne remplacent pas cette copie.'
         : 'Copie JSON locale confirmée pour cette version. Vous pouvez fermer l’onglet ; toute nouvelle saisie réactivera l’avertissement.'}</p>
       <button type="button" className="button secondary" disabled={busy || exporting} onClick={() => exportCopy(report)}>
-        {exporting ? 'Préparation de la copie…' : 'Enregistrer la copie JSON locale'}
+        {exporting ? (progress ? `Originaux vérifiés : ${progress.completed}/${progress.total}` : 'Préparation de la copie…') : 'Enregistrer la copie JSON locale'}
       </button>
       {busy && <p>Attendez la fin de l’enregistrement ou du traitement des photos avant de fermer.</p>}
       {error && <p role="alert" className="error-text">{error}</p>}

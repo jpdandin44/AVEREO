@@ -244,6 +244,24 @@ function buildRiskSummaryHtml(summary) {
   `;
 }
 
+// Only observation photos: educational figures, signatures and plans keep their layout.
+export function buildObservationPhotosHtml(report, photos) {
+  const columns = report.livrable?.photosParLigne === 2 ? 2 : 1;
+  const showDate = report.livrable?.afficherDatePhotos === true;
+  const blocks = photos.map(photo => {
+    const source = safeEmbeddedImageSource(reportPhotoSource(photo));
+    if (!source) return '';
+    const caption = typeof photo.caption === 'string' ? photo.caption.trim() : '';
+    return `<div class="photo-block"><img src="${source}" alt="${escapeHtml(photo.name || 'Photo')}" />
+      <p class="photo-caption">${textToHtml(caption || photo.name || 'Photo')}</p>
+      ${showDate && photo.horodatageISO ? `<p class="photo-date">${escapeHtml(formatDateTime(photo.horodatageISO))}</p>` : ''}</div>`;
+  }).filter(Boolean);
+  if (columns === 1) return blocks.join('');
+  const rows = [];
+  for (let index = 0; index < blocks.length; index += 2) rows.push(`<div class="photo-row" data-columns="2">${blocks.slice(index, index + 2).join('')}</div>`);
+  return rows.join('');
+}
+
 export function buildExpertDocumentHtml(report, beforeSignatureHtml = '', afterRecommendationsHtml = '') {
   const habitologie = isHabitologieReport(report);
   const sectionNumbers = habitologie
@@ -259,18 +277,7 @@ export function buildExpertDocumentHtml(report, beforeSignatureHtml = '', afterR
 
   const observationsHtml = orderedObservations(report)
     .map((obs, index) => {
-      const photos = obs.photos
-        .map((photo) => {
-          const source = safeEmbeddedImageSource(reportPhotoSource(photo));
-          if (!source) return '';
-          return `
-          <div class="photo-block">
-            <img src="${source}" alt="${escapeHtml(photo.name || `Photo ${index + 1}`)}" />
-            <p>${escapeHtml(photo.name || 'Photo')} - ${formatDateTime(photo.horodatageISO)}</p>
-          </div>
-        `;
-        })
-        .join('');
+      const photos = buildObservationPhotosHtml(report, obs.photos);
 
       return `
         <section class="observation">

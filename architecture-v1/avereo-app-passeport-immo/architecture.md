@@ -5,10 +5,15 @@ title: Architecture Passeport Immo
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-11-26
+updated: 2026-12-08
 owner: jpdandin
 tags: [passeport-immo, local]
 ---
+
+## Réception depuis Rapport — 8 décembre
+
+[Canal navigateur et API de revue existante](docs/liaison-directe-rapport.md#candidat-local-20261208). La session expose l’identité CONNECT signée minimale ; le transport ne modifie ni droits, propriétaire, stockage ni décision Word/PDF.
+
 
 ## 26 novembre — taille des lots négociée à la session
 

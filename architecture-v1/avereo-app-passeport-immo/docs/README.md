@@ -5,10 +5,15 @@ title: Documentation Passeport Immo
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-11-26
+updated: 2026-12-08
 owner: jpdandin
 tags: [passeport-immo, local]
 ---
+
+## 8 décembre — Candidat local de liaison directe
+
+[Liaison développée et qualification locale](liaison-directe-rapport.md#candidat-local-20261208) · [delta source et parité](source-audit-liaison-rapport.md), distincte des anciennes preuves de livraison et de la future revue hébergée.
+
 
 ## 26 novembre — imports en lots et liaison directe
 

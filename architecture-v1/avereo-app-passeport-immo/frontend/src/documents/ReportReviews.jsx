@@ -27,7 +27,7 @@ function FinalPdfReader({ item, repository, onClose }) {
   </DocumentModal>;
 }
 
-export default function ReportReviews({ bienId, repository = serverStorage.repository, online = SERVER_STORAGE, onSaved = async () => {} }) {
+export default function ReportReviews({ bienId, repository = serverStorage.repository, online = SERVER_STORAGE, onSaved = async () => {}, focusReviewId }) {
   const [state, setState] = useState({ revision: 0, reviews: [] }), [file, setFile] = useState(null), [recipient, setRecipient] = useState(''), [verified, setVerified] = useState(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [reader, setReader] = useState(null), [read, setRead] = useState({});
   const [decision, setDecision] = useState(null), [comment, setComment] = useState(''), [confirmed, setConfirmed] = useState(false);
@@ -38,6 +38,11 @@ export default function ReportReviews({ bienId, repository = serverStorage.repos
     if (online && repository.reviews) repository.reviews(bienId).then(next => { if (active) setState(next); }).catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [bienId, repository, online]);
+  useEffect(() => {
+    if (!focusReviewId || !state.reviews.some(item => item.id === focusReviewId)) return;
+    const element = document.getElementById(`review-${focusReviewId}`);
+    element?.scrollIntoView?.({ block: 'center' }); element?.focus();
+  }, [focusReviewId, state]);
   async function run(action) {
     setBusy(true); setError(''); setNotice('');
     try { await action(); } catch (e) { setError(e.message); if (e.status === 409) await reload().catch(() => {}); } finally { setBusy(false); }
@@ -87,7 +92,7 @@ export default function ReportReviews({ bienId, repository = serverStorage.repos
       })}>Confirmer la demande privée de relecture</button></div>}
     </details>}
     {!state.reviews.length && !error && <p>Aucune revue de rapport pour le moment.</p>}
-    <ul className="document-share-list">{state.reviews.map(item => <li key={item.id}><article>
+    <ul className="document-share-list">{state.reviews.map(item => <li key={item.id}><article id={`review-${item.id}`} tabIndex={-1}>
       <h3>{item.reference || item.title} · {item.status === 'approved' && !item.wordApproved ? 'Ancienne validation PDF' : statuses[item.status] || item.status}</h3>
       <p>{item.title} · Relecteur : {item.reviewerLabel} · Déposé par {item.ownerLabel} le {new Date(item.submittedAt).toLocaleString('fr-FR')}</p>
       <p>Version {item.id.slice(0, 8)}{item.isLatest ? ' · dernière version soumise' : ''}</p>
