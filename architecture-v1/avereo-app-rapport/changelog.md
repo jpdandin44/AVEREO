@@ -5,12 +5,16 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-07
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 2026-12-08 — Sauvegarde visible et lecture rapide reportées sur main
+
+Les évolutions APP30-02 (retour de sauvegarde et protection avant fermeture, PR #225) et OPT07-01/02 (lecture rapide, PR #233), fusionnées jusqu’ici dans la seule branche de recette, sont reportées sur `main` par reprise de leurs quatre commits. Aucune installation ni mise en production par ce report.
 
 ## 2026-12-07 — Lecture rapide des observations
 

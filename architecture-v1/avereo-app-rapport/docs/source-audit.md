@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-07
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 2026-12-08 — Report des évolutions de la recette sur main
+
+Les évolutions APP30-02 (retour de sauvegarde et protection avant fermeture, PR #225) et OPT07-01/02 (lecture rapide, PR #233), fusionnées jusqu’ici dans la seule branche de recette, sont reportées sur `main` par reprise de leurs quatre commits. Le code de l’application est identique à celui de la branche de recette ; `main` ajoute le correctif de la passerelle CONNECT du 30 novembre, absent de la recette. Les consignations de l’ancienne installation de préproduction ne sont pas reprises.
 
 ## 2026-12-07 — Lecture rapide et sécurité des données
 
