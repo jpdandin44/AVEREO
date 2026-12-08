@@ -5,13 +5,22 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-29
+updated: 2026-12-07
 owner: jpdandin
 tags:
   - rapport
   - exigences
   - habitologie
 ---
+
+## 7 décembre — Lecture rapide OPT07-01/02
+
+Terrain repliable, vue synthétique gardant les groupes et titres/numéros, ouverture d’une fiche et retour détaillé. Protéger toute saisie ou activité en cours ; conserver ordre, données, photos/plans, repères T1/T2 et exports. Périmètre Analyse globale, Technique inchangé. [Critères LR-01 à LR-06 et limites](docs/lecture-rapide.md).
+
+
+## 30 novembre — Visibilité de sauvegarde APP30-02
+
+Afficher l’état près du geste sur mobile, après défilement, avec chargement animé indéterminé pendant l’attente et respect de la préférence de réduction des animations : en cours, version confirmée avec compteurs serveur, erreur et prochaine action. Distinguer les modifications plus récentes et une actualisation locale en échec ; conserver la saisie, les identifiants de reprise, droits et contenus. [Critères SAV-01 à SAV-07](docs/etat-sauvegarde-mobile.md). Aucun délai garanti ni correction de session/réseau déduit des logs. Avant fermeture, demander une copie JSON locale de la version courante et sa confirmation de récupération, réarmer après modification, conserver les droits d’export et expliquer les limites de la confirmation native du navigateur.
 
 ## 29 novembre — Protection contre la suppression involontaire
 

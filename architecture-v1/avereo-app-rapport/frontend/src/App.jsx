@@ -9,6 +9,9 @@ import { withSiteConditions } from './siteConditions.js';
 import { observationContextOptions } from './observationContext.js';
 import ObservationDeleteDialog from './ObservationDeleteDialog.jsx';
 import { confirmObservationDeletion } from './observationDeletion.js';
+import OnlineSaveFeedback from './OnlineSaveFeedback.jsx';
+import { confirmedOnlineSave, failedOnlineSave } from './onlineSaveFeedback.js';
+import { useLocalBackupProtection } from './LocalBackupProtection.jsx';
 import DecisionSupportPanel from './DecisionSupportPanel.jsx';
 import InterventionsPanel from './InterventionsPanel.jsx';
 import ScreenDisclosure, { ScreenPresentation, DisclosureControls, useScreenPresentation, excerpt, revealScreenField } from './ScreenDisclosure.jsx';
@@ -34,7 +37,7 @@ import TechnicalMissionStep from './TechnicalMissionStep.jsx';
 import ReportTypeChooser from './ReportTypeChooser.jsx';
 import { TECHNICAL_STEPS, isTechnicalReport, canCreateTechnicalReport, newTechnicalReport } from './technicalReport.js';
 import './technicalReport.css';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { del as idbDel, get as idbGet, set as idbSet } from 'idb-keyval';
 import {
   completeOAuthLogin,
@@ -337,6 +340,10 @@ function toFileName(value) {
     .replace(/[^a-z0-9]+/gi, '-')
     .replace(/^-+|-+$/g, '')
     .toLowerCase();
+}
+
+function reportJsonFilename(report) {
+  return `${toFileName(report.reference_dossier || report.titre)}.json`;
 }
 
 function Modal({ title, children, onClose, actions }) {
@@ -1395,6 +1402,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   const [deleteRequest, setDeleteRequest] = useState(null);
   const [deleteMessage, setDeleteMessage] = useState('');
   const [photoCapabilities, setPhotoCapabilities] = useState(null);
+  const [syntheticReading, setSyntheticReading] = useState(false);
   const selectTechnicalObservation = id => {
     const current = document.getElementById(`observation-${activeObservation?.id}`);
     if (cameraFor || photoTransfers > 0 || current?.querySelector('dialog[open], [role="dialog"], [aria-label="Arreter la dictee"][aria-pressed="true"]')) {
@@ -1454,9 +1462,17 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   };
   const habitologie = isHabitologieReport(report);
   const openBuildingFor = observation => {
+    if (!technical && habitologie && observation?.phase_habitologie === 'terrain') {
+      presentation.setOpen('observations-terrain', true);
+    }
     if (!technical && habitologie && HABITOLOGIE_PROTOCOL_STAGES.some(stage => stage.key === observation?.phase_habitologie)) {
       presentation.setOpen('observations-bati', true);
     }
+  };
+  const showSyntheticReading = () => {
+    presentation.setMany(['observations-terrain', 'observations-bati'], true);
+    presentation.setMany(report.observations.map(obs => `observation-${obs.id}`), false);
+    setSyntheticReading(true);
   };
   const photoAllowed = !habitologie || Boolean(report.ecoute?.consentement_photos);
   const dictationAllowed = !habitologie || Boolean(report.ecoute?.consentement_dictee);
@@ -1555,6 +1571,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
     return (
       <article className={`observation-card progressive-observation${draggedId === obs.id ? ' is-dragged' : ''}${dropId === obs.id ? ' is-drop-target' : ''}`} key={obs.id} id={`observation-${obs.id}`}>
         <ScreenDisclosure name={`observation-${obs.id}`} title={`Observation ${number} · ${excerpt(obs.titre, 180) || 'Sans titre'}`}
+          compactWhenClosed={habitologie && syntheticReading}
           defaultOpen={technical || (presentation.initiallyNew && report.observations.length === 1)}
           summary={[obs.piece, `${obs.photos.length} photo(s)`, observationPlanNames(report, obs).length ? `${observationPlanNames(report, obs).length} vue(s) repérée(s)` : 'Sans repère'].filter(Boolean).join(' · ')}
           status={`Gravité : ${obs.gravite || 'à préciser'}`} busy={cameraFor === obs.id || photoTransfers > 0}
@@ -1780,13 +1797,11 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
 
   const renderObservationPhase = stage => {
     const items = observationsInOrder.filter(obs => obs.phase_habitologie === stage.key);
-    return <section className={`observation-phase phase-${stage.key}${isHabitologieStageEnabled(report, stage.key) ? '' : ' is-inactive'}`} key={stage.key}>
-      <div className="observation-phase-heading"><div>
-        <span>{stage.key === 'terrain' ? 'TERRAIN · T1, T2…' : `Phase ${protocolStageNumber(stage)}`}</span>
-        <h3>{stage.label}</h3><p>{stage.summary}</p>
-      </div><button className="button secondary" type="button" disabled={!isHabitologieStageEnabled(report, stage.key)}
-        aria-label={`Ajouter une observation ${stage.key === 'terrain' ? 'terrain' : stage.label}`}
-        onClick={() => addObservation(stage.key)}><Plus size={18} />Ajouter</button></div>
+    const className = `observation-phase phase-${stage.key}${isHabitologieStageEnabled(report, stage.key) ? '' : ' is-inactive'}`;
+    const addButton = <button className="button secondary" type="button" disabled={!isHabitologieStageEnabled(report, stage.key)}
+      aria-label={`Ajouter une observation ${stage.key === 'terrain' ? 'terrain' : stage.label}`}
+      onClick={() => addObservation(stage.key)}><Plus size={18} />Ajouter</button>;
+    const content = <>
       {stage.key === 'terrain' && environmentContext(report) && <details className="legacy-terrain-context">
         <summary>Notes de terrain déjà saisies — conservées dans le dossier</summary>
         <EnvironmentContext report={report} setReport={setReport} onPhotoTransfer={onPhotoTransfer} />
@@ -1794,7 +1809,21 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
       {!isHabitologieStageEnabled(report, stage.key) && <p className="phase-status"><strong>Non retenue pour cette visite.</strong> Les observations et photos restent conservées et exportées. Réactivez le bloc dans Protocoles pour ajouter un constat.</p>}
       {items.length ? <div className="observation-list">{items.map(renderObservationCard)}</div>
         : <p className="empty-phase">Aucune observation enregistrée pour ce groupe.</p>}
-    </section>;
+    </>;
+    return stage.key === 'terrain'
+      ? <ScreenDisclosure key={stage.key} name="observations-terrain" title={stage.label}
+          summary="Terrain · T1, T2…" defaultOpen className={`observations-terrain ${className}`}
+          busy={Boolean(cameraFor) || photoTransfers > 0}>
+          <div className="observation-phase-heading"><p>{stage.summary}</p>{addButton}</div>
+          {content}
+        </ScreenDisclosure>
+      : <section className={className} key={stage.key}>
+          <div className="observation-phase-heading"><div>
+            <span>{`Phase ${protocolStageNumber(stage)}`}</span>
+            <h3>{stage.label}</h3><p>{stage.summary}</p>
+          </div>{addButton}</div>
+          {content}
+        </section>;
   };
 
   return (
@@ -1816,7 +1845,11 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
 
       <div className="observation-order-toolbar">
         <p>{habitologie ? 'Terrain : T1, T2… Bâti : Eau, Air, Terre, Feu, puis les constats à classer ; leurs numéros restent indépendants du terrain. ' : ''}Changez le numéro ou glissez une fiche pour choisir sa place{habitologie ? ' dans sa phase' : ''}.</p>
-        {!technical && <DisclosureControls label="Affichage des observations" ids={[...(habitologie ? ['observations-bati'] : []), ...report.observations.map(obs => `observation-${obs.id}`)]} />}
+        {!technical && <DisclosureControls label="Affichage des observations"
+          ids={[...(habitologie ? ['observations-terrain', 'observations-bati'] : []), ...report.observations.map(obs => `observation-${obs.id}`)]}
+          onExpand={() => setSyntheticReading(false)}>
+          {habitologie && <button type="button" className="button secondary" onClick={showSyntheticReading}>Lecture synthétique</button>}
+        </DisclosureControls>}
       </div>
       {orderMessage && <p role="status" className="observation-order-status">{orderMessage}</p>}
 
@@ -2177,6 +2210,9 @@ function ReportWizard({
   onHome,
   onOAuthLogin,
   onTokenSubmit,
+  onReportChange,
+  onActivityChange,
+  onLocalBackup,
 }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [technicalObservationId, setTechnicalObservationId] = useState('');
@@ -2191,8 +2227,20 @@ function ReportWizard({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [onlineSaving, setOnlineSaving] = useState(false);
   const [photoTransfers, setPhotoTransfers] = useState(0);
+  useLayoutEffect(() => { onReportChange?.(report); }, [report, onReportChange]);
+  useLayoutEffect(() => { onActivityChange?.(onlineSaving || photoTransfers > 0); }, [onlineSaving, photoTransfers, onActivityChange]);
+  useEffect(() => () => onActivityChange?.(false), [onActivityChange]);
   const onPhotoTransfer = useCallback(delta => setPhotoTransfers(count => Math.max(0, count + delta)), []);
-  const [onlineStatus, setOnlineStatus] = useState('');
+  const [onlineFeedback, setOnlineFeedback] = useState(null);
+  const [feedbackVisible, setFeedbackVisible] = useState(true);
+  const [lastOnlineSave, setLastOnlineSave] = useState(null);
+  const feedback = photoTransfers > 0 ? {
+    tone: 'progress', title: 'Traitement des photos en cours',
+    message: 'Attendez la fin du traitement des photos avant d’enregistrer le dossier en ligne.',
+  } : lastOnlineSave ? confirmedOnlineSave(lastOnlineSave.saved, {
+    newerChanges: report !== lastOnlineSave.confirmedReport,
+    localDraftFailed: lastOnlineSave.localDraftFailed,
+  }) : onlineFeedback;
   const editable = !onlineSyncEnabled || (canReportAction(authUser, report.onlineReportId ? 'update' : 'create')
     && (!technical || report.onlineReportId || canCreateTechnicalReport(authUser)));
   const setEditableReport = useCallback(value => { if (editable) setReport(value); }, [editable]);
@@ -2231,13 +2279,15 @@ function ReportWizard({
   };
 
   const handleOnlineSave = async () => {
-    if (onlineSaving || !editable) return;
+    if (onlineSaving || onlineRequest.current || !editable) return;
     if (photoTransfers > 0) {
-      setOnlineStatus('Attendez la fin du traitement des photos avant de sauvegarder le dossier en ligne.');
+      setFeedbackVisible(true);
       return;
     }
     if (!authenticated) {
-      setOnlineStatus('Connexion requise pour la sauvegarde en ligne.');
+      setLastOnlineSave(null);
+      setOnlineFeedback(failedOnlineSave(new Error('Connexion requise pour la sauvegarde en ligne.')));
+      setFeedbackVisible(true);
       return;
     }
     const generation = reportGeneration.current;
@@ -2245,7 +2295,10 @@ function ReportWizard({
     const controller = new AbortController();
     onlineRequest.current = controller;
     setOnlineSaving(true);
-    setOnlineStatus('');
+    setLastOnlineSave(null);
+    setOnlineFeedback({ tone: 'progress', title: 'Enregistrement en ligne en cours…',
+      message: 'Envoi et vérification du contenu par le serveur. Attendez sa confirmation avant de fermer ce dossier.' });
+    setFeedbackVisible(true);
     try {
       const saved = await saveOnlineReport(snapshot, accessToken, snapshot.onlineReportId || '', { signal: controller.signal });
       if (controller.signal.aborted || reportGeneration.current !== generation) return;
@@ -2253,17 +2306,22 @@ function ReportWizard({
       const updated = { ...currentReport.current, onlineReportId: saved.id };
       currentReport.current = updated;
       setReport(updated);
-      await saveDraft(updated);
-      const content = saved.content;
-      setOnlineStatus(content
-        ? `${content.observations} observation(s), ${content.photos} photo(s), ${content.plans} plan(s) sauvegardés en ligne et relus sur le serveur.${edited ? ' Des modifications plus récentes restent dans le brouillon : sauvez de nouveau pour les envoyer.' : ''}`
-        : 'Dossier envoyé en ligne. Rouvrez la copie serveur pour vérifier son contenu.');
+      setOnlineFeedback({ tone: 'progress', title: 'Réponse du serveur reçue',
+        message: 'Actualisation du brouillon sur cet appareil avant d’afficher le résultat de la sauvegarde.' });
+      let localDraftFailed = false;
+      try { await saveDraft(updated); } catch { localDraftFailed = true; }
+      if (controller.signal.aborted || reportGeneration.current !== generation) return;
+      setLastOnlineSave({ saved, confirmedReport: edited ? null : updated, localDraftFailed });
+      setOnlineFeedback(null);
+      setFeedbackVisible(true);
     } catch (error) {
       if (error.name !== 'AbortError' && reportGeneration.current === generation) {
         if (error.reportId) setReport(current => ({ ...current, onlineReportId: error.reportId }));
-        setOnlineStatus(error.message || 'Sauvegarde en ligne impossible. Le brouillon est conservé.');
+        setOnlineFeedback(failedOnlineSave(error));
+        setFeedbackVisible(true);
       }
     } finally {
+      if (onlineRequest.current === controller) onlineRequest.current = null;
       if (reportGeneration.current === generation) setOnlineSaving(false);
     }
   };
@@ -2317,8 +2375,7 @@ function ReportWizard({
   };
 
   const handleExportJson = () => {
-    const blob = reportExportBlob(report);
-    saveAs(blob, `${toFileName(report.reference_dossier || report.titre)}.json`);
+    return onLocalBackup(report, reportJsonFilename(report));
   };
 
   const loadFile = async loaded => {
@@ -2326,8 +2383,12 @@ function ReportWizard({
     await saveDraft(normalized);
     reportGeneration.current += 1;
     onlineRequest.current?.abort();
+    onlineRequest.current = null;
     setOnlineSaving(false);
-    setOnlineStatus('Copie locale chargée. Une sauvegarde en ligne créera un nouveau dossier sous votre compte.');
+    setLastOnlineSave(null);
+    setOnlineFeedback({ tone: 'info', title: 'Copie locale chargée',
+      message: 'Une sauvegarde en ligne créera un nouveau dossier sous votre compte.' });
+    setFeedbackVisible(true);
     currentReport.current = normalized;
     setReport(normalized);
     setCurrentStep(0);
@@ -2403,9 +2464,15 @@ function ReportWizard({
           saving={onlineSaving}
           canSave={editable}
           photoTransfers={photoTransfers}
-          status={onlineStatus}
+          status={feedback ? `${feedback.title}. ${feedback.message}` : ''}
         />
       </main>
+
+      {onlineSyncEnabled && <OnlineSaveFeedback feedback={feedback} visible={feedbackVisible}
+        onDismiss={() => setFeedbackVisible(false)} onShow={() => setFeedbackVisible(true)}
+        onRetry={handleOnlineSave}
+        canRetry={authenticated && editable && !onlineSaving && photoTransfers === 0
+          && (feedback?.tone === 'error' || Boolean(lastOnlineSave && report !== lastOnlineSave.confirmedReport))} />}
 
       <footer className="action-bar">
         <ReportAccountMenu onLocalCopy={handleExportJson} onHome={returnToHome} onLogout={async (event) => {
@@ -2518,11 +2585,12 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   // 'ok' | 'horsLigne' | 'expiree' : application installée utilisée sans réseau, puis reconnexion (sessionHorsLigne.js).
   const [sessionEtat, setSessionEtat] = useState('ok');
+  const backupProtection = useLocalBackupProtection({ persistDraft: saveDraft, fileNameForReport: reportJsonFilename });
 
   useEffect(() => {
     if (!ONLINE_SYNC_ENABLED) return;
     return setDownloadAuthorization(async () => {
-      try { return await authorizeReportExport(accessToken, authUser); }
+      try { const allowed = await authorizeReportExport(accessToken, authUser); setAuthError(''); return allowed; }
       catch (error) { setAuthError(error.message || 'Téléchargement non autorisé par votre profil.'); return false; }
     });
   }, [accessToken, authUser?.id, authUser?.provider]);
@@ -2563,6 +2631,7 @@ export default function App() {
     loadDraft()
       .then((loaded) => {
         setDraft(loaded);
+        backupProtection.setReport(loaded);
         setInitialWizardData(loaded || initialReport);
         setAppState('home');
       })
@@ -2713,12 +2782,13 @@ export default function App() {
     && (authConfig?.mode === 'connect_gateway' || Boolean(accessToken));
 
   if (ONLINE_SYNC_ENABLED && !authenticated) {
-    return <AccessGate authConfig={authConfig} authError={authError} onOAuthLogin={beginOAuthLogin} />;
+    return <>{backupProtection.view}<AccessGate authConfig={authConfig} authError={authError} onOAuthLogin={beginOAuthLogin} /></>;
   }
 
   return (
     <>
       {ONLINE_SYNC_ENABLED && <BandeauSession etat={sessionEtat} />}
+      {backupProtection.view}
       {appState === 'home' && rgaImport && <section className="risk-summary" style={{ maxWidth: '960px', margin: '24px auto' }}>
         <h2>Recherche RGA prête à reprendre</h2>
         <p>{rgaImport.adresse_logement}</p>
@@ -2759,7 +2829,7 @@ export default function App() {
             setNewWizard(false);
             setAppState('wizard');
           }}
-          onBackup={() => draft && saveAs(new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json;charset=utf-8' }),
+          onBackup={() => draft && backupProtection.exportCopy(draft,
             `${toFileName(draft.reference_dossier || draft.titre)}-brouillon.json`)}
         />
       )}
@@ -2777,6 +2847,9 @@ export default function App() {
           onHome={goHome}
           onOAuthLogin={beginOAuthLogin}
           onTokenSubmit={activateLocalToken}
+          onReportChange={backupProtection.setReport}
+          onActivityChange={backupProtection.setBusy}
+          onLocalBackup={backupProtection.exportCopy}
         />
       )}
       {chooseReportType && <ReportTypeChooser canChooseTechnical={canCreateTechnicalReport(authUser)}

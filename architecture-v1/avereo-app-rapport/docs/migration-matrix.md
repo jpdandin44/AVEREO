@@ -5,13 +5,26 @@ title: Matrice de migration fonctionnelle
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-11-30
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - migration
   - fonctionnalites
 ---
+
+## 2026-12-08 — Report sur main sans migration
+
+Les évolutions APP30-02 (retour de sauvegarde et protection avant fermeture, PR #225) et OPT07-01/02 (lecture rapide, PR #233), fusionnées jusqu’ici dans la seule branche de recette, sont reportées sur `main` par reprise de leurs quatre commits. Aucun schéma, API, droit ni donnée stockée n’est modifié par ce report.
+
+## 2026-12-07 — Lecture rapide sans migration
+
+Terrain repliable et Lecture synthétique réutilisent les préférences de présentation de session. Aucun champ JSON ou schéma SQL ajouté, aucun reclassement, perte de médias ou changement de propriétaire. Technique garde ses trois étapes et son comportement. Code d’export Word et circuit privé inchangés. [Compatibilité et critères](lecture-rapide.md).
+
+
+## 2026-11-30 — APP30-02 sans migration
+
+États d’interface éphémères, anneau animé indéterminé et présentation persistante de la sauvegarde, commune aux parcours Global/Technique. Aucun nouveau champ JSON, SQL ou identifiant métier ; champs inconnus, photos/préparations, plans et propriétaires restent transmis par le gestionnaire natif. La reprise réutilise l’identifiant existant et reste explicite. [Critères et conservation fictive](etat-sauvegarde-mobile.md). Le repère de copie JSON est éphémère et hors du dossier : aucune nouvelle colonne/clé métier. Les références de branches immuables servent à réarmer la protection sans sérialiser les médias à chaque frappe ; les seuls horodatage et identifiant serveur ne rendent pas la copie obsolète. Un rechargement ou une réouverture peut redemander une copie par prudence. Aucune modification du circuit de validation Word/PDF.
 
 ## 2026-11-29 — Confirmation sans migration de données
 

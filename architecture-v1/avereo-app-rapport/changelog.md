@@ -5,12 +5,25 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-11-30
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 2026-12-08 — Sauvegarde visible et lecture rapide reportées sur main
+
+Les évolutions APP30-02 (retour de sauvegarde et protection avant fermeture, PR #225) et OPT07-01/02 (lecture rapide, PR #233), fusionnées jusqu’ici dans la seule branche de recette, sont reportées sur `main` par reprise de leurs quatre commits. Aucune installation ni mise en production par ce report.
+
+## 2026-12-07 — Lecture rapide des observations
+
+Candidat local : repli Terrain, commande Lecture synthétique, titres et numéros conservés, accès depuis les plans et protection des traitements en cours. Présentation seule, sans modification JSON/API/Word ou du parcours Technique. [Périmètre et vérifications](docs/lecture-rapide.md). Aucun déploiement par cette étape.
+
+
+## 2026-11-30 — APP30-02, état de sauvegarde visible
+
+Candidat local : bandeau non modal et persistant dans Global/Technique, anneau de chargement indéterminé (également en mode réduit), compteurs serveur, modifications restant à envoyer, erreur et reprise explicite. État de confirmation distinct du stockage local ; ancien composant partagé et API conservés. [Contrat et qualification](docs/etat-sauvegarde-mobile.md). Protection de fermeture ajoutée sur demande : copie JSON locale explicitement confirmée, avertissement de perte, réactivation après saisie et maintien en cas d’export refusé. Aucune livraison ou validation humaine déduite.
 
 ## 2026-11-29 — Confirmation de suppression, candidat local RET28-01
 

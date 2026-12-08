@@ -5,13 +5,26 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-11-30
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 2026-12-08 — Report des évolutions de la recette sur main
+
+Les évolutions APP30-02 (retour de sauvegarde et protection avant fermeture, PR #225) et OPT07-01/02 (lecture rapide, PR #233), fusionnées jusqu’ici dans la seule branche de recette, sont reportées sur `main` par reprise de leurs quatre commits. Le code de l’application est identique à celui de la branche de recette ; `main` ajoute le correctif de la passerelle CONNECT du 30 novembre, absent de la recette. Les consignations de l’ancienne installation de préproduction ne sont pas reprises.
+
+## 2026-12-07 — Lecture rapide et sécurité des données
+
+Delta limité à App.jsx, ScreenDisclosure.jsx et son CSS. Les corps restent montés ; la vue ne filtre ni ne réordonne le JSON, les médias ou les exports. React conserve l’échappement des titres ; aucune API, règle de droits, dépendance ou écriture serveur nouvelle. Replis protégés pendant les activités simulées ; confirmations de suppression et sauvegarde conservées. Les fixtures sont fictives et ne sont pas une preuve de compte ou de matériel réel. [Contrat, preuves et limites](lecture-rapide.md).
+
+
+## 2026-11-30 — APP30-02, retour de sauvegarde Rapport
+
+Le bandeau commun conserve son composant et les actions natives : la nouvelle présentation est propre à Rapport, sous sa hauteur réelle. Aucun équivalent de compte, nouveau droit, API ou stockage métier. L’anneau animé reste indéterminé, avec rôle de progression sans valeur numérique ; la réponse serveur reçue déclenche le texte d’actualisation locale, sans pourcentage ni durée inventés. La préférence de réduction des animations est respectée. Retours de serveur, changements récents et erreur locale distingués ; envoi concurrent gardé, réponses périmées ignorées. Logs filtrés sans attribution de compte HTTP, pas de cause réseau/session inventée. [Contrat et contrôles](etat-sauvegarde-mobile.md). Protection de fermeture : listener natif seulement quand nécessaire, confirmation de récupération du JSON dans la session courante, export soumis à l’autorisation native inchangée, persistance locale au passage en arrière-plan au mieux des capacités du navigateur. Aucun téléchargement ou envoi réseau forcé pendant beforeunload. Les derniers exports autorisés effacent le message de refus devenu périmé. Aucun changement Word/PDF ni preuve d’intégrité du dossier réel de Philippe.
 
 ## 30 novembre — Résolution des conflits de PR221
 
