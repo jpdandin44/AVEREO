@@ -93,7 +93,7 @@ function DocumentCard({ document, bienId, repository, onSaved, onOpen, busy, onM
   </article>;
 }
 
-export default function DocumentsPanel({ bien, repository = documentRepository, onClient, readOnly = false, onShare, section = 'documents', snapshot }) {
+export default function DocumentsPanel({ bien, repository = documentRepository, onClient, readOnly = false, onShare, section = 'documents', focusReviewId, snapshot }) {
   const [data, setData] = useState(initial), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [clientId, setClientId] = useState(''), [clientName, setClientName] = useState(''), [category, setCategory] = useState('autres');
   const [importProgress, setImportProgress] = useState(null), [retryImport, setRetryImport] = useState(null);
@@ -203,7 +203,7 @@ export default function DocumentsPanel({ bien, repository = documentRepository, 
       {categoryEditor && <CategorySettings settings={settings} busy={busy} onClose={() => setCategoryEditor(false)} onSave={async value => { if (await saveSettings(value)) setCategoryEditor(false); }} />}
     </>}
     </div>
-    {!readOnly && <section hidden={section !== 'rapports'} aria-label="Rapports privés du bien"><header className="documents-heading"><div><p className="doc-eyebrow">RAPPORTS DU BIEN</p><h2>Relecture et rapports finalisés</h2><p>Les demandes et copies complètes restent privées. Seule la restitution client publiée rejoint les documents partageables.</p></div></header>{!repository.server ? <p>La publication des versions finalisées de Rapport est disponible avec le stockage serveur, depuis CONNECT.</p> : !data.client ? <p>Associez d’abord le client dans Documents pour publier un rapport sur ce bien.</p> : <><ReportReviews key={`review-${bienId}`} bienId={bienId} repository={repository} online={repository.server} onSaved={reload} /><ReportPublications key={bienId} bienId={bienId} repository={repository} onSaved={reload} /></>}</section>}
+    {!readOnly && <section hidden={section !== 'rapports'} aria-label="Rapports privés du bien"><header className="documents-heading"><div><p className="doc-eyebrow">RAPPORTS DU BIEN</p><h2>Relecture et rapports finalisés</h2><p>Les demandes et copies complètes restent privées. Seule la restitution client publiée rejoint les documents partageables.</p></div></header>{!repository.server ? <p>La publication des versions finalisées de Rapport est disponible avec le stockage serveur, depuis CONNECT.</p> : !data.client ? <p>Associez d’abord le client dans Documents pour publier un rapport sur ce bien.</p> : <><ReportReviews key={`review-${bienId}`} bienId={bienId} repository={repository} online={repository.server} onSaved={reload} focusReviewId={focusReviewId} /><ReportPublications key={bienId} bienId={bienId} repository={repository} onSaved={reload} /></>}</section>}
     {selected && <DocumentReader document={selected} bienId={bienId} repository={repository} onClose={() => setSelected(null)} />}
   </section>;
 }

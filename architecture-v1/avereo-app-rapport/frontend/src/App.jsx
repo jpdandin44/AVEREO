@@ -4,6 +4,7 @@ import { buildReportHtml, optionsWithCurrent } from './reportDelivery.js';
 import ReportDeliveryOptions from './ReportDeliveryOptions.jsx';
 import PublicationPanel from './PublicationPanel.jsx';
 import ReviewPanel from './ReviewPanel.jsx';
+import { openPassportReview, passportReviewOrigins } from './directPassportReview.js';
 import SiteConditions from './SiteConditions.jsx';
 import { withSiteConditions } from './siteConditions.js';
 import { observationContextOptions } from './observationContext.js';
@@ -1403,6 +1404,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   const [deleteMessage, setDeleteMessage] = useState('');
   const [photoCapabilities, setPhotoCapabilities] = useState(null);
   const [syntheticReading, setSyntheticReading] = useState(false);
+  const [compactView, setCompactView] = useState(false);
   const selectTechnicalObservation = id => {
     const current = document.getElementById(`observation-${activeObservation?.id}`);
     if (cameraFor || photoTransfers > 0 || current?.querySelector('dialog[open], [role="dialog"], [aria-label="Arreter la dictee"][aria-pressed="true"]')) {
@@ -1462,6 +1464,9 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   };
   const habitologie = isHabitologieReport(report);
   const openBuildingFor = observation => {
+    if (!technical && habitologie && observation && !findHabitologieStage(observation.phase_habitologie)) {
+      presentation.setOpen('observations-unassigned', true);
+    }
     if (!technical && habitologie && observation?.phase_habitologie === 'terrain') {
       presentation.setOpen('observations-terrain', true);
     }
@@ -1470,7 +1475,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
     }
   };
   const showSyntheticReading = () => {
-    presentation.setMany(['observations-terrain', 'observations-bati'], true);
+    presentation.setMany(['observations-terrain', 'observations-bati', 'observations-unassigned'], true);
     presentation.setMany(report.observations.map(obs => `observation-${obs.id}`), false);
     setSyntheticReading(true);
   };
@@ -1729,6 +1734,10 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
                 <Trash2 size={15} />
               </button>
               </div>
+              <label className="photo-caption-field">Commentaire sous la photo dans le rapport
+                <textarea rows={2} maxLength={2000} value={photo.caption || ''}
+                  onChange={event => updateObservation(obs.id, { photos: obs.photos.map(item => item.id === photo.id ? { ...item, caption: event.target.value } : item) })} />
+              </label>
               <PhotoOriginalControls photo={photo} reportId={report.onlineReportId}
                 canUseOnline={canUseOnlinePhotos} capabilities={photoCapabilities}
                 disabled={onlineSaving} onTransfer={onPhotoTransfer}
@@ -1827,7 +1836,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   };
 
   return (
-    <section className="panel">
+    <section className={`panel ${compactView ? 'observations-compact' : ''}`}>
       <div className="section-title">
         <Camera size={22} />
         <div>
@@ -1844,9 +1853,10 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
       </ScreenDisclosure>
 
       <div className="observation-order-toolbar">
+        <button type="button" className="button secondary" data-readonly-view aria-pressed={compactView} onClick={() => setCompactView(value => !value)}>Vue compacte</button>
         <p>{habitologie ? 'Terrain : T1, T2… Bâti : Eau, Air, Terre, Feu, puis les constats à classer ; leurs numéros restent indépendants du terrain. ' : ''}Changez le numéro ou glissez une fiche pour choisir sa place{habitologie ? ' dans sa phase' : ''}.</p>
         {!technical && <DisclosureControls label="Affichage des observations"
-          ids={[...(habitologie ? ['observations-terrain', 'observations-bati'] : []), ...report.observations.map(obs => `observation-${obs.id}`)]}
+          ids={[...(habitologie ? ['observations-terrain', 'observations-bati', 'observations-unassigned'] : []), ...report.observations.map(obs => `observation-${obs.id}`)]}
           onExpand={() => setSyntheticReading(false)}>
           {habitologie && <button type="button" className="button secondary" onClick={showSyntheticReading}>Lecture synthétique</button>}
         </DisclosureControls>}
@@ -1888,18 +1898,14 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
           </ScreenDisclosure>
 
           {report.observations.some((obs) => !findHabitologieStage(obs.phase_habitologie)) && (
-            <section className="observation-phase unassigned">
-              <div className="observation-phase-heading">
-                <div>
-                  <span>A CLASSER</span>
-                  <h3>Observations non rattachees</h3>
-                  <p>Choisir une phase pour integrer ces constats au fil Eau, Air, Terre ou Feu.</p>
-                </div>
-              </div>
+            <ScreenDisclosure name="observations-unassigned" title="À classer" defaultOpen
+              summary="Observations non rattachées" className="observation-phase unassigned"
+              busy={Boolean(cameraFor) || photoTransfers > 0}>
+              <p>Choisir une phase pour intégrer ces constats au fil Eau, Air, Terre ou Feu.</p>
               <div className="observation-list">
                 {observationsInOrder.filter((obs) => !findHabitologieStage(obs.phase_habitologie)).map(renderObservationCard)}
               </div>
-            </section>
+            </ScreenDisclosure>
           )}
         </div>
       ) : (
@@ -1920,7 +1926,7 @@ function ObservationStep({ report, setReport, onlineSyncEnabled, authenticated, 
   );
 }
 
-function ValidationStep({ report, setReport, validation, onPreview, onExport, onPreparePublication, onPrepareReview, onPackageReview, onDownloadReview, onExportJson, onlineSaving, onSaveDraft, onEditStep, readOnly = false, canExport = true, canTransferToProject = false, onAuthorizeProject, setDeliveryOptions }) {
+function ValidationStep({ report, setReport, validation, onPreview, onExport, onPreparePublication, onPrepareReview, onPackageReview, onDirectReview, onDownloadReview, onExportJson, onlineSaving, onSaveDraft, onEditStep, readOnly = false, canExport = true, canTransferToProject = false, onAuthorizeProject, setDeliveryOptions }) {
   const technical = isTechnicalReport(report);
   const dictationAllowed = !isHabitologieReport(report) || Boolean(report.ecoute?.consentement_dictee);
   const presentation = useScreenPresentation();
@@ -2017,7 +2023,7 @@ function ValidationStep({ report, setReport, validation, onPreview, onExport, on
         <button className="button primary" type="button" onClick={onExport} disabled={validation.errors.length > 0 || !canExport}><Download size={18} />Générer Word (.docx)</button>
       </div>
       <div className="export-passport-actions" aria-label="Relecture et conservation dans Passeport Immo">
-      <ReviewPanel disabled={validation.errors.length > 0 || !canExport || onlineSaving || readOnly} onPrepare={onPrepareReview} onPackage={onPackageReview} onDownload={onDownloadReview} />
+      <ReviewPanel disabled={validation.errors.length > 0 || !canExport || onlineSaving || readOnly} onPrepare={onPrepareReview} onPackage={onPackageReview} onDirect={onDirectReview} onDownload={onDownloadReview} />
       {!report.reviewSeriesId && <PublicationPanel disabled={validation.errors.length > 0 || !canExport || onlineSaving} onPrepare={onPreparePublication} />}
       </div>
       <p>Le dossier complet contient les textes, explications, conseils, photos, plans et la signature présents dans ce dossier. Transmettez-le uniquement aux personnes autorisées.</p>
@@ -2366,13 +2372,21 @@ function ReportWizard({
     return { snapshot, sourceSha256, expertWord, clientWord };
   };
 
-  const handlePackageReview = async (prepared) => {
+  const packagePreparedReview = async (prepared) => {
     if (onlineSyncEnabled) await authorizeReportExport(accessToken, authUser);
     const { createReview, publicationReportBlob } = await import('./reportPublication.js');
     if (await blobSha256(publicationReportBlob(currentReport.current)) !== prepared.sourceSha256) throw new Error('Le dossier a changé. Préparez à nouveau les Word avant de soumettre cette version.');
-    const { blob } = await createReview(prepared.snapshot, prepared.clientWord, prepared.expertWord);
+    prepared.reviewPackage ||= await createReview(prepared.snapshot, prepared.clientWord, prepared.expertWord);
+    return prepared.reviewPackage;
+  };
+  const handlePackageReview = async prepared => {
+    const { blob } = await packagePreparedReview(prepared);
     return saveAs(blob, `${toFileName(prepared.snapshot.reference_dossier || prepared.snapshot.titre)}.review.avereo.zip`);
   };
+  const handleDirectReview = (prepared, onStatus) => openPassportReview({
+    prepare: () => packagePreparedReview(prepared), currentAccount: authUser,
+    freshAccount: async () => { await authorizeReportExport(accessToken, authUser); return getCurrentUser(accessToken); }, onStatus,
+  });
 
   const handleExportJson = () => {
     return onLocalBackup(report, reportJsonFilename(report));
@@ -2441,6 +2455,7 @@ function ReportWizard({
                 onPreparePublication={handlePreparePublication}
                 onPrepareReview={handlePrepareReview}
                 onPackageReview={handlePackageReview}
+                onDirectReview={onlineSyncEnabled && passportReviewOrigins() ? handleDirectReview : null}
                 onDownloadReview={(blob, suffix) => saveAs(blob, `${toFileName(report.reference_dossier || report.titre)}-${suffix}`)}
                 onExportJson={handleExportJson}
                 onlineSaving={onlineSaving}

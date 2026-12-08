@@ -6,9 +6,10 @@ import { calculateDevis, calculateDevisForPdf } from './lib/chiffrage.js';
 import DocumentsPanel from './documents/DocumentsPanel.jsx';
 import { SharingDialog, SharedDocuments } from './documents/Sharing.jsx';
 import ReportReviews from './documents/ReportReviews.jsx';
+import IncomingReportReview from './documents/IncomingReportReview.jsx';
 import './documents/documents.css';
 import './passeport.css';
-import { SERVER_STORAGE, persistLocal, attachServerStorage, hydrateServer } from './documents/server-store.js';
+import { SERVER_STORAGE, serverStorage, persistLocal, attachServerStorage, hydrateServer } from './documents/server-store.js';
 
 // --- MOCK DATA & CONFIGURATION ---
 const MOCK_BIENS = [
@@ -680,7 +681,9 @@ const BienPage = () => {
     const { selectedBienId, biens, goToDashboard, addPiece, user, tarifs, addAttachment, deleteAttachment, priceTier, setPriceTier } = useAppStore();
     const [estimateClient, setEstimateClient] = useState(null);
     const [sharingOpen, setSharingOpen] = useState(false);
-    const [section, setSection] = useState('documents');
+    const reviewTarget = useAppStore(state => state.reviewTarget);
+    const [section, setSection] = useState(reviewTarget?.bienId === String(selectedBienId) ? 'rapports' : 'documents');
+    useEffect(() => { if (reviewTarget?.bienId === String(selectedBienId)) setSection('rapports'); }, [reviewTarget, selectedBienId]);
     const bien = biens.find(b => b.id === selectedBienId);
 
     const [nomPiece, setNomPiece] = useState('');
@@ -801,7 +804,7 @@ const BienPage = () => {
             <nav className="property-navigation" aria-label="Rubriques du bien">{[['overview', 'Vue d’ensemble'], ['documents', 'Documents'], ['rapports', 'Rapports privés'], ['travaux', 'Travaux et devis']].map(([id, label]) => <button key={id} aria-current={section === id ? 'page' : undefined} onClick={() => setSection(id)}>{label}</button>)}</nav>
             <section className="property-overview" hidden={section !== 'overview'} aria-label="Vue d’ensemble du bien"><div><p className="doc-eyebrow">LE BIEN</p><h2>{bien.type} · {bien.size} m²</h2><p>{bien.address}</p></div><div><p className="doc-eyebrow">CLIENT DU DOSSIER</p><h2>{estimateClient?.bienId === String(bien.id) && estimateClient.name || 'À associer'}</h2><p>Le client et les fichiers se gèrent dans Documents.</p><button className="doc-secondary" onClick={() => setSection('documents')}>Ouvrir la bibliothèque</button></div><div><p className="doc-eyebrow">TRAVAUX</p><h2>{(bien.dossier.pieces || []).length} pièce(s) renseignée(s)</h2><p>Retrouvez les interventions et l’estimation dans Travaux et devis.</p><button className="doc-secondary" onClick={() => setSection('travaux')}>Ouvrir les travaux</button></div></section>
 
-            <div hidden={!['documents', 'rapports'].includes(section)}><DocumentsPanel key={bien.id} bien={bien} onClient={setEstimateClient} onShare={handleShare} section={section} /></div>
+            <div hidden={!['documents', 'rapports'].includes(section)}><DocumentsPanel key={bien.id} bien={bien} onClient={setEstimateClient} onShare={handleShare} section={section} focusReviewId={reviewTarget?.bienId === String(bien.id) ? reviewTarget.reviewId : null} /></div>
             {sharingOpen && <SharingDialog bien={bien} onClose={() => setSharingOpen(false)} />}
             <div hidden={section !== 'travaux'} className="property-work grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <div className="space-y-8">
@@ -1116,7 +1119,10 @@ export default function App() {
       {isLoading ? (
           <div className="min-h-screen flex justify-center items-center"><Spinner /></div>
       ) : isAuthenticated ? (
-          <AppContainer />
+          <><AppContainer />{SERVER_STORAGE && <IncomingReportReview repository={serverStorage.repository} onOpen={(bienId, reviewId) => {
+            const bien = useAppStore.getState().biens.find(item => String(item.id) === String(bienId));
+            if (bien) useAppStore.setState({ selectedBienId: bien.id, currentView: 'bien', reviewTarget: { bienId: String(bienId), reviewId } });
+          }} />}</>
       ) : (
           <div className="min-h-screen flex flex-col justify-center items-center p-4">
               <><avereo-account-menu no-missions="" signed-out="" app-name="Passeport Immo"></avereo-account-menu><LoginPage /></>

@@ -5,12 +5,17 @@ title: Architecture de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-07
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - architecture
 ---
+
+## Copie et transport de revue du 8 décembre
+
+La copie autonome reconstruit les originaux privés par le lecteur existant avec contrôle d’empreinte ; la liaison transporte le paquet immuable entre deux origines exactes puis réutilise l’API privée Passeport. Aucun relais ni schéma nouveau. [Contrats et limites](docs/suite-lecture-sauvegarde-photos.md).
+
 
 ## 7 décembre — Lecture rapide, présentation seule
 

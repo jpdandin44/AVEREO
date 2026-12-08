@@ -10,6 +10,11 @@ owner: jpdandin
 tags: [passeport-immo, local]
 ---
 
+## 2026-12-08 — Réception privée depuis Rapport
+
+Nouveau dialogue de réception sans téléchargement ZIP imposé, vérification des comptes et fichiers, dépôt confirmé puis ouverture de la revue exacte. Réutilisation des API et du circuit Word existants. [Preuves et limites](docs/liaison-directe-rapport.md#candidat-local-20261208).
+
+
 ## 2026-12-08 — raccordement à la chaîne de livraison SSH (préparé)
 
 Passeport Immo rejoint la [livraison commune par SSH](../../docs/livraison-o2switch-ssh.md) : paquet issu du candidat contrôlé, scripts de migration hors racine web, `.user.ini` livré et comparé, environnement GitHub protégé exigé. Aucune ligne de l’application n’est modifiée. Aucun merge, aucune livraison.

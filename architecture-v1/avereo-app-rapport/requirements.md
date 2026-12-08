@@ -5,13 +5,18 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-07
+updated: 2026-12-08
 owner: jpdandin
 tags:
   - rapport
   - exigences
   - habitologie
 ---
+
+## Compléments confirmés du 8 décembre
+
+À classer repliable ; vue compacte facultative ; commentaire photo distinct et date en option ; 1/2 photos par ligne dans les deux Word, défaut1 ; même version privée et reçu durable pour la liaison. [Critères et conservation](docs/suite-lecture-sauvegarde-photos.md). Les réserves métier antérieures demeurent.
+
 
 ## 7 décembre — Lecture rapide OPT07-01/02
 

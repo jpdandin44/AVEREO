@@ -5,10 +5,15 @@ title: Exigences Passeport Immo
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-11-26
+updated: 2026-12-08
 owner: jpdandin
 tags: [avereo, documentation, local]
 ---
+
+## Revue privée directe — 8 décembre
+
+Reprendre LD-01 à07 et vérifier même compte frais, choix explicites, version et reçu exacts, refus des autres origines/comptes et rejeu sans doublon. [Contrat et preuves locales](docs/liaison-directe-rapport.md#candidat-local-20261208).
+
 
 ## Import de lots — correction locale du 26 novembre
 

@@ -118,6 +118,7 @@ def run():
             check(request('/api/workspace')[0]==401,'anonymous API denied')
             check(launch(1,False)[0]==403,'identityless ticket denied')
             cookie=launch(42); second=launch(42); foreign=launch(43)
+            check(data(request('/api/session',cookie))['connectAccount']=={'provider':'avereo_connect','id':'42'},'review bridge identity comes from signed CONNECT session')
             csrf=data(request('/api/session',cookie))['csrf']; csrf2=data(request('/api/session',second))['csrf']; foreign_csrf=data(request('/api/session',foreign))['csrf']
             check(data(request('/api/session',cookie))['documentUploadLimits']['filesPerBatch']==20,'web session advertises effective PHP file count20')
             check(b'<meta name="passeport-storage" content="server">' in request('/',cookie)[2],'hosted server mode injected')

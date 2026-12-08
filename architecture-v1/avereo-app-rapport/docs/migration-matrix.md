@@ -13,6 +13,11 @@ tags:
   - fonctionnalites
 ---
 
+## 2026-12-08 — Compatibilité de la suite
+
+Aucune migration SQL. Champs facultatifs `photo.caption` et `livrable.photosParLigne/afficherDatePhotos/toutesPhotosClient`, anciens dossiers conservés et défaut1 photo. L’état d’affichage reste hors JSON. Les copies d’originaux remplacent seulement référence et source embarquée dans la nouvelle copie indépendante. [Conservation et limites](suite-lecture-sauvegarde-photos.md).
+
+
 ## 2026-12-08 — Report sur main sans migration
 
 Les évolutions APP30-02 (retour de sauvegarde et protection avant fermeture, PR #225) et OPT07-01/02 (lecture rapide, PR #233), fusionnées jusqu’ici dans la seule branche de recette, sont reportées sur `main` par reprise de leurs quatre commits. Aucun schéma, API, droit ni donnée stockée n’est modifié par ce report.

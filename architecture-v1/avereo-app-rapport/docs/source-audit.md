@@ -13,6 +13,11 @@ tags:
   - securite
 ---
 
+## 2026-12-08 — Suite locale qualifiée
+
+[Écarts et preuves](suite-lecture-sauvegarde-photos.md) : affichage éphémère, récupération des originaux autorisés, commentaires légendés, tables Word et transport entre applications. Le refus de copie sur session expirée est explicité ; l’autorisation d’export reste active. Les deux photos de Philippe ne sont pas diagnostiquées par le cas fictif.
+
+
 ## 2026-12-08 — Report des évolutions de la recette sur main
 
 Les évolutions APP30-02 (retour de sauvegarde et protection avant fermeture, PR #225) et OPT07-01/02 (lecture rapide, PR #233), fusionnées jusqu’ici dans la seule branche de recette, sont reportées sur `main` par reprise de leurs quatre commits. Le code de l’application est identique à celui de la branche de recette ; `main` ajoute le correctif de la passerelle CONNECT du 30 novembre, absent de la recette. Les consignations de l’ancienne installation de préproduction ne sont pas reprises.

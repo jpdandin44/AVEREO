@@ -24,6 +24,7 @@ APP = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--receipt', type=Path)
 parser.add_argument('--serve', action='store_true', help='Keep a local fictitious two-account review environment running after the checks')
+parser.add_argument('--passport-bridge', action='store_true', help='Expose only fictitious shared accounts 42/43 in the local review portal')
 parser.add_argument('--technical', action='store_true', help='Also qualify the technical pathway and grant fictitious account A for local review')
 parser.add_argument('--port', type=int, default=5186, help='Local Vite review port with --serve')
 parser.add_argument('--fixture', type=Path, help='Optional complete fictitious dossier for the existing round-trip recipe')
@@ -296,7 +297,7 @@ if (str_starts_with(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/fixture/
     };
     header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store');
     echo '<!doctype html><html lang="fr"><meta name="viewport" content="width=device-width"><title>Recette locale des dossiers complets</title><style>body{font:18px system-ui;max-width:760px;margin:60px auto;padding:24px;color:#142033}a{display:block;padding:18px;margin:20px 0;background:#1655d8;color:white;border-radius:8px;text-decoration:none}</style><h1>Dossiers complets — recette locale</h1><p>Deux comptes fictifs et une base temporaire sur cet ordinateur. Aucune donnée de préproduction.</p><p>Le compte A possède un dossier complet fictif, disponible dans la liste des rapports. Téléchargez son JSON complet, passez au compte B, chargez le fichier puis sauvez une copie indépendante. Le brouillon local reste propre à ce navigateur.</p>';
-    foreach ((getenv('REPORT_PROFILES_FIXTURE') === 'true' ? [1=>'Compte propriétaire fictif',2=>'Compte au profil administré',101=>'Compte fictif A',102=>'Compte fictif B'] : [101=>'Compte fictif A',102=>'Compte fictif B']) as $id=>$name) echo '<a href="/connect/entry.php?ticket='.htmlspecialchars($ticket($id),ENT_QUOTES).'">'.$name.'</a>';
+    foreach ((getenv('REPORT_PASSPORT_BRIDGE_FIXTURE') === 'true' ? [42=>'Compte auteur fictif commun à Passeport',43=>'Autre compte fictif'] : (getenv('REPORT_PROFILES_FIXTURE') === 'true' ? [1=>'Compte propriétaire fictif',2=>'Compte au profil administré',101=>'Compte fictif A',102=>'Compte fictif B'] : [101=>'Compte fictif A',102=>'Compte fictif B'])) as $id=>$name) echo '<a href="/connect/entry.php?ticket='.htmlspecialchars($ticket($id),ENT_QUOTES).'">'.$name.'</a>';
     echo '<p>La fermeture du service local efface cette base de recette temporaire.</p></html>'; exit;
 }
 return false;
@@ -306,7 +307,7 @@ return false;
         config.update(db_name=db_name,
                       connect_portal_url=f'http://127.0.0.1:{args.port}/fixture/')
         write_config()
-        review_env = dict(os.environ, AVEREO_CONFIG_FILE=str(config_path))
+        review_env = dict(os.environ, AVEREO_CONFIG_FILE=str(config_path), REPORT_PASSPORT_BRIDGE_FIXTURE='true' if args.passport_bridge else 'false')
         if args.connect_profile_db:
             connect_router = APP.parent / 'avereo-app-connect/backend/tests/account-ui-router.php'
             assert connect_router.is_file()

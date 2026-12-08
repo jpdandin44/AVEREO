@@ -22,9 +22,10 @@ export async function createWordBlob(html, report, parse = text => new DOMParser
     await image.decode();
     const logo = element.classList.contains('brand-logo');
     const signature = element.classList.contains('signature');
-    const maxWidth = logo ? 210 : signature ? 170 : 570;
+    const paired = Boolean(element.closest?.('.photo-row[data-columns="2"]'));
+    const maxWidth = logo ? 210 : signature ? 170 : paired ? 265 : 570;
     const photo = element.parentElement?.classList.contains('photo-block');
-    const maxHeight = logo ? 110 : signature ? 130 : photo ? (report.livrable?.audience === 'client' ? 320 : 280) : 510;
+    const maxHeight = logo ? 110 : signature ? 130 : paired ? 220 : photo ? (report.livrable?.audience === 'client' ? 320 : 280) : 510;
     const ratio = Math.min(maxWidth / image.naturalWidth, maxHeight / image.naturalHeight, 1);
     // Canvas only converts unsupported WebP input to a Word-compatible PNG, without editing its content.
     let source = src;
@@ -59,7 +60,16 @@ export async function createWordBlob(html, report, parse = text => new DOMParser
       // End the chain at the final child so separate findings can flow normally.
       const keepNext = keepWithNext || (keepTogether && node !== parent.lastElementChild);
       const breakBefore = (node.classList.contains('plan-sheet') && node.previousElementSibling?.tagName !== 'H2') || node.classList.contains('client-page') || (node.classList.contains('observation') && node.previousElementSibling?.tagName !== 'H2') || (node.classList.contains('illustration') && !node.classList.contains('client-illustration'));
-      if (tag === 'TABLE') {
+      if (node.classList.contains('photo-row')) {
+        const cells = [];
+        for (const photo of node.children) cells.push(new TableCell({
+          width: { size: 50, type: WidthType.PERCENTAGE }, children: await blocks(photo),
+          margins: { top: 100, bottom: 100, left: 80, right: 80 },
+        }));
+        if (cells.length === 1) cells.push(new TableCell({ children: [new Paragraph('')], width: { size: 50, type: WidthType.PERCENTAGE } }));
+        output.push(new Table({ rows: [new TableRow({ children: cells })], width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: Object.fromEntries(['top','bottom','left','right','insideHorizontal','insideVertical'].map(side => [side, { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }])) }));
+      } else if (tag === 'TABLE') {
         const rows = [];
         const tableRows = [...node.querySelectorAll('tr')];
         const intervention = parent.classList.contains('interventions-report');
@@ -85,7 +95,7 @@ export async function createWordBlob(html, report, parse = text => new DOMParser
       } else if (tag === 'P' || tag === 'LI') {
         const companyIdentity = node.parentElement?.classList.contains('company-identity');
         output.push(new Paragraph({children:await runs(node, companyIdentity ? {size:18,color:'506573'} : {}), bullet:tag==='LI'?{level:0}:undefined,
-          keepNext:companyIdentity || keepNext, keepLines:keepTogether || keepWithNext,
+          keepNext:companyIdentity || keepNext, keepLines:(keepTogether && !node.closest?.('.photo-row')) || keepWithNext,
           spacing:{after:companyIdentity?40:compactDecision?120:160}, shading:node.classList.contains('status')?{fill:'FFF1E7'}:undefined }));
       } else if(tag === 'BR') {
         if(node.getAttribute('style')?.includes('page-break')) output.push(new Paragraph({pageBreakBefore:true}));

@@ -12,6 +12,11 @@ tags:
   - changelog
 ---
 
+## 2026-12-08 — Suite locale lecture, copie et revue
+
+Ajout de À classer repliable et de la densité facultative ; copie JSON autonome avec contrôle des originaux ; commentaires sous photo/date optionnelle et 1/2 photos Word ; liaison privée Rapport → Passeport sur la même version. [Contrôles et limites](docs/suite-lecture-sauvegarde-photos.md). Pas de nouvelle installation par cette tranche.
+
+
 ## 2026-12-08 — Sauvegarde visible et lecture rapide reportées sur main
 
 Les évolutions APP30-02 (retour de sauvegarde et protection avant fermeture, PR #225) et OPT07-01/02 (lecture rapide, PR #233), fusionnées jusqu’ici dans la seule branche de recette, sont reportées sur `main` par reprise de leurs quatre commits. Aucune installation ni mise en production par ce report.

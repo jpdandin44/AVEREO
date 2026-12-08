@@ -48,6 +48,12 @@ export function createServerStorage({ fetcher = (...args) => fetch(...args), not
   const bienPath = id => `/biens/${encodeURIComponent(String(id))}`;
   const repository = {
     server: true,
+    async reviewContext() {
+      await flush();
+      const session = await request('/session'); csrf = session.csrf;
+      const workspace = await request('/workspace');
+      return { account: session.connectAccount, biens: workspace.biens };
+    },
     get importFileLimit() { return importFileLimit; },
     async load(id) { await flush(); return request(`${bienPath(id)}/documents`); },
     async linkClient(id, client) { await flush(); return request(`${bienPath(id)}/client`, { method: 'POST', body: JSON.stringify(client) }); },

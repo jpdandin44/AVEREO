@@ -5,10 +5,15 @@ title: Roadmap Passeport Immo
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-11-26
+updated: 2026-12-08
 owner: jpdandin
 tags: [avereo, documentation, local]
 ---
+
+## Liaison directe en revue locale — 8 décembre
+
+Candidat développé et qualifié sur cas fictif75,7 Mo ; revue humaine, SSO hébergé et recette coordonnée à effectuer avant livraison. PR216 présente dans main, import réutilisé sans réécriture. [Suite](docs/liaison-directe-rapport.md#candidat-local-20261208).
+
 
 ## 26 novembre — D02 local et préparation de la liaison directe
 

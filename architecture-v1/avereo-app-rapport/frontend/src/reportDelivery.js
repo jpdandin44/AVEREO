@@ -1,4 +1,4 @@
-import { buildExpertDocumentHtml, escapeHtml, textToHtml, explanationsHtml, safeEmbeddedImageSource, buildRgaCartographyHtml, buildObservationPlansHtml, buildEnvironmentContextHtml, technicalMissionHtml } from './reportHtml.js';
+import { buildExpertDocumentHtml, escapeHtml, textToHtml, explanationsHtml, safeEmbeddedImageSource, buildRgaCartographyHtml, buildObservationPlansHtml, buildEnvironmentContextHtml, technicalMissionHtml, buildObservationPhotosHtml } from './reportHtml.js';
 import { hasTechnicalMission, technicalTypeLabel } from './technicalReport.js';
 import { orderedObservations, observationNumber } from './observationOrder.js';
 import { REPORT_VISUALS, AVEREO_LOGO } from './reportVisuals.js';
@@ -17,6 +17,9 @@ export function documentStatus(report) {
 export function deliveryOptions(report) {
   const value = report.livrable || {};
   return {
+    photosParLigne: value.photosParLigne === 2 ? 2 : 1,
+    afficherDatePhotos: value.afficherDatePhotos === true,
+    toutesPhotosClient: value.toutesPhotosClient === true,
     audience: value.audience === 'client' ? 'client' : 'expert',
     synthese: String(value.synthese || ''),
     priorites: String(value.priorites || ''),
@@ -83,6 +86,9 @@ const style = `
   .keep-together { break-inside: avoid; page-break-inside: avoid; }
   .photo-block img { max-height: 350px; width: auto; max-width: 100%; }
   .photo-block p { font-size: 9pt; }
+  .photo-row { display: flex; gap: 16px; align-items: flex-start; }
+  .photo-row > .photo-block { width: calc(50% - 8px); flex: 0 0 calc(50% - 8px); }
+  .photo-row img { max-width: 100%; max-height: 240px; height: auto; }
   .illustration { page-break-before: always; } .illustration img { display: block; margin: 20px auto; max-height: 610px; }
   .client-page { page-break-before: always; } .client-illustration { page-break-before: auto; }
   .client-illustration img { max-height: 370px; } .signature { width: 170px; }
@@ -115,7 +121,7 @@ export function buildReportHtml(report) {
       ${selected.map(o => `<article class="client-observation keep-together"><h3>Observation ${observationNumber(report, o)} · ${escapeHtml(o.titre || o.piece)}</h3>${usesMissionContext(report) || hasTechnicalMission(report) ? '<h4>Constat</h4>' : ''}<p>${textToHtml(o.observations)}</p>
         ${explanationsHtml(o)}
         ${usesMissionContext(report) || hasTechnicalMission(report) ? `<h4>${escapeHtml(observationAdviceLabel(report))}</h4><p>${textToHtml(o.actions)}</p>` : ''}
-        ${(o.photos || []).slice(0, 1).map(p => safeEmbeddedImageSource(reportPhotoSource(p)) ? `<div class="photo-block"><img src="${safeEmbeddedImageSource(reportPhotoSource(p))}" alt="${escapeHtml(p.name)}" /><p>${escapeHtml(p.name)}</p></div>` : '').join('')}</article>`).join('')}
+        ${buildObservationPhotosHtml(report, options.toutesPhotosClient ? (o.photos || []) : (o.photos || []).slice(0, 1))}</article>`).join('')}
       <p class="muted">Le rapport expert conserve l’ensemble des constats et des sources.</p></section>`;
     content += buildObservationPlansHtml(report, options.observations);
     content += visuals.map(v => `<section class="client-page">${illustration(v, true)}</section>`).join('');

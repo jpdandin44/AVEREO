@@ -42,7 +42,15 @@ export default function ReportDeliveryOptions({ report, setReport, dictationAllo
         <option value="expert">Rapport expert détaillé</option><option value="client">Synthèse client illustrée</option>
       </select>
     </label>
+    <label>Photos par ligne — Word expert et client
+      <select value={value.photosParLigne} onChange={event => update({ photosParLigne: Number(event.target.value) })}>
+        <option value={1}>1 photo par ligne (grand format)</option><option value={2}>2 photos par ligne</option>
+      </select>
+    </label>
+    <label><input type="checkbox" checked={value.afficherDatePhotos} onChange={event => update({ afficherDatePhotos: event.target.checked })} />Afficher aussi la date sous les photos</label>
+    <p>Le commentaire saisi sous la photo est repris dans les Word. La date reste conservée dans le dossier, même masquée.</p>
     {value.audience === 'client' && <>
+      <label><input type="checkbox" checked={value.toutesPhotosClient} onChange={event => update({ toutesPhotosClient: event.target.checked })} />Inclure toutes les photos des constats retenus (sinon, leur première photo)</label>
       <p>Rédigez une synthèse brève, puis retenez jusqu’à trois constats. Les détails restent dans le rapport expert.</p>
       { [['synthese','L’essentiel pour le client'], ['priorites','Actions prioritaires'], ['suite','Prochaine étape'], ['limites_client','Limites essentielles à rappeler au client']].map(([key,label]) =>
         <VoiceField key={key} label={label} rows={3} maxLength={1600} value={value[key]}
