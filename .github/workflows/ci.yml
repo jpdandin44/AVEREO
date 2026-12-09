@@ -20,6 +20,17 @@ jobs:
       - name: Run baseline checks
         run: npm run check
 
+      - name: Check application version numbers
+        run: |
+          set -euo pipefail
+          node --test .github/scripts/tests/versions.test.mjs
+          if [ -n "$BASE_SHA" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            node .github/scripts/check-versions.mjs "$BASE_SHA"
+          fi
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
       - name: Check common account menu source parity
         run: node .github/scripts/check-account-menu.mjs
 

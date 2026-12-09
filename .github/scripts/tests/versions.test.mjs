@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { isGreater, modifiedApplications, problems } from '../check-versions.mjs';
+import { versionOf, writeVersion } from '../prepare-version.mjs';
+
+const apps = ['connect', 'rapport'];
+const base = { connect: '2.0.0', rapport: '2.0.0' };
+const source = 'architecture-v1/avereo-app-rapport/frontend/src/App.jsx';
+
+test('le libellé joint la date de Paris et le numéro', async () => {
+  const data = await versionOf('rapport', new Date('2026-12-08T23:30:00Z'));
+  assert.equal(data.date, '2026.12.09');
+  assert.equal(data.libelle, `2026.12.09-V${data.version}`);
+  assert.match(data.commit, /^[0-9a-f]{7}$/);
+  await assert.rejects(versionOf('inconnue'), /Numéro de version/);
+});
+
+test('version.json est écrit dans chaque dossier demandé', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'version-'));
+  try {
+    const data = await writeVersion('coupe', [directory]);
+    assert.deepEqual(JSON.parse(await readFile(join(directory, 'version.json'), 'utf8')), data);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test('les numéros se comparent champ par champ', () => {
+  assert.ok(isGreater('2.0.10', '2.0.9'));
+  assert.ok(isGreater('2.1.0', '2.0.9'));
+  assert.ok(!isGreater('2.0.0', '2.0.0'));
+  assert.ok(!isGreater('1.9.9', '2.0.0'));
+});
+
+test('documentation, tests et suivi ne demandent pas de nouveau numéro', () => {
+  assert.deepEqual(modifiedApplications([
+    'architecture-v1/avereo-app-rapport/changelog.md',
+    'architecture-v1/avereo-app-rapport/docs/guide.txt',
+    'architecture-v1/avereo-app-rapport/tests/a.test.mjs',
+    'architecture-v1/avereo-app-rapport/data/suivi.json',
+    'architecture-v1/avereo-app-rapport/api/preproduction-observation.json',
+    '.github/workflows/ci.yml',
+  ], apps), []);
+  assert.deepEqual(modifiedApplications([source], apps), ['rapport']);
+  assert.deepEqual(modifiedApplications(['architecture-v1/avereo-app-rapport/data/rga/sources.json'], apps), ['rapport']);
+  assert.deepEqual(modifiedApplications(['architecture-v1/avereo-platform/shared/account-menu.js'], apps), apps);
+});
+
+test('une application modifiée doit augmenter son numéro', () => {
+  assert.match(problems([source], base, base).join(), /rapport : application modifiée/);
+  assert.deepEqual(problems([source], { ...base, rapport: '2.0.1' }, base), []);
+  assert.match(problems([], { ...base, rapport: '1.0.0' }, base).join(), /numéro en baisse/);
+  assert.match(problems([], { connect: '2.0.0' }, base).join(), /numéro supprimé/);
+  assert.match(problems([], { ...base, rapport: '2.1' }, base).join(), /numéro invalide/);
+  assert.deepEqual(problems([source], base, null), []);
+});

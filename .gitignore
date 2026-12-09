@@ -36,3 +36,7 @@ architecture-v1/avereo-app-coupe/*.zip
 /architecture-v1/avereo-app-*/frontend/public/assets/missions.js
 
 /architecture-v1/avereo-app-*/frontend/public/assets/avereo-logo.png
+
+# Version écrite à la construction (source : avereo-platform/data/versions.json)
+/architecture-v1/avereo-app-*/frontend/public/version.json
+/architecture-v1/avereo-app-connect/backend/public/version.json

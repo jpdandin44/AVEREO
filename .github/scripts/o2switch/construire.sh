@@ -19,6 +19,7 @@ case "$application" in
     php "$A/avereo-app-connect/backend/tests/run.php"
     for d in public src bin; do cp -a "$A/avereo-app-connect/backend/$d" "$paquet/$d"; done
     cp -a "$A/avereo-app-connect/database" "$paquet/database"
+    node "$depot/.github/scripts/prepare-version.mjs" connect "$paquet/public"
     for f in public/index.php src/autoload.php bin/migrate.php database/README.md; do
       test -s "$paquet/$f" || { echo "Paquet CONNECT incomplet : $f" >&2; exit 1; }
     done

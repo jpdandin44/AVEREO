@@ -368,3 +368,34 @@ test('bandeau : les actions suivent le contexte courant et respectent le refus d
   assert.equal(document.documentElement.style.getPropertyValue('--av-header'), '84px');
   dom.window.close();
 });
+
+async function versionLine(url, head = '', libelle = '2026.12.09-V2.0.0') {
+  const dom = new JSDOM(`<head>${head}</head><body><avereo-account-menu app-name="Rapport"></avereo-account-menu></body>`, { url, runScripts: 'outside-only' });
+  const requests = [];
+  dom.window.fetch = async address => {
+    requests.push(String(address));
+    return { ok: true, json: async () => ({ libelle, commit: 'f89f814' }) };
+  };
+  dom.window.eval(source);
+  const menu = dom.window.document.querySelector('avereo-account-menu');
+  assert.ok(!requests.some(address => address.endsWith('version.json')), 'aucune lecture avant l’ouverture du menu');
+  menu.open = true;
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const line = menu.shadowRoot.querySelector('.version');
+  const result = { text: line.hidden ? '' : line.textContent, requests };
+  dom.window.close();
+  return result;
+}
+
+test('Version : numéro et environnement affichés à l’ouverture de Mon compte', async () => {
+  assert.equal((await versionLine('https://rapport-preprod.avereo.fr/')).text, 'Préproduction · Version 2026.12.09-V2.0.0 (f89f814)');
+  assert.equal((await versionLine('https://rapport.avereo.fr/')).text, 'Version 2026.12.09-V2.0.0 (f89f814)');
+  assert.equal((await versionLine('http://localhost:5173/')).text, 'Local · Version 2026.12.09-V2.0.0 (f89f814)');
+});
+
+test('Version : réponse inattendue ignorée, fichier autonome lu dans la page', async () => {
+  assert.equal((await versionLine('https://rapport.avereo.fr/', '', '<b>x</b>')).text, '');
+  const embedded = await versionLine('https://rapport.avereo.fr/', '<meta name="avereo-version" content="2026.12.09-V2.0.0">');
+  assert.equal(embedded.text, 'Version 2026.12.09-V2.0.0');
+  assert.ok(!embedded.requests.some(address => address.endsWith('version.json')));
+});

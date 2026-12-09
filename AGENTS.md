@@ -152,3 +152,7 @@ dépôts ; les commandes, cibles et accords restent qualifiés projet par projet
 ## 12. Fonctionnalités communes AVEREO
 
 Pour une fonction partagée entre applications, appliquer la [règle commune](architecture-v1/avereo-platform/docs/fonctionnalites-communes.md). Réutiliser le composant existant et ses libellés ; conserver les actions métier, documenter les écarts et tester chaque intégration concernée. La généralisation ne vaut pas autorisation de modifier les droits, de migrer les données ou de déployer. Mon espace est le premier composant appliquant cette règle.
+
+## 13. Numéros de version
+
+Toute PR qui modifie les fichiers publiés d'une application augmente son numéro dans `architecture-v1/avereo-platform/data/versions.json` (correction : x.x.+1 ; fonction : x.+1.0 ; refonte : +1.0.0). La [règle de version](architecture-v1/avereo-platform/docs/versionnage.md) précise les cas ; la CI la contrôle.
