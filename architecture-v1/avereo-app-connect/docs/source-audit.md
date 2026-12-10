@@ -5,7 +5,7 @@ title: Audit source CONNECT
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-11-27
+updated: 2026-12-10
 owner: jpdandin
 tags: [connect, audit, preproduction]
 ---
@@ -348,3 +348,7 @@ Le portail PHP identifie la vue de connexion ou l’espace connecté sous le ban
 ## Habilitations par organisation — candidat local
 
 Le candidat étend la gestion des seules applications aux adhésions déléguées. [Périmètre, recette et état de livraison](../../../docs/administration-acces-exports.md).
+
+## 10 décembre 2026 — Identité de société
+
+Écart volontaire de contenu imprimé : le profil commun [report-organization.json](../../avereo-platform/data/report-organization.json) reflète l’immatriculation du 19 novembre 2026. Les champs TVA et assurance restent vides et non imprimés. [Détail](../../avereo-platform/docs/identite-livrables.md).

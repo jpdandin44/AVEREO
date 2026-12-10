@@ -5,10 +5,14 @@ title: Changelog Passeport Immo
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-12-08
+updated: 2026-12-10
 owner: jpdandin
 tags: [passeport-immo, local]
 ---
+
+## 2026-12-10 — Identité de société après immatriculation (2.0.1)
+
+L’estimation de travaux PDF porte le SIREN 132 975 160, le SIRET du siège et le RCS de Toulouse ; la mention « Société en cours de formation » est retirée. Aucun écran, calcul ni stockage modifié ; aucune livraison.
 
 ## 2026-12-08 — Réception privée depuis Rapport
 

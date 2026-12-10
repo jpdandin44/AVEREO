@@ -5,7 +5,7 @@ title: source-audit
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-11-09
+updated: 2026-12-10
 owner: jpdandin
 tags: [avereo, interface, fonctions-communes]
 ---
@@ -90,3 +90,7 @@ Le bandeau réutilise la sauvegarde locale de la mission en cours. [Modèle part
 ## 9 novembre 2026 — Navigation commune
 
 Le volet repliable identifie les outils de mission et expose son état au clavier. [Modèle](../../avereo-platform/docs/modele-affichage.md).
+
+## 10 décembre 2026 — Identité de société
+
+Écart volontaire de contenu imprimé : le profil commun [report-organization.json](../../avereo-platform/data/report-organization.json) reflète l’immatriculation du 19 novembre 2026. Les champs TVA et assurance restent vides et non imprimés. [Détail](../../avereo-platform/docs/identite-livrables.md).

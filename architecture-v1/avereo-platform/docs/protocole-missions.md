@@ -5,7 +5,7 @@ title: Protocole des missions, des clients et des livrables
 status: active
 version: git
 created: 2026-11-07
-updated: 2026-11-08
+updated: 2026-12-10
 owner: jpdandin
 tags: [avereo, missions, clients, livrables, preproduction]
 ---
@@ -71,7 +71,7 @@ Dans Thermo, une adresse e-mail déjà présente dans un ancien rapport préremp
 
 ## Les quatre modèles Word
 
-Le modèle maître AVEREO du 2 août 2026 et ses quatre déclinaisons Word sont les références métier pour Habitat & Confort, Énergie & Travaux, Prévention Bâti et 360 Premium. Le catalogue identifie leurs fichiers et empreintes. Le préparateur produit des copies internes personnalisables avec l’identité provisoire AVEREO. La version de travail destinée au dossier est créée à partir de la copie correspondant à l’offre choisie.
+Le modèle maître AVEREO du 2 août 2026 et ses quatre déclinaisons Word sont les références métier pour Habitat & Confort, Énergie & Travaux, Prévention Bâti et 360 Premium. Le catalogue identifie leurs fichiers et empreintes. Le préparateur produit des copies internes personnalisables avec l’identité du [profil AVEREO](identite-livrables.md). La version de travail destinée au dossier est créée à partir de la copie correspondant à l’offre choisie.
 
 Le pack de modèles reste fourni séparément aux utilisateurs de la recette. Une fois les fichiers choisis, plusieurs missions peuvent être préparées dans le même onglet. Les Word métier privés ne sont pas distribués dans les scripts publics des applications. La préparation et l’impression n’établissent aucune acceptation commerciale.
 
