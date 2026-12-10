@@ -7,8 +7,6 @@
     <meta name="application-name" content="COUPE AVEREO RENO PRO">
     <meta name="description" content="Générateur de plans de coupe schématiques pour rénovation et analyse habitat — version V1.2 officielle — CAO accessible en mode autonome, base stable pré-production.">
     <title>COUPE AVEREO RENO PRO | V1.2 officielle</title>
-    <!-- PDF.js pour la lecture de plans PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <!-- Fabric.js pour l'interaction canvas (plan et coupe) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
     <!-- FontAwesome pour les icônes -->
@@ -764,11 +762,8 @@
     </div>
 
     <script>
-        if (typeof pdfjsLib !== 'undefined') {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + pdfjsLib.version + '/pdf.worker.min.js';
-        } else {
-            console.error('PDF.js non chargé : vérifiez la connexion Internet ou installez les dépendances localement.');
-        }
+        // PDF.js (module ES) : chargé à la demande par loadPdf. Ne pas descendre sous 4.2.67 (CVE-2024-4367).
+        const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/';
 
         const appState = {
             projectInfo: { name: "", address: "", sources: "" },
@@ -2591,7 +2586,12 @@
             },
 
             async loadPdf(file, fileName, targetLevelId = appState.activeLevelId) {
-                if (typeof pdfjsLib === 'undefined') {
+                let pdfjsLib;
+                try {
+                    pdfjsLib = await import(PDFJS_URL + 'pdf.min.mjs');
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_URL + 'pdf.worker.min.mjs';
+                } catch (err) {
+                    console.error(err);
                     this.notify("PDF.js n'est pas chargé : import PDF impossible.", "error");
                     return;
                 }
@@ -2600,7 +2600,7 @@
                 reader.onerror = () => this.notify("Erreur de lecture du fichier PDF.", "error");
                 reader.onload = async (e) => {
                     try {
-                        const pdf = await pdfjsLib.getDocument(new Uint8Array(e.target.result)).promise;
+                        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(e.target.result), isEvalSupported: false }).promise;
                         let pageNumber = 1;
                         if (pdf.numPages > 1) {
                             const res = await this.asyncPromptModal({

@@ -5,7 +5,7 @@ title: source-audit
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-11-09
+updated: 2026-12-10
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
@@ -100,3 +100,11 @@ Le candidat retire l’action Missions et la transmission du nom et de l’adres
 ## 9 novembre 2026 — Navigation commune
 
 Les commandes de coupe restent dans une navigation dédiée, sans le cartouche de marque. Qualifier la variante hébergée avant remplacement. [Modèle](../../avereo-platform/docs/modele-affichage.md).
+
+## 10 décembre 2026 — PDF.js (écart à la source)
+
+La source charge PDF.js 2.16.105, visé par CVE-2024-4367 (GHSA-wgrm-67xf-hhpq) : un PDF préparé pour cela exécute du JavaScript dans Coupe à l’import. Coupe charge désormais le module ES 4.4.168 depuis cdnjs, au premier import PDF, et désactive l’évaluation de code (`isEvalSupported: false`). Version à ne pas abaisser sous 4.2.67.
+
+Choix de la version : la 4.10.38 exige `Promise.try` (Safari 18.2, Chrome 128) ; la 4.4.168 corrige la même faille et se limite à `Promise.withResolvers` (Safari 17.4, Chrome 119, Firefox 121). Les 5.6.83 à 6.2.107 sont visées par GHSA-hq66-cqwq-w95j.
+
+Limite : sur un navigateur plus ancien, l’import PDF échoue avec un message d’erreur ; l’import d’image (PNG, JPG) reste disponible. Essai effectué sous Edge (Chromium) en local ; Safari, Firefox et mobile non essayés.

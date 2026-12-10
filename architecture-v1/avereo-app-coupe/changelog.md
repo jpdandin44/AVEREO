@@ -5,7 +5,7 @@ title: Historique des changements
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-11-07
+updated: 2026-12-10
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
@@ -27,3 +27,7 @@ Mes projets ouvre le sélecteur natif des projets en ligne. Les préférences pr
 ## 7 novembre 2026 — Missions depuis le dossier
 
 Le candidat local raccorde le dossier au module commun. [Adaptation et preuves](docs/source-audit.md).
+
+## 10 décembre 2026 — Version 2.0.1 : faille PDF.js
+
+Correction de CVE-2024-4367 : un PDF importé comme plan ne peut plus exécuter de code. PDF.js passe de 2.16.105 à 4.4.168, chargé à la demande, avec `isEvalSupported: false`. Candidat local ; aucune livraison hébergée par ce lot. [Détail et limites](docs/source-audit.md).
