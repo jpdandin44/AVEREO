@@ -5,7 +5,7 @@ title: Audit et recette du planning Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-12-04
+updated: 2026-12-10
 owner: jpdandin
 tags:
   - projet
@@ -579,3 +579,7 @@ Le lot conserve le module privé déjà existant, ses droits et son runtime. Les
 ## 19 novembre — Planning par périodes
 
 Mode optionnel sans dates, sans migration SQL, avec coordonnées explicites et import comme nouveau projet privé. Le calendrier existant, les droits et les données antérieures sont conservés. [Contrat, compatibilité, limites et recette](planning-periodes.md). Le contrôle hébergé reste distinct des tests locaux ; son résultat est enregistré dans le suivi canonique.
+
+## 10 décembre 2026 — Identité de société
+
+Écart volontaire de contenu imprimé : le profil commun [report-organization.json](../../avereo-platform/data/report-organization.json) reflète l’immatriculation du 19 novembre 2026. SIRET, TVA et assurance restent vides et non imprimés. [Détail](../../avereo-platform/docs/identite-livrables.md).

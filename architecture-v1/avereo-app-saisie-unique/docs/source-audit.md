@@ -5,7 +5,7 @@ title: Audit source de la maquette Saisie unique
 status: draft
 version: git
 created: 2026-10-21
-updated: 2026-11-30
+updated: 2026-12-10
 owner: jpdandin
 tags: [avereo, audit, phase-0]
 ---
@@ -196,3 +196,7 @@ Les sections précédentes portent sur la maquette de la phase 0. L'audit de l'a
 préproduction est dans [l'état des lieux du 30 novembre](02-etat-des-lieux-audit.md) : 14 constats (A1 à A14), dont un
 constat de sécurité sur la passerelle CONNECT partagée, traité dans un lot séparé, et l'absence de cloisonnement des
 dossiers par utilisateur, bloquante avant toute donnée réelle.
+
+## 10 décembre 2026 — Identité de société
+
+Écart volontaire de contenu imprimé : le profil commun [report-organization.json](../../avereo-platform/data/report-organization.json) reflète l’immatriculation du 19 novembre 2026. SIRET, TVA et assurance restent vides et non imprimés. [Détail](../../avereo-platform/docs/identite-livrables.md).

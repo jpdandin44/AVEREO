@@ -5,10 +5,14 @@ title: Évolutions CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-11-27
+updated: 2026-12-10
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 2026-12-10 — Identité de société après immatriculation (2.0.1)
+
+Les ordres de mission générés depuis Missions portent le SIREN 132 975 160 et le RCS de Toulouse ; la mention « Société en cours de formation » est retirée. Les lettres de mission demandent le nouveau pack de modèles Word préparés : les copies précédentes ne sont plus reconnues. Aucun écran, calcul ni stockage modifié ; aucune livraison.
 
 ## 2026-11-27 — CONNECT installable sur Android
 
