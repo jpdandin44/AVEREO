@@ -5,7 +5,7 @@ title: Audit source Passeport Immo
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-12-10
+updated: 2026-10-03
 owner: jpdandin
 tags: [passeport-immo, audit, local]
 ---
@@ -71,7 +71,3 @@ une page A4 complète après correction ; quatre tests couvrent arrondi blanc, p
 final de contenu et documents de deux/trois pages. Le contrôle inverse a/b/c+d
 retrouve le code historique pour tous les autres comportements et classes.
 Voir les [preuves et limites](raccordement-cockpit.md).
-
-## 10 décembre 2026 — Identité de société
-
-Écart volontaire de contenu imprimé : le profil commun [report-organization.json](../../avereo-platform/data/report-organization.json) reflète l’immatriculation du 19 novembre 2026. Les champs TVA et assurance restent vides et non imprimés. [Détail](../../avereo-platform/docs/identite-livrables.md).

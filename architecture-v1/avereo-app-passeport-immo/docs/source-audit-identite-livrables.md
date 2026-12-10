@@ -5,7 +5,7 @@ title: Écart de présentation AVEREO dans le devis
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-11-07
+updated: 2026-12-10
 owner: jpdandin
 tags: [avereo, livrables, organisation]
 ---
@@ -45,3 +45,7 @@ et comparaison intégrale réussis. [Identité de référence et preuves datées
 ## 7 novembre 2026 — Module Missions en recette locale
 
 Écart **k**. Le nom du client lié au bien dans Documents apparaît sur son estimation. La liaison utilise l’identifiant du bien actif et se réinitialise au changement de bien. La garde inverse exactement cinq substitutions, puis compare le reste du frontend à la source figée. Une altération étrangère a été détectée sur une copie. Les calculs et le stockage restent ceux du dossier. [Recette commune](../../avereo-platform/docs/preparation-missions.md).
+
+## 10 décembre 2026 — Identité de société
+
+Écart volontaire de contenu imprimé : le profil commun [report-organization.json](../../avereo-platform/data/report-organization.json) reflète l’immatriculation du 19 novembre 2026. L’estimation porte six lignes d’entreprise au lieu de quatre. Les champs TVA et assurance restent vides et non imprimés. La note figure ici parce que `source-audit.md` est une preuve approuvée, verrouillée par empreinte. [Détail](../../avereo-platform/docs/identite-livrables.md).
