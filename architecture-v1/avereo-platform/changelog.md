@@ -12,7 +12,7 @@ tags: [avereo, acces, documentation]
 
 ## 10 décembre 2026 — Immatriculation dans l’identité des livrables
 
-AVEREO est immatriculée depuis le 19 novembre (132 975 160 R.C.S. Toulouse). Le profil commun perd la mention de formation et porte le SIREN et le greffe ; les quatre modèles de lettres sont repréparés et le catalogue suit leurs empreintes. Huit applications passent en 2.0.1. Aucune livraison. [Détail](docs/identite-livrables.md#10-décembre-2026--immatriculation).
+AVEREO est immatriculée depuis le 19 novembre (132 975 160 R.C.S. Toulouse). Le profil commun perd la mention de formation et porte le SIREN, le SIRET du siège et le greffe ; les quatre modèles de lettres sont repréparés et le catalogue suit leurs empreintes. Huit applications passent en 2.0.1. Aucune livraison. [Détail](docs/identite-livrables.md#10-décembre-2026--immatriculation).
 
 ## 5 décembre 2026 — Reçu de la préproduction CONNECT
 

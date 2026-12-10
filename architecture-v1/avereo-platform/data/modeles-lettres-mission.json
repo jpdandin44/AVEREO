@@ -9,7 +9,7 @@
       "nom": "Habitat & Confort",
       "fichier": "AVEREO_LDM_Template_01_Habitat_Confort_V1_0.docx",
       "sha256": "031f22e8f11d2d284e0ad64be1946289fb4004777dd874a468cd8a2f0f321929",
-      "modelePrepareSha256": "a535546ca84ad53d9f6774969e321abf2fe71f0ac7c537e7f6e1f36679f58906",
+      "modelePrepareSha256": "661b09bfdfb819e5e1fd9d344287db7cd152d71d2ef7168b61448cecaf6bdd1b",
       "ordre": {
         "objet": "Localiser les inconforts, les traces d’humidité et les défauts de ventilation apparents dans les pièces convenues.",
         "livrable": "Synthèse par pièce avec constats, limites de visite et points de vigilance classés par priorité.",
@@ -52,7 +52,7 @@
       "nom": "Énergie & Travaux",
       "fichier": "AVEREO_LDM_Template_02_Energie_Travaux_V1_0.docx",
       "sha256": "613696cd82dd38db139b6e524e63938ffef3e36fa2657699219febff6b520456",
-      "modelePrepareSha256": "aa726ab4cd6a0791cd769e81096e1158dc9e17b5ed125ce2da17eb9bd9857d39",
+      "modelePrepareSha256": "47ede125d190ba32a7b2164aaeec6563c40206c51f8e86dccb3520362e4200f1",
       "ordre": {
         "objet": "Comparer les choix de rénovation et ordonner les travaux à partir de l’état du bien et des priorités du client.",
         "livrable": "Synthèse des scénarios, de leurs hypothèses et des lots de travaux à enchaîner ou à confirmer.",
@@ -101,7 +101,7 @@
       "nom": "Prévention Bâti",
       "fichier": "AVEREO_LDM_Template_03_Prevention_Bati_V1_0.docx",
       "sha256": "d719499a8a917e0fce5e9c625705c8560dc8549f92dc783e0c061fa49f82843f",
-      "modelePrepareSha256": "d086e6929878b8b419720981a810c48dcec44694cbda714a86527bdfbbd45ee2",
+      "modelePrepareSha256": "437300a85d15eeb66b5349a2a4c710f1a4f6aae6fb3efd282f1fd1058c665a22",
       "ordre": {
         "objet": "Repérer et hiérarchiser les désordres visibles des parties du bâti convenues avec le client.",
         "livrable": "Relevé localisé des désordres, des limites de visite et des vérifications ou avis spécialisés à prévoir.",
@@ -150,7 +150,7 @@
       "nom": "360 Premium",
       "fichier": "AVEREO_LDM_Template_04_360_Premium_V1_0.docx",
       "sha256": "2b7425595c1a22981473be9859981be7543d9904d106fa6e1d16879061f6705f",
-      "modelePrepareSha256": "090247ec160f539cf58ffef19a63a1bb2c7b7493642abdb457c1f594a301301b",
+      "modelePrepareSha256": "908c3cbfb0573851da8ffdb01c863980d3e499cd714b7d07bb501c438c96befc",
       "ordre": {
         "objet": "Croiser les observations sur l’habitat, l’énergie et les travaux pour établir une feuille de route adaptée à la décision du client.",
         "livrable": "Rapport 360 et feuille de route hiérarchisée intégrant les observations et investigations effectivement réalisées.",

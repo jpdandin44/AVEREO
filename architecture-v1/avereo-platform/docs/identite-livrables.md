@@ -28,7 +28,7 @@ de cette nouvelle identité n’est encore réalisé ou autorisé par une fusion
 
 La source structurée [report-organization.json](../data/report-organization.json)
 porte le nom AVEREO et les informations fournies par le responsable : forme sociale,
-capital, siège social, SIREN et greffe du RCS (voir le 10 décembre ci-dessous).
+capital, siège social, SIREN, SIRET et greffe du RCS (voir le 10 décembre ci-dessous).
 [report-identity.js](../shared/report-identity.js) associe ce profil au logo officiel
 déjà utilisé par Rapport et produit les lignes à imprimer. Le PNG est conservé
 octet pour octet ; il est embarqué, sans téléchargement depuis un service tiers.
@@ -57,9 +57,8 @@ La zone d’immatriculation de ce profil comprend `siren`, `siret`, `rcs`, `vatN
 `insurance` et `additionalMentions`. Une valeur vide ou composée d’espaces n’imprime
 ni ligne ni libellé. Les champs renseignés suivent les informations d’entreprise
 dans les livrables.
-**TBD volontaire — SIRET, TVA, assurance et mentions complémentaires** : à renseigner
-quand le responsable fournira les références. Aucun identifiant n’est calculé ni
-recherché.
+**TBD volontaire — TVA, assurance et mentions complémentaires** : à renseigner
+quand le responsable fournira les références. Aucun identifiant n’est calculé.
 
 Cette zone est une préparation du modèle de données et des documents, pas encore
 un formulaire de préférences. Les mentions métier préexistantes restent inchangées.
@@ -151,12 +150,14 @@ La fusion dans main du 7 novembre conserve les preuves historiques ci-dessus. La
 
 Source : extrait d’immatriculation fourni par le responsable. AVEREO, société par actions
 simplifiée à associé unique au capital de 1 000 euros, 132 975 160 R.C.S. Toulouse,
-immatriculation du 19 novembre 2026, EUID FR3102.132975160 (non imprimé).
+immatriculation du 19 novembre 2026, EUID FR3102.132975160 (non imprimé). SIRET du siège
+132 975 160 00012, relevé le 10 décembre à la demande du responsable dans l’annuaire
+officiel des entreprises (recherche-entreprises.api.gouv.fr), qui confirme le siège.
 
 Le libellé « SIREN : » imprime le numéro ; `rcs` porte donc le seul greffe, « Toulouse »,
 pour ne pas répéter le numéro. La mention « Société en cours de formation » est retirée.
-Les livrables portent désormais ces cinq lignes après le nom : forme, capital, siège,
-SIREN, RCS.
+Les livrables portent désormais ces six lignes après le nom : forme, capital, siège,
+SIREN, SIRET, RCS.
 
 Les lettres de mission partent de copies Word préparées, reconnues par empreinte. Les
 quatre copies ont été repréparées depuis les originaux avec le

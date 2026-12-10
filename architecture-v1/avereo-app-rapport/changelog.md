@@ -14,7 +14,7 @@ tags:
 
 ## 2026-12-10 — Identité de société après immatriculation (2.0.1)
 
-La couverture du rapport expert et de la synthèse client, ainsi que les ordres de mission, portent le SIREN 132 975 160 et le RCS de Toulouse ; la mention « Société en cours de formation » est retirée. Les lettres de mission demandent le nouveau pack de modèles Word préparés : les copies précédentes ne sont plus reconnues. Aucun écran, calcul ni stockage modifié ; aucune livraison.
+La couverture du rapport expert et de la synthèse client, ainsi que les ordres de mission, portent le SIREN 132 975 160, le SIRET du siège et le RCS de Toulouse ; la mention « Société en cours de formation » est retirée. Les lettres de mission demandent le nouveau pack de modèles Word préparés : les copies précédentes ne sont plus reconnues. Aucun écran, calcul ni stockage modifié ; aucune livraison.
 
 ## 2026-12-08 — Suite locale lecture, copie et revue
 

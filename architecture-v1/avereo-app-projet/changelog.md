@@ -14,7 +14,7 @@ tags:
 
 ## 2026-12-10 — Identité de société après immatriculation (2.0.1)
 
-Les ordres de mission générés depuis Missions portent le SIREN 132 975 160 et le RCS de Toulouse ; la mention « Société en cours de formation » est retirée. Les lettres de mission demandent le nouveau pack de modèles Word préparés : les copies précédentes ne sont plus reconnues. Aucun écran, calcul ni stockage modifié ; aucune livraison.
+Les ordres de mission générés depuis Missions portent le SIREN 132 975 160, le SIRET du siège et le RCS de Toulouse ; la mention « Société en cours de formation » est retirée. Les lettres de mission demandent le nouveau pack de modèles Word préparés : les copies précédentes ne sont plus reconnues. Aucun écran, calcul ni stockage modifié ; aucune livraison.
 
 ## 2026-12-04 — Capacité du cockpit portée à 300 vues et 1 000 pièces
 
