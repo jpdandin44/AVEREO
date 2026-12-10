@@ -1,0 +1,129 @@
+name: Livraison AVEREO Global
+
+# Un seul lancement pour livrer plusieurs applications en préproduction : tous les paquets sont
+# construits et testés avant la première publication, puis publiés un par un, avec arrêt au premier
+# échec. Aucune production ici : elle reste application par application (deploy-<app>-o2switch.yml),
+# qui reprend le paquet construit par ce lancement.
+# Procédure : docs/livraison-o2switch-ssh.md.
+run-name: Livraison globale - preproduction - ${{ github.ref_name }} - ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      connect:
+        description: CONNECT
+        type: boolean
+        default: false
+      coupe:
+        description: Coupe
+        type: boolean
+        default: false
+      passeport_immo:
+        description: Passeport Immo
+        type: boolean
+        default: false
+      rapport:
+        description: Rapport
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+
+concurrency:
+  group: livraison-globale-preproduction
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Lot à livrer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      applications: ${{ steps.lot.outputs.applications }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Contrôler la sélection et les environnements
+        id: lot
+        env:
+          CHOIX: ${{ toJSON(inputs) }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/o2switch/global.mjs preparer
+
+  # Construction et tests, sans secret. Un seul échec et aucune application n'est publiée.
+  paquets:
+    name: Préparer
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        application: ${{ fromJSON(needs.plan.outputs.applications) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: ${{ matrix.application }}
+      cible: preproduction
+      etape: paquet
+
+  # Publications une par une, dans l'ordre. Chacune n'a lieu que si les précédentes ont réussi ou
+  # n'étaient pas dans le lot : un échec arrête toute la suite.
+  publier-connect:
+    name: Publier CONNECT
+    needs: [paquets]
+    if: ${{ !cancelled() && inputs.connect && needs.paquets.result == 'success' }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: connect
+      cible: preproduction
+      etape: livraison
+    secrets: inherit
+
+  publier-coupe:
+    name: Publier Coupe
+    needs: [paquets, publier-connect]
+    if: ${{ !cancelled() && inputs.coupe && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: coupe
+      cible: preproduction
+      etape: livraison
+    secrets: inherit
+
+  publier-passeport-immo:
+    name: Publier Passeport Immo
+    needs: [paquets, publier-connect, publier-coupe]
+    if: ${{ !cancelled() && inputs.passeport_immo && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: passeport-immo
+      cible: preproduction
+      etape: livraison
+    secrets: inherit
+
+  publier-rapport:
+    name: Publier Rapport
+    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo]
+    if: ${{ !cancelled() && inputs.rapport && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: rapport
+      cible: preproduction
+      etape: livraison
+    secrets: inherit
+
+  bilan:
+    name: Bilan du lot
+    needs: [plan, paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Écrire le bilan
+        env:
+          CHOIX: ${{ toJSON(inputs) }}
+          RESULTATS: ${{ toJSON(needs) }}
+        run: node .github/scripts/o2switch/global.mjs bilan

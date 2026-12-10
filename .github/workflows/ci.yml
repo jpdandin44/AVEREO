@@ -100,15 +100,15 @@ jobs:
           set -euo pipefail
           for script in .github/scripts/o2switch/*.sh .github/scripts/tests/o2switch-livraison.sh; do bash -n "$script"; done
           bash .github/scripts/tests/o2switch-livraison.sh
-          node --test .github/scripts/tests/o2switch-verifier-promotion.test.mjs .github/scripts/tests/o2switch-recu.test.mjs
+          node --test .github/scripts/tests/o2switch-verifier-promotion.test.mjs .github/scripts/tests/o2switch-recu.test.mjs .github/scripts/tests/o2switch-global.test.mjs
           # CONNECT, Rapport, Coupe and Passeport Immo deliveries use the shared SSH model only: no FTPS,
           # no cPanel password, no host key learned with ssh-keyscan.
           # Without explicit transmission, the reusable workflow sees no secret at all, not even its
           # environment secrets (first preproduction run, 01/12/2026).
-          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml; do
+          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml deploy-global-o2switch.yml; do
             grep -Fq 'secrets: inherit' ".github/workflows/$workflow" || { echo "$workflow must pass secrets: inherit" >&2; exit 1; }
           done
-          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml _livraison-o2switch.yml; do
+          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml deploy-global-o2switch.yml _livraison-o2switch.yml; do
             for forbidden in CPANEL_PASSWORD ftps- StrictHostKeyChecking=no ssh-keyscan; do
               if grep -Fq -- "$forbidden" ".github/workflows/$workflow"; then
                 echo "$workflow must not use: $forbidden" >&2
