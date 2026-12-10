@@ -11,7 +11,8 @@ async function files(folder) {
 }
 const artifacts = await files(dist);
 for (const file of artifacts) {
-  assert.ok(!/\.(md|csv|json)$/i.test(file), `Donnée locale interdite dans dist : ${relative(dist, file)}`);
+  // version.json ne contient que le numéro, la date de construction et le commit.
+  assert.ok(relative(dist, file) === 'version.json' || !/\.(md|csv|json)$/i.test(file), `Donnée locale interdite dans dist : ${relative(dist, file)}`);
   if (file.endsWith('.js')) {
     const content = await readFile(file, 'utf8');
     assert.ok(!content.includes('/local-review/'), 'Interface de revue locale présente dans le build hébergé.');

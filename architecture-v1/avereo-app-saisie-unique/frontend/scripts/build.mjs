@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AVEREO_LOGO } from '../../../avereo-platform/shared/report-identity.js';
 import { buildMissionScript } from '../../../../.github/scripts/build-mission-script.mjs';
+import { versionOf } from '../../../../.github/scripts/prepare-version.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const paquet = JSON.parse(readFileSync(join(racine, 'package.json'), 'utf-8'));
@@ -70,6 +71,7 @@ const html = `<!doctype html>
 ${appearanceMeta}
 <meta name="avereo-shell-logo" content="${AVEREO_LOGO}">
 <meta name="generator" content="AVEREO UNI ${paquet.version}">
+<meta name="avereo-version" content="${(await versionOf('saisie-unique')).libelle}">
 <title>AVEREO UNI</title>
 <style>${sur(css)}</style>
 </head>

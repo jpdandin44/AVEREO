@@ -13,6 +13,8 @@ ErrorDocument 403 default
   RewriteRule ^connect/(entry|logout)\.php$ - [END]
   RewriteRule ^connect(?:/|$) - [F,END]
   RewriteRule ^index\.php$ - [END]
+  # Numéro de version : lisible sans session, aucune donnée du compte.
+  RewriteRule ^version\.json$ - [END]
   RewriteRule ^ index.php [END]
 </IfModule>
 

@@ -3,7 +3,16 @@
   'use strict';
   if (customElements.get('avereo-account-menu')) return;
   const moduleUrl = document.currentScript?.src ? new URL('assets/missions.js', document.currentScript.src).href : '/assets/missions.js';
+  const versionUrl = document.currentScript?.src ? new URL('version.json', document.currentScript.src).href : '/version.json';
   let loadingMissions;
+  let versionRequest;
+  // version.json est produit à la construction du paquet (prepare-version.mjs).
+  function loadVersion() {
+    versionRequest ||= Promise.resolve().then(() => fetch(versionUrl, {cache:'no-store', credentials:'same-origin'}))
+      .then(response => response.ok ? response.json() : null).catch(() => null)
+      .then(data => { if (!data) versionRequest = undefined; return data; });
+    return versionRequest;
+  }
   function loadMissions() {
     if (window.avereoOpenMission) return Promise.resolve();
     if (!loadingMissions) loadingMissions = new Promise((resolve,reject) => {
@@ -185,7 +194,7 @@
           .shell {margin:0;width:100%;border:0;border-bottom:1px solid #c8d6dd}
           .trigger {position:fixed;inset:auto auto max(4px,env(safe-area-inset-bottom)) 8px;margin:0}
           .signed-out {display:none}
-          :host([signed-out]) nav > :not(.signed-out) {display:none!important}
+          :host([signed-out]) nav > :not(.signed-out,.version) {display:none!important}
           :host([signed-out]) nav > .signed-out {display:block}
           .shell[popover]:not(:popover-open), .trigger[popover]:not(:popover-open) {display:none}
           .notice:empty {display:none}
@@ -211,6 +220,7 @@
           <slot name="administration"></slot>
           <slot name="logout"><a class="logout" target="_top">Se déconnecter</a></slot>
           <p class="local">Les fonctions de compte en ligne ne sont pas disponibles ici.</p>
+          <p class="version" hidden></p>
         </nav>
         <dialog aria-labelledby="settings-title"><form>
           <h2 id="settings-title">Préférences</h2>
@@ -477,8 +487,22 @@
         if (typeof this.panel.showPopover === 'function') this.panel.showPopover();
         else this.panel.classList.add('fallback-open');
         this.positionPanel();
+        this.showVersion();
       }
       this.trigger.setAttribute('aria-expanded', String(!!value && this.isConnected));
+    }
+    async showVersion() {
+      // Un fichier autonome porte son numéro dans la page ; les autres copies hors ligne n'en ont pas.
+      const embedded = document.querySelector('meta[name="avereo-version"]')?.content;
+      if (!embedded && (location.protocol === 'file:' || document.querySelector('meta[name="avereo-offline-appearance"]'))) return;
+      const data = embedded ? {libelle:embedded} : await loadVersion();
+      if (!/^\d{4}\.\d{2}\.\d{2}-V\d+\.\d+\.\d+$/.test(data?.libelle || '')) return;
+      const line = this.shadowRoot.querySelector('.version');
+      const environment = /-preprod\.avereo\.fr$/.test(location.hostname) ? 'Préproduction · '
+        : ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ? 'Local · ' : '';
+      line.textContent = environment + 'Version ' + data.libelle + (/^[0-9a-f]{7}$/.test(data.commit) ? ' (' + data.commit + ')' : '');
+      line.hidden = false;
+      if (this.open) this.positionPanel();
     }
     positionPanel() {
       const rect = this.trigger.getBoundingClientRect();

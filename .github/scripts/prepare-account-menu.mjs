@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AVEREO_LOGO } from '../../architecture-v1/avereo-platform/shared/report-identity.js';
 import { buildMissionScript } from './build-mission-script.mjs';
+import { writeVersion } from './prepare-version.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const manifest = JSON.parse(await readFile(resolve(root, 'architecture-v1/avereo-platform/data/account-menu-applications.json')));
@@ -16,6 +17,7 @@ const check = process.argv.includes('--check');
 const missions = applications.some(app => app.capabilities.includes('missions')) ? await buildMissionScript() : null;
 for (const app of applications) {
   const hasMissions = app.capabilities.includes('missions');
+  if (!check && app.publicDirectories.length) await writeVersion(app.id, app.publicDirectories);
   for (const directory of app.publicDirectories) {
     const target = resolve(root, directory, 'account-menu.js');
     const missionTarget = resolve(root, directory, 'assets', 'missions.js');
