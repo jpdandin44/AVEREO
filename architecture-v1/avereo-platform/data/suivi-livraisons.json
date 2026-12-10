@@ -236,36 +236,36 @@
     "status": "installed_awaiting_human_review",
     "updatedAt": "2026-12-10",
     "candidate": {
-      "sourceSha": "f89f8140c070a44c0449dea5a7a085ac2190bc14",
-      "artifactSha256": "e6f8fe153b15b31ca77fbfcf6c7e114e25cb431d578c63ca1718eec9849a96c0"
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "126683e20c7e9487b62e7552721573d44d2dde4efcd8cd25406ced13a9d1293b"
     },
     "delivery": {
       "status": "delivered_verified",
-      "sourceSha": "f89f8140c070a44c0449dea5a7a085ac2190bc14",
-      "artifactSha256": "e6f8fe153b15b31ca77fbfcf6c7e114e25cb431d578c63ca1718eec9849a96c0",
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "126683e20c7e9487b62e7552721573d44d2dde4efcd8cd25406ced13a9d1293b",
       "target": "https://rapport.avereo.fr/",
-      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48502096331",
-      "observedAt": "2026-12-10T08:12:07Z"
+      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48635578585",
+      "observedAt": "2026-12-10T20:05:35Z"
     },
     "checks": [
       {
-        "id": "rapport-production-run-48502096331",
+        "id": "rapport-production-run-48635578585",
         "title": "Publication par SSH et contrôles HTTPS publics réussis",
         "kind": "production",
         "status": "passed",
-        "sourceSha": "f89f8140c070a44c0449dea5a7a085ac2190bc14",
-        "artifactSha256": "e6f8fe153b15b31ca77fbfcf6c7e114e25cb431d578c63ca1718eec9849a96c0",
+        "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+        "artifactSha256": "126683e20c7e9487b62e7552721573d44d2dde4efcd8cd25406ced13a9d1293b",
         "target": "https://rapport.avereo.fr/",
-        "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48502096331",
-        "observedAt": "2026-12-10T08:12:07Z"
+        "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48635578585",
+        "observedAt": "2026-12-10T20:05:35Z"
       }
     ],
     "github": {
-      "prUrl": "https://github.com/jpdandin44/AVEREO/pull/236"
+      "prUrl": "https://github.com/jpdandin44/AVEREO/pull/240"
     },
     "openItems": [
       "Contrôles après livraison en production à consigner"
     ],
-    "nextAction": "Contrôler la production ; retour arrière : retour_run_id=48502096331."
+    "nextAction": "Contrôler la production ; retour arrière : retour_run_id=48635578585."
   }
 }
