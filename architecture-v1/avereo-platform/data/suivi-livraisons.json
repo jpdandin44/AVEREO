@@ -3,7 +3,7 @@
   "project": "avereo-platform",
   "owner": "jpdandin",
   "version": "git",
-  "updatedAt": "2026-12-05",
+  "updatedAt": "2026-12-10",
   "scope": "Livraisons constatées depuis le 27/11/2026. Chaque bloc est lu séparément par le cockpit ; aucune validation humaine n'y est déclarée.",
   "documentation": "../docs/livraisons-20261127-20261204.md",
   "approvals": [],
@@ -24,21 +24,44 @@
   },
   "rapportPreproduction": {
     "iterationId": "livraison-rapport-suppression-preprod",
-    "title": "Rapport installable et confirmation de suppression (PR #219, #221) — préproduction",
+    "title": "Rapport, livraison par SSH — préproduction",
     "stage": "preproduction",
     "status": "installed_awaiting_human_review",
-    "updatedAt": "2026-11-29",
-    "candidate": {"sourceSha": "285a10cfed3fe4b546745d249446693573831ef7", "artifactSha256": null},
-    "delivery": {"status": "delivered", "sourceSha": "285a10cfed3fe4b546745d249446693573831ef7", "artifactSha256": null, "target": "https://rapport-preprod.avereo.fr/", "observedAt": "2026-11-29", "evidence": "docs/livraisons-20261127-20261204.md"},
+    "updatedAt": "2026-12-10",
+    "candidate": {
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "126683e20c7e9487b62e7552721573d44d2dde4efcd8cd25406ced13a9d1293b"
+    },
+    "delivery": {
+      "status": "delivered_verified",
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "126683e20c7e9487b62e7552721573d44d2dde4efcd8cd25406ced13a9d1293b",
+      "target": "https://rapport-preprod.avereo.fr/",
+      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48599381915",
+      "observedAt": "2026-12-10T17:04:50Z"
+    },
     "checks": [
-      {"id": "rapport-suppression-installation-20261129", "title": "Installation contrôlée du candidat de recette, sauvegarde et restauration sur copie", "kind": "preproduction", "status": "passed", "sourceSha": "285a10cfed3fe4b546745d249446693573831ef7", "target": "https://rapport-preprod.avereo.fr/", "evidence": "docs/livraisons-20261127-20261204.md", "observedAt": "2026-11-29"}
+      {
+        "id": "rapport-preproduction-run-48599381915",
+        "title": "Publication par SSH et contrôles HTTPS publics réussis",
+        "kind": "preproduction",
+        "status": "passed",
+        "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+        "artifactSha256": "126683e20c7e9487b62e7552721573d44d2dde4efcd8cd25406ced13a9d1293b",
+        "target": "https://rapport-preprod.avereo.fr/",
+        "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48599381915",
+        "observedAt": "2026-12-10T17:04:50Z"
+      }
     ],
-    "github": {"prUrl": "https://github.com/jpdandin44/AVEREO/pull/221"},
+    "github": {
+      "prUrl": "https://github.com/jpdandin44/AVEREO/pull/240"
+    },
     "openItems": [
       "Essais humains Global et Technique, essai Android",
-      "PR #225 fusionnée dans la branche de recette, pas dans main ; installation en préproduction non établie"
+      "PR #225 fusionnée dans la branche de recette, pas dans main ; installation en préproduction non établie",
+      "Recette de cette version en préproduction à faire"
     ],
-    "nextAction": "Reprendre la PR #225 vers main, puis livrer Rapport en préproduction par la chaîne SSH."
+    "nextAction": "Faire la recette en préproduction avant la production ; retour arrière : retour_run_id=48599381915."
   },
   "passerellePreproduction": {
     "iterationId": "livraison-pr224-preprod",
@@ -100,43 +123,85 @@
   },
   "connectSshPreproduction": {
     "iterationId": "livraison-connect-ssh-preprod",
-    "title": "CONNECT, livraison complète par SSH — préproduction",
+    "title": "CONNECT, livraison par SSH — préproduction",
     "stage": "preproduction",
     "status": "installed_awaiting_human_review",
-    "updatedAt": "2026-12-05",
+    "updatedAt": "2026-12-10",
     "candidate": {
-      "sourceSha": "4808bc152f0a9927a8011628d7f4a3451535346c",
-      "artifactSha256": "1c33ca9dc4d58cb6f23aa9f549ea9e8d9774ff4621fbd7375967a4eb5d1641f4"
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "4077b2cce6f9a050cbfacaa9e51415888a610333200a92183bce7b0b7c94c745"
     },
     "delivery": {
       "status": "delivered_verified",
-      "sourceSha": "4808bc152f0a9927a8011628d7f4a3451535346c",
-      "artifactSha256": "1c33ca9dc4d58cb6f23aa9f549ea9e8d9774ff4621fbd7375967a4eb5d1641f4",
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "4077b2cce6f9a050cbfacaa9e51415888a610333200a92183bce7b0b7c94c745",
       "target": "https://connect-preprod.avereo.fr/",
-      "observedAt": "2026-12-05T14:14:16Z",
-      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/47529061073"
+      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48598259120",
+      "observedAt": "2026-12-10T16:55:58Z"
     },
     "checks": [
       {
-        "id": "connect-preproduction-run-47529061073",
-        "title": "Publication par SSH réussie ; portail servi et santé de l’API « ok »",
+        "id": "connect-preproduction-run-48598259120",
+        "title": "Publication par SSH et contrôles HTTPS publics réussis",
         "kind": "preproduction",
         "status": "passed",
-        "sourceSha": "4808bc152f0a9927a8011628d7f4a3451535346c",
-        "artifactSha256": "1c33ca9dc4d58cb6f23aa9f549ea9e8d9774ff4621fbd7375967a4eb5d1641f4",
+        "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+        "artifactSha256": "4077b2cce6f9a050cbfacaa9e51415888a610333200a92183bce7b0b7c94c745",
         "target": "https://connect-preprod.avereo.fr/",
-        "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/47529061073",
-        "observedAt": "2026-12-05T14:14:16Z"
+        "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48598259120",
+        "observedAt": "2026-12-10T16:55:58Z"
       }
     ],
     "github": {
-      "prUrl": "https://github.com/jpdandin44/AVEREO/pull/230"
+      "prUrl": "https://github.com/jpdandin44/AVEREO/pull/240"
     },
     "openItems": [
       "Recette connectée à terminer : profil, ouverture de Coupe et Rapport depuis CONNECT, gestion des comptes, déconnexion puis reconnexion",
       "Application de la migration 20261110120000 à la base de préproduction à vérifier",
-      "Application de préproduction et de production du même nom sur Android"
+      "Application de préproduction et de production du même nom sur Android",
+      "Recette de cette version en préproduction à faire",
+      "Migrations de la base non exécutées par la chaîne : à vérifier"
     ],
-    "nextAction": "Terminer la recette en préproduction avant de préparer la production (sauvegarde, migrations, configuration)."
+    "nextAction": "Faire la recette en préproduction avant la production ; retour arrière : retour_run_id=48598259120."
+  },
+  "passeportImmoPreproduction": {
+    "iterationId": "livraison-passeport-immo-preprod",
+    "title": "Passeport Immo, livraison par SSH — préproduction",
+    "stage": "preproduction",
+    "status": "installed_awaiting_human_review",
+    "updatedAt": "2026-12-10",
+    "candidate": {
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "ab51868d1a05de41f8410edb49087937ace4be40ceeb95f95808b698078677d3"
+    },
+    "delivery": {
+      "status": "delivered_verified",
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "ab51868d1a05de41f8410edb49087937ace4be40ceeb95f95808b698078677d3",
+      "target": "https://passeport-immo-preprod.avereo.fr/",
+      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48604762968",
+      "observedAt": "2026-12-10T17:36:16Z"
+    },
+    "checks": [
+      {
+        "id": "passeport-immo-preproduction-run-48604762968",
+        "title": "Publication par SSH et contrôles HTTPS publics réussis",
+        "kind": "preproduction",
+        "status": "passed",
+        "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+        "artifactSha256": "ab51868d1a05de41f8410edb49087937ace4be40ceeb95f95808b698078677d3",
+        "target": "https://passeport-immo-preprod.avereo.fr/",
+        "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48604762968",
+        "observedAt": "2026-12-10T17:36:16Z"
+      }
+    ],
+    "github": {
+      "prUrl": "https://github.com/jpdandin44/AVEREO/pull/240"
+    },
+    "openItems": [
+      "Recette de cette version en préproduction à faire",
+      "Migrations de la base non exécutées par la chaîne : à vérifier"
+    ],
+    "nextAction": "Faire la recette en préproduction avant la production ; retour arrière : retour_run_id=48604762968."
   }
 }
