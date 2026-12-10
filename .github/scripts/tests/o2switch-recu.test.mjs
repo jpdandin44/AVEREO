@@ -58,7 +58,9 @@ test('remplace un seul bloc, garde les points ouverts et ne reformate pas le res
 });
 
 test('ajoute un bloc absent et conserve les fins de ligne Windows', () => {
-  const windows = suiviReel.replace(/\n/g, '\r\n');
+  // Le suivi réel peut déjà contenir ce bloc : il est retiré pour partir d'un bloc absent.
+  const { rapportProduction, ...sansBloc } = JSON.parse(suiviReel);
+  const windows = `${JSON.stringify(sansBloc, null, 2)}\n`.replace(/\n/g, '\r\n');
   const { texte, cle, nouveau } = integrer(windows, recu('rapport', 'production'));
   assert.equal(cle, 'rapportProduction');
   assert.equal(nouveau, true);
