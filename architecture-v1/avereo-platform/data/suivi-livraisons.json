@@ -307,5 +307,45 @@
       "Création de comptes et gestion des accès inactives tant que la production n'est pas configurée"
     ],
     "nextAction": "Contrôler la production ; retour arrière : retour_run_id=48654777844."
+  },
+  "passeportImmoProduction": {
+    "iterationId": "livraison-passeport-immo-production",
+    "title": "Passeport Immo, livraison par SSH — production",
+    "stage": "production",
+    "status": "installed_awaiting_human_review",
+    "updatedAt": "2026-12-10",
+    "candidate": {
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "ab51868d1a05de41f8410edb49087937ace4be40ceeb95f95808b698078677d3"
+    },
+    "delivery": {
+      "status": "delivered_verified",
+      "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+      "artifactSha256": "ab51868d1a05de41f8410edb49087937ace4be40ceeb95f95808b698078677d3",
+      "target": "https://passeport-immo.avereo.fr/",
+      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48659411772",
+      "observedAt": "2026-12-10T22:13:33Z"
+    },
+    "checks": [
+      {
+        "id": "passeport-immo-production-run-48659411772",
+        "title": "Publication par SSH et contrôles HTTPS publics réussis",
+        "kind": "production",
+        "status": "passed",
+        "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+        "artifactSha256": "ab51868d1a05de41f8410edb49087937ace4be40ceeb95f95808b698078677d3",
+        "target": "https://passeport-immo.avereo.fr/",
+        "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48659411772",
+        "observedAt": "2026-12-10T22:13:33Z"
+      }
+    ],
+    "github": {
+      "prUrl": "https://github.com/jpdandin44/AVEREO/pull/240"
+    },
+    "openItems": [
+      "Ouverture d'un dossier avec un compte à vérifier par le responsable",
+      "Partages et validations expertes inactifs tant que la production n'est pas configurée"
+    ],
+    "nextAction": "Contrôler la production ; retour arrière : retour_run_id=48659411772."
   }
 }
