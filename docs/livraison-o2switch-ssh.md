@@ -5,7 +5,7 @@ title: Livraison O2Switch par SSH — CONNECT, Rapport, Coupe, Passeport Immo et
 status: active
 version: git
 created: 2026-12-01
-updated: 2026-12-08
+updated: 2026-12-10
 owner: jpdandin
 tags: [avereo, deploiement, o2switch, securite]
 ---
@@ -57,6 +57,24 @@ Les **migrations de Passeport Immo ne sont pas exécutées** non plus, et la nou
 **Garde-fou d'environnement (Passeport Immo)** : le lancement s'arrête avant tout autre travail si l'environnement GitHub visé n'existe pas ou n'a pas de relecteur obligatoire (`verifier-environnement.sh`). GitHub créerait sinon l'environnement à la volée, sans protection, et les secrets de dépôt de même nom suffiraient à publier sans approbation.
 
 **Retour arrière** : relancer le workflow avec la même cible et `retour_run_id` = le numéro du lancement à annuler. Sa sauvegarde est republiée directement sur le serveur, après une nouvelle sauvegarde. Si le lancement a été relancé, c'est la sauvegarde de sa première tentative qui est reprise. Un dossier absent au moment de la sauvegarde n'est jamais utilisé pour effacer le site.
+
+### Livraison AVEREO Global (préproduction)
+
+`deploy-global-o2switch.yml` livre plusieurs applications en préproduction avec un seul lancement : **Actions → Livraison AVEREO Global**, cocher les applications parmi CONNECT, Coupe, Passeport Immo et Rapport. Les workflows par application restent disponibles.
+
+1. **Lot à livrer** : au moins une application ; chaque environnement `<application>-preprod` existe, exige un relecteur, et le lancement n'a pas été fait par ce seul relecteur.
+2. **Préparer** : tous les paquets sont construits et testés, sans secret. Un seul échec et rien n'est publié.
+3. **Publier** : une application à la fois, dans l'ordre CONNECT, Coupe, Passeport Immo, Rapport, avec les mêmes étapes que le tableau ci-dessus. Un échec ou une approbation refusée arrête toute la suite. Chaque publication demande son approbation (« Review deployments »), au fur et à mesure, dans le même lancement.
+4. **Bilan** : résumé du lancement, avec la version et le résultat de chaque application. Un lot incomplet n'est pas qualifié.
+
+La liste des suppressions et des lignes de `.htaccess` ne s'autorise pas en bloc : si la simulation arrête une application, la livrer ensuite avec son propre workflow, après contrôle. Un retour arrière se fait aussi application par application, avec `retour_run_id` = le numéro du lancement global. Les reçus et leur intégration au suivi ne changent pas.
+
+**Production** : pas de lancement global. Chaque application se promeut avec son workflow, qui reprend le paquet construit par le lancement global (même commit, mêmes règles). À confirmer à la première promotion.
+
+**Dans tous les workflows de cette chaîne** (global ou par application) :
+
+- une seule publication à la fois par application et par cible ;
+- « Annuler » arrête désormais la publication en cours. L'autorisation SSH du runner est tout de même retirée. Si l'annulation tombe pendant la publication, relivrer ou revenir en arrière.
 
 ### Reçu de livraison et suivi du cockpit
 
