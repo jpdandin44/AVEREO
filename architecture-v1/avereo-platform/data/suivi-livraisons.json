@@ -234,7 +234,7 @@
     "title": "Rapport, livraison par SSH — production",
     "stage": "production",
     "status": "installed_awaiting_human_review",
-    "updatedAt": "2026-12-10",
+    "updatedAt": "2026-12-11",
     "candidate": {
       "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
       "artifactSha256": "126683e20c7e9487b62e7552721573d44d2dde4efcd8cd25406ced13a9d1293b"
@@ -258,22 +258,33 @@
         "target": "https://rapport.avereo.fr/",
         "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48635578585",
         "observedAt": "2026-12-10T20:05:35Z"
+      },
+      {
+        "id": "rapport-production-essai-20261211",
+        "title": "Fonctionnement confirmé par le responsable",
+        "kind": "production",
+        "status": "passed",
+        "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+        "artifactSha256": "126683e20c7e9487b62e7552721573d44d2dde4efcd8cd25406ced13a9d1293b",
+        "target": "https://rapport.avereo.fr/",
+        "evidence": "docs/livraisons-20261210.md",
+        "observedAt": "2026-12-11"
       }
     ],
     "github": {
       "prUrl": "https://github.com/jpdandin44/AVEREO/pull/240"
     },
     "openItems": [
-      "Contrôles après livraison en production à consigner"
+      "Migrations 002 à 004 de la base non vérifiées en production (fonctions désactivées par défaut)"
     ],
-    "nextAction": "Contrôler la production ; retour arrière : retour_run_id=48635578585."
+    "nextAction": "Contrôler les réglages des exports et des photos originales ; retour arrière : retour_run_id=48635578585."
   },
   "connectProduction": {
     "iterationId": "livraison-connect-production",
     "title": "CONNECT, livraison par SSH — production",
     "stage": "production",
     "status": "installed_awaiting_human_review",
-    "updatedAt": "2026-12-10",
+    "updatedAt": "2026-12-11",
     "candidate": {
       "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
       "artifactSha256": "4077b2cce6f9a050cbfacaa9e51415888a610333200a92183bce7b0b7c94c745"
@@ -297,23 +308,33 @@
         "target": "https://connect.avereo.fr/",
         "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48654777844",
         "observedAt": "2026-12-10T21:57:39Z"
+      },
+      {
+        "id": "connect-production-essai-20261210",
+        "title": "Connexion réussie avec le compte du responsable",
+        "kind": "production",
+        "status": "passed",
+        "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+        "artifactSha256": "4077b2cce6f9a050cbfacaa9e51415888a610333200a92183bce7b0b7c94c745",
+        "target": "https://connect.avereo.fr/",
+        "evidence": "docs/livraisons-20261210.md",
+        "observedAt": "2026-12-10"
       }
     ],
     "github": {
       "prUrl": "https://github.com/jpdandin44/AVEREO/pull/240"
     },
     "openItems": [
-      "Connexion avec un compte à vérifier par le responsable",
       "Création de comptes et gestion des accès inactives tant que la production n'est pas configurée"
     ],
-    "nextAction": "Contrôler la production ; retour arrière : retour_run_id=48654777844."
+    "nextAction": "Configurer la création de comptes, sur accord ; retour arrière : retour_run_id=48654777844."
   },
   "passeportImmoProduction": {
     "iterationId": "livraison-passeport-immo-production",
     "title": "Passeport Immo, livraison par SSH — production",
     "stage": "production",
     "status": "installed_awaiting_human_review",
-    "updatedAt": "2026-12-10",
+    "updatedAt": "2026-12-11",
     "candidate": {
       "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
       "artifactSha256": "ab51868d1a05de41f8410edb49087937ace4be40ceeb95f95808b698078677d3"
@@ -337,15 +358,26 @@
         "target": "https://passeport-immo.avereo.fr/",
         "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/48659411772",
         "observedAt": "2026-12-10T22:13:33Z"
+      },
+      {
+        "id": "passeport-immo-production-essai-20261210",
+        "title": "Connexion et liste des biens affichées avec le compte du responsable",
+        "kind": "production",
+        "status": "passed",
+        "sourceSha": "2fbd34ae2893408c9507c5b69c43f932edd5e01c",
+        "artifactSha256": "ab51868d1a05de41f8410edb49087937ace4be40ceeb95f95808b698078677d3",
+        "target": "https://passeport-immo.avereo.fr/",
+        "evidence": "docs/livraisons-20261210.md",
+        "observedAt": "2026-12-10"
       }
     ],
     "github": {
       "prUrl": "https://github.com/jpdandin44/AVEREO/pull/240"
     },
     "openItems": [
-      "Ouverture d'un dossier avec un compte à vérifier par le responsable",
+      "Affichage d'un document à essayer",
       "Partages et validations expertes inactifs tant que la production n'est pas configurée"
     ],
-    "nextAction": "Contrôler la production ; retour arrière : retour_run_id=48659411772."
+    "nextAction": "Activer le partage, sur accord du responsable ; retour arrière : retour_run_id=48659411772."
   }
 }
