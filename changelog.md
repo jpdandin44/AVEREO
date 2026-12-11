@@ -5,10 +5,14 @@ title: Changelog du dépôt AVEREO
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-11-09
+updated: 2026-12-11
 owner: jpdandin
 tags: [avereo, documentation, local]
 ---
+
+## 2026-12-11 — Thermo, Drone, Recherche et Projet rejoignent la chaîne de livraison
+
+Préproduction puis production par SSH, comme CONNECT, Rapport, Coupe et Passeport Immo, et « Livraison AVEREO Global » les propose en préproduction. Les anciens workflows (clé du serveur non vérifiée, environnements sans relecteur) sont remplacés. [Réglages à faire avant la première livraison](docs/livraison-o2switch-ssh.md#thermo-drone-recherche-et-projet--première-livraison).
 
 ## 2026-11-09 — Texte du médaillon « Mon compte »
 

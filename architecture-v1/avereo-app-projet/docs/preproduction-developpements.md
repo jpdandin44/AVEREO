@@ -170,7 +170,7 @@ Après accord ciblé de retour arrière : désactiver le module, retirer uniquem
 
 ## Livraison publique, moindre privilège et horloges — réserves explicites
 
-Le workflow public `deploy-projet-o2switch.yml` contient `rsync -az --delete` et cible la production, pas une installation privée du module. Le plan conserve l'empreinte exacte de ce fichier ; ce constat de source ne qualifie pas les secrets GitHub ni le chemin réel. Un module absent du build normal peut être supprimé par une telle livraison si les cibles se recouvrent. **Workflow inchangé et usage pour ce module bloqué.** Proposition à examiner séparément : protéger/exclure `/developpements/***`, contrôler les protections existantes du sas/API clients, inventorier la destination et examiner un dry-run sans suppression. Aucun ajout d'exclusion, dry-run distant ou remplacement de template hébergé n'est effectué ici.
+Mise à jour du 11/12/2026 : Projet est livré par la chaîne commune (`.github/scripts/o2switch/publier.sh`), qui exclut `developpements/` : ni la publication ni le retour arrière ne touchent ce module, et toute autre suppression hors `assets/` arrête le lancement. Le chemin réel, les protections du sas et la première simulation sur la cible restent à qualifier. Le module privé lui-même n'est pas livré par cette chaîne.
 
 Moindre privilège proposé, non appliqué : fichiers dédiés 0600 et dossiers 0700, propriétaire effectif du processus web à qualifier, hors de toutes les racines servies et sans liens. Pour les paramètres Drupal partagés, qualifier d'abord les UID PHP/CLI et le mécanisme de sauvegarde ; ne pas appliquer aveuglément un chmod global. Un compte Unix partagé reste une limite de cloisonnement.
 

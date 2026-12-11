@@ -197,27 +197,19 @@ et ne doivent pas figurer dans `dist/`.
 
 ## Workflow actif
 
-Le workflow du monorepo est
-[`.github/workflows/deploy-projet-o2switch.yml`](../../../.github/workflows/deploy-projet-o2switch.yml).
-Les workflows imbriqués dans l'app ne s'exécutent pas pour ce dépôt.
-
-Le candidat Missions prévoit un lancement manuel depuis `main`, avec confirmation de publication. Le job utilise l’environnement `projet`, construit `frontend/dist/` et publie par SSH/rsync avec `--delete`. Les protections réelles de l’environnement GitHub restent à vérifier. [Préparation et périmètre](../../avereo-platform/docs/preparation-missions.md).
+Depuis le 11/12/2026, Projet est livré par la chaîne commune :
+[`.github/workflows/deploy-projet-o2switch.yml`](../../../.github/workflows/deploy-projet-o2switch.yml)
+pour une application, ou « Livraison AVEREO Global » pour la préproduction de plusieurs.
+Préproduction puis production, sauvegarde sur le serveur et retour arrière :
+[livraison par SSH](../../../docs/livraison-o2switch-ssh.md).
 
 ## Cible et paramètres
 
-Sous-domaine documenté : `projet.avereo.fr`. Publier les artefacts PHP,
-`.htaccess` et le frontend. Le chemin réel vient de `O2SWITCH_TARGET_PATH` ;
-`~/public_html/projet` reste une suggestion historique, pas une preuve du
-document root.
-
-Le workflow référence `O2SWITCH_SSH_KEY`, `O2SWITCH_USER`,
-`O2SWITCH_HOST`, `O2SWITCH_PORT`, `O2SWITCH_TARGET_PATH`.
-La liste blanche cPanel utilise `CPANEL_USERNAME`, `CPANEL_SERVER` et les
-modes `CPANEL_PASSWORD` / `CPANEL_API_TOKEN` du script partagé.
-Aucune valeur sensible n'est documentée ici.
-
-Apache/PHP sont requis pour le sas même si le métier reste dans le navigateur.
-Comptes, configuration et état DNS/HTTPS ne sont pas qualifiés par ce lot.
+Préproduction `projet-preprod.avereo.fr`, production `projet.avereo.fr` : la racine web est le
+dossier du sous-domaine et la chaîne la vérifie avant de publier. Chaque environnement lit sa
+propre configuration, `~/.avereo/projet-preprod/` ou `~/.avereo/projet/`. Le planning de
+production démarre vide : rien n'est repris de la préproduction. Le dossier `developpements/`
+n'est ni publié ni supprimé.
 
 ## Retour arrière
 

@@ -15,7 +15,9 @@ function planning_auth(): array
     $cookie = (string) ($_COOKIE[$gate['connect_gate_cookie']] ?? '');
     $identity = avereo_gate_decode_signed($cookie, $gate['connect_launch_secret'])['identity'] ?? null;
     $home = avereo_gate_home_from_path(dirname(__DIR__));
-    $settingsFile = getenv('AVEREO_PLANNING_CONFIG') ?: $home . '/.avereo/projet-preprod/planning.php';
+    // Même règle que le sas : la racine web désigne l'environnement, et la production a son propre stockage.
+    $nom = str_contains(strtolower((string) ($_SERVER['DOCUMENT_ROOT'] ?? '')), 'preprod') ? 'projet-preprod' : 'projet';
+    $settingsFile = getenv('AVEREO_PLANNING_CONFIG') ?: $home . '/.avereo/' . $nom . '/planning.php';
     if (!is_file($settingsFile)) throw new PlanningFailure(503, 'Enregistrement en ligne non configuré.');
     $settings = require $settingsFile;
     if (!is_array($settings) || !is_string($settings['owner_connect_id'] ?? null) || !preg_match('/^[1-9][0-9]{0,18}$/D', $settings['owner_connect_id'])) throw new PlanningFailure(503, 'Espace privé non configuré.');

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Publication rsync d'une application AVEREO sur O2Switch (CONNECT, Rapport, Coupe, Passeport Immo).
+# Publication rsync d'une application AVEREO sur O2Switch (CONNECT, Rapport, Coupe, Passeport Immo,
+# Thermo, Drone, Recherche, Projet).
 #
 #   publier.sh sauvegarder <application> <identifiant> <distant>
 #       copie l'état en ligne dans ~/private/sauvegardes-livraison/<site>/<identifiant>/, SUR LE
@@ -18,9 +19,10 @@
 #
 # <distant> : « utilisateur@hôte:chemin/ » (SSH, avec RSYNC_RSH) ou un chemin local (essais).
 # Le chemin distant est la racine du site : le dossier parent de public/ pour CONNECT et Passeport
-# Immo, la racine web pour Rapport et Coupe. Les fichiers propres au serveur ne sont jamais supprimés
+# Immo, la racine web pour les autres. Les fichiers propres au serveur ne sont jamais supprimés
 # ni remplacés : .well-known/ (Let's Encrypt), cgi-bin/ (cPanel), .user.ini, php.ini, et error_log à
 # tous les niveaux. Exception : Passeport Immo livre son propre .user.ini (limites d'envoi).
+# Projet : developpements/ (cockpit installé à part en préproduction) n'est jamais touché.
 
 set -euo pipefail
 export LC_ALL=C
@@ -37,7 +39,7 @@ plan() {
         'bin|bin/|D750,F640' \
         'database|database/|D750,F640'
       ;;
-    rapport|coupe) printf '%s\n' 'racine||D755,F644' ;;
+    rapport|coupe|thermo|drone|recherche|projet) printf '%s\n' 'racine||D755,F644' ;;
     # outils/ : scripts de migration en ligne de commande, hors racine web.
     passeport-immo) printf '%s\n' 'public|public/|D755,F644' 'outils|outils/|D750,F640' ;;
     *) erreur "application inconnue : $1" ;;
@@ -67,6 +69,7 @@ rsync_base=(rsync -rlt)
 if [ "$application" = passeport-immo ]; then
   EXCLUSIONS=(--exclude=/.well-known/ --exclude=/cgi-bin/ --exclude=/php.ini --exclude=error_log)
 fi
+if [ "$application" = projet ]; then EXCLUSIONS+=(--exclude=/developpements/); fi
 
 # Exécute sur la cible le script lu sur l'entrée standard. Les arguments sont limités à des
 # caractères sûrs, car SSH les réassemble en une ligne de commande.

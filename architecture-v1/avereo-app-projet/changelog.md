@@ -5,12 +5,16 @@ title: Changelog de Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-12-10
+updated: 2026-12-11
 owner: jpdandin
 tags:
   - projet
   - changelog
 ---
+
+## 2.0.2 — 11 décembre 2026
+
+La production lit sa propre configuration de planning (`~/.avereo/projet/`) au lieu de celle de la préproduction. Livraison par la chaîne commune, qui ne publie ni ne supprime `developpements/`.
 
 ## 2026-12-10 — Identité de société après immatriculation (2.0.1)
 

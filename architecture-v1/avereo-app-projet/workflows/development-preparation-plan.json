@@ -87,15 +87,15 @@
     "hostedRestorationPerformed": false
   },
   "delivery": {
-    "workflow": ".github/workflows/deploy-projet-o2switch.yml",
+    "workflow": ".github/scripts/o2switch/publier.sh",
     "targetActuallyConfigured": "TBD - private environment not read by this local preparation",
-    "status": "blocked_pending_exact_target_and_delete_protection",
-    "workflowModified": false,
+    "status": "delete_protection_in_shared_chain_target_not_qualified",
+    "workflowModified": true,
     "publicBuildMustExcludePrivateModule": true,
     "proposedRsyncProtectAndExclude": [
       "/developpements/***"
     ],
-    "proposalApplied": false,
+    "proposalApplied": true,
     "preserveExistingGateAndClientApis": true,
     "neverUploadWholePrivatePackageUnderWebroot": true,
     "neverReplaceHostedPlanningTemplateFromOldCopy": true,

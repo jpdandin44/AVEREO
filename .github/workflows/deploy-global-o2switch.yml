@@ -26,6 +26,22 @@ on:
         description: Rapport
         type: boolean
         default: false
+      thermo:
+        description: Thermo
+        type: boolean
+        default: false
+      drone:
+        description: Drone
+        type: boolean
+        default: false
+      recherche:
+        description: Recherche
+        type: boolean
+        default: false
+      projet:
+        description: Projet
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -113,9 +129,53 @@ jobs:
       etape: livraison
     secrets: inherit
 
+  publier-thermo:
+    name: Publier Thermo
+    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport]
+    if: ${{ !cancelled() && inputs.thermo && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: thermo
+      cible: preproduction
+      etape: livraison
+    secrets: inherit
+
+  publier-drone:
+    name: Publier Drone
+    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo]
+    if: ${{ !cancelled() && inputs.drone && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: drone
+      cible: preproduction
+      etape: livraison
+    secrets: inherit
+
+  publier-recherche:
+    name: Publier Recherche
+    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone]
+    if: ${{ !cancelled() && inputs.recherche && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-drone.result) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: recherche
+      cible: preproduction
+      etape: livraison
+    secrets: inherit
+
+  publier-projet:
+    name: Publier Projet
+    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche]
+    if: ${{ !cancelled() && inputs.projet && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-drone.result) && contains(fromJSON('["success","skipped"]'), needs.publier-recherche.result) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: projet
+      cible: preproduction
+      etape: livraison
+    secrets: inherit
+
   bilan:
     name: Bilan du lot
-    needs: [plan, paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport]
+    needs: [plan, paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche, publier-projet]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
