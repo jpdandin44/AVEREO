@@ -1,18 +1,19 @@
 ---
 project: avereo
 document_type: deployment-guide
-title: Livraison O2Switch par SSH — CONNECT, Rapport, Coupe, Passeport Immo et module Drupal
+title: Livraison O2Switch par SSH — applications AVEREO et module Drupal
 status: active
 version: git
 created: 2026-12-01
-updated: 2026-12-10
+updated: 2026-12-11
 owner: jpdandin
 tags: [avereo, deploiement, o2switch, securite]
 ---
 
-# Livraison O2Switch par SSH — CONNECT, Rapport, Coupe, Passeport Immo et module Drupal
+# Livraison O2Switch par SSH — applications AVEREO et module Drupal
 
-Ce document remplace, pour ces cinq livraisons, les sections FTPS et mot de passe de
+Ce document remplace, pour CONNECT, Rapport, Coupe, Passeport Immo et le module Drupal (et depuis le 11/12/2026
+Thermo, Drone, Recherche et Projet), les sections FTPS et mot de passe de
 [o2switch-deployment.md](o2switch-deployment.md). Il reprend le modèle éprouvé par Vision
 (`architecture-v1/avereo-app-vision/docs/deploiement-mutualise.md`).
 
@@ -32,6 +33,8 @@ Le serveur FTP présente en outre une chaîne de certificats non validable (cons
 ## 2. Fonctionnement
 
 Workflows : `deploy-connect-o2switch.yml`, `deploy-rapport-o2switch.yml`, `deploy-coupe-o2switch.yml` et `deploy-passeport-immo-o2switch.yml`, qui appellent `_livraison-o2switch.yml`. Scripts : `.github/scripts/o2switch/`.
+Depuis le 11/12/2026 : `deploy-thermo-o2switch.yml`, `deploy-drone-o2switch.yml`, `deploy-recherche-o2switch.yml` et
+`deploy-projet-o2switch.yml` (voir [leur première livraison](#thermo-drone-recherche-et-projet-première-livraison)).
 
 | Étape | Préproduction | Production |
 |---|---|---|
@@ -64,7 +67,7 @@ Les **migrations de Passeport Immo ne sont pas exécutées** non plus, et la nou
 
 1. **Lot à livrer** : au moins une application ; chaque environnement `<application>-preprod` existe, exige un relecteur, et le lancement n'a pas été fait par ce seul relecteur.
 2. **Préparer** : tous les paquets sont construits et testés, sans secret. Un seul échec et rien n'est publié.
-3. **Publier** : une application à la fois, dans l'ordre CONNECT, Coupe, Passeport Immo, Rapport, avec les mêmes étapes que le tableau ci-dessus. Un échec ou une approbation refusée arrête toute la suite. Chaque publication demande son approbation (« Review deployments »), au fur et à mesure, dans le même lancement.
+3. **Publier** : une application à la fois, dans l'ordre CONNECT, Coupe, Passeport Immo, Rapport, Thermo, Drone, Recherche, Projet, avec les mêmes étapes que le tableau ci-dessus. Un échec ou une approbation refusée arrête toute la suite. Chaque publication demande son approbation (« Review deployments »), au fur et à mesure, dans le même lancement.
 4. **Bilan** : résumé du lancement, avec la version et le résultat de chaque application. Un lot incomplet n'est pas qualifié.
 
 La liste des suppressions et des lignes de `.htaccess` ne s'autorise pas en bloc : si la simulation arrête une application, la livrer ensuite avec son propre workflow, après contrôle. Un retour arrière se fait aussi application par application, avec `retour_run_id` = le numéro du lancement global. Les reçus et leur intégration au suivi ne changent pas.
@@ -102,6 +105,7 @@ La commande remplace un seul bloc, fixe pour chaque application et chaque cible.
 | `coupeProduction` | Coupe, production | déjà inscrit |
 | `passeportImmoPreproduction` | Passeport Immo, préproduction | **à inscrire** à la première livraison |
 | `passeportImmoProduction` | Passeport Immo, production | **à inscrire** à la première livraison |
+| `thermo…`, `drone…`, `recherche…`, `projet…` (`Preproduction` et `Production`) | les quatre applications ajoutées | **à inscrire** à la première livraison |
 
 Pour les blocs à inscrire, la commande d'intégration affiche la ligne à ajouter à `construire-registre.mjs`. Ensuite, plus aucune ligne n'est nécessaire.
 
@@ -115,13 +119,45 @@ Toute autre différence, changelog compris, refuse la production et le message n
 
 Le dépôt est public : ses artefacts sont téléchargeables par tout utilisateur GitHub, et ses journaux lisibles. La première préproduction de CONNECT (05/12/2026) avait enregistré en artefact la racine web, dont des copies de `.htaccess` contenant des adresses IP ; l'artefact et les journaux ont été supprimés. Depuis, les seuls artefacts de la livraison commune sont le paquet construit depuis le dépôt et le reçu (un fichier dont chaque champ est contrôlé par son format), une règle de CI l'impose, et les noms ou lignes affichés par la simulation ont leurs adresses IP masquées. Le workflow du module Drupal garde lui aussi sa sauvegarde sur le serveur.
 
-**Non traité ici** : le workflow de Vision envoie encore la sauvegarde de sa racine web en artefact, et les anciens workflows de Projet, Thermo, Drone et Recherche feraient de même.
+**Non traité ici** : le workflow de Vision envoie encore la sauvegarde de sa racine web en artefact.
 
 ### Protections de CONNECT
 
 `architecture-v1/avereo-app-connect/backend/public/.htaccess` refuse désormais les fichiers cachés, `error_log` et les `.bak`, et redirige HTTP vers HTTPS (hors `.well-known/`). La préproduction portait ces protections, ajoutées à la main, avec `SSLRequireSSL` (refus du HTTP) et `SetEnv AVEREO_PRIVATE_CONFIG`. La redirection remplace `SSLRequireSSL` : l'authentification HTTP Basic qui le justifiait n'est plus en place. `SetEnv` est inutile, car `public/index.php` retrouve la configuration privée d'après la racine web. La production répondait en HTTP simple au 05/12/2026 : elle redirigera désormais.
 
 **Module Drupal** (`deploy-drupal-identity-bridge-o2switch.yml`) : même transport (jeton, port 22, clé épinglée, rsync), racine fixe `public_html`, sauvegarde et retour automatique inchangés.
+
+### Thermo, Drone, Recherche et Projet : première livraison
+
+Applications statiques derrière le sas CONNECT, sans base de données. La chaîne exige un relecteur sur
+leurs deux environnements et la configuration privée de la cible. Elle n'a pas de sonde de santé :
+**le secret de lancement ne se vérifie qu'en ouvrant l'application depuis CONNECT**.
+
+À préparer par le responsable, pour chaque application `<app>` et chaque cible (`<app>-preprod`, puis `<app>`) :
+
+1. **cPanel, Domaines** : le sous-domaine, racine `<sous-domaine>` (pas `public/`), avec HTTPS. En préproduction,
+   ceux de Thermo, Drone et Projet existent déjà ; `recherche-preprod` est à créer. Les quatre sous-domaines
+   de production sont à créer.
+2. **Configuration privée** `~/.avereo/<app>[-preprod]/config.php` (droits 600) : `environment`,
+   `connect_portal_url`, `connect_launch_secret` (propre à l'application et à la cible, 32 caractères aléatoires
+   au moins) et `connect_launch_nonce_directory` (dossier privé existant).
+3. **Configuration CONNECT** de la même cible : `APP_LAUNCH_<APP>_URL=https://<sous-domaine>/connect/entry.php`
+   et `APP_LAUNCH_<APP>_SECRET` (le même secret), puis vérifier la ligne de catalogue et les droits
+   (`bin/manage-catalog.php`).
+4. **GitHub, Environments** : `<app>-preprod` et `<app>`, avec les six secrets du tableau 3.2 et un relecteur
+   obligatoire. `thermo`, `drone` et `projet` existent déjà **sans protection** et avec d'anciens secrets :
+   ajouter le relecteur, limiter à `main`, compléter les secrets.
+
+La première simulation d'une cible installée à la main peut lister des suppressions ou des lignes de
+`.htaccess` : les comparer sur le serveur avant de relancer avec les autorisations. Pour Projet, le dossier
+`developpements/` n'est ni publié ni supprimé, et le planning de production
+(`~/.avereo/projet/planning.php`) démarre vide : rien n'est repris de la préproduction.
+
+**Saisie unique (UNI) hors chaîne** : son `private/app.html` contient des modèles privés, qui ne doivent pas
+passer par le dépôt public. La préproduction se remplace comme documenté dans
+`architecture-v1/avereo-app-saisie-unique/docs/procedure-remplacement-preproduction.md` ; la production se
+fait par copie sur le serveur du candidat recetté en préproduction. **Vision** garde son propre workflow
+(`deploy-vision-o2switch.yml`).
 
 ## 3. Réglages à faire par le responsable (une fois)
 

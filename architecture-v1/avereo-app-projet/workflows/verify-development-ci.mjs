@@ -37,9 +37,9 @@ export async function verifyDevelopmentCi(output,expected){
  for(const file of ['developments','connect-developments','drupal-authority'])assert.match(await readFile(join(output,'package/configuration',file+'.example.php'),'utf8'),/'enabled'=>false/);
  const plan=JSON.parse(await readFile(join(output,'package/preparation/plan.json'),'utf8'));
  assert.equal(plan.readyToDeploy,false);assert.equal(plan.serverChangesAuthorized,false);assert.equal(plan.activationAuthorized,false);
- assert.equal(plan.publication.transportImplemented,false);assert.equal(plan.delivery.workflowModified,false);
+ assert.equal(plan.publication.transportImplemented,false);assert.equal(plan.delivery.workflowModified,true);
  assert.equal(plan.deliveryObservation.workflowSha256,hash(await readFile(join(repo,plan.delivery.workflow))));
- assert.equal(plan.deliveryObservation.protectionApplied,false);
+ assert.equal(plan.deliveryObservation.protectionApplied,true);
  const normal=await tree(join(app,'frontend/dist'));
  for(const f of normal){assert(!/developpements|developments|snapshot|publication-key/i.test(f.path));
   if(/\.(js|html)$/i.test(f.path)){const text=await readFile(join(repo,f.path),'utf8');assert(!text.includes('/local-developments/'));assert(!text.includes('developments:read'));assert(!text.includes('development-portfolio-registry'));}

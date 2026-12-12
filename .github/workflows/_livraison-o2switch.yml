@@ -1,8 +1,8 @@
 name: Livraison O2Switch (modèle commun)
 
 # Workflow réutilisable appelé par deploy-connect-o2switch.yml, deploy-rapport-o2switch.yml,
-# deploy-coupe-o2switch.yml, deploy-passeport-immo-o2switch.yml et, pour plusieurs applications en un
-# lancement, deploy-global-o2switch.yml. Modèle éprouvé par Vision : jeton
+# deploy-coupe-o2switch.yml, deploy-passeport-immo-o2switch.yml, ceux de Thermo, Drone, Recherche et
+# Projet et, pour plusieurs applications en un lancement, deploy-global-o2switch.yml. Modèle éprouvé par Vision : jeton
 # d'API cPanel (la double authentification refuse le mot de passe), SSH sur le port 22 avec clé d'hôte
 # épinglée, rsync avec exclusions.
 #
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Exiger un relecteur obligatoire
-        if: inputs.application == 'passeport-immo'
+        if: contains(fromJSON('["passeport-immo","thermo","drone","recherche","projet"]'), inputs.application)
         env:
           GH_TOKEN: ${{ github.token }}
           NOM: ${{ inputs.cible == 'production' && inputs.application || format('{0}-preprod', inputs.application) }}

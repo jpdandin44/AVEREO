@@ -36,10 +36,10 @@ test('préparation : plan consultatif, quatre phases et aucune autorisation dist
  assert.equal(plan.clock.signedMessageFutureToleranceSeconds,5);assert.equal(plan.clock.signedMessageMaximumLifetimeSeconds,30);
 });
 test('préparation : suppression rsync identifiée, protection proposée mais jamais appliquée',async()=>{
- const workflow=await readFile(resolve(app,'../..',plan.delivery.workflow),'utf8');assert.match(workflow,/rsync -az --delete/);
- assert.equal(plan.delivery.status,'blocked_pending_exact_target_and_delete_protection');
- assert.deepEqual(plan.delivery.proposedRsyncProtectAndExclude,['/developpements/***']);assert.equal(plan.delivery.proposalApplied,false);
- assert.equal(plan.delivery.workflowModified,false);assert.equal(plan.delivery.dryRunAndDestinationInventoryRequired,true);
+ const workflow=await readFile(resolve(app,'../..',plan.delivery.workflow),'utf8');assert.match(workflow,/--exclude=\/developpements\//);
+ assert.equal(plan.delivery.status,'delete_protection_in_shared_chain_target_not_qualified');
+ assert.deepEqual(plan.delivery.proposedRsyncProtectAndExclude,['/developpements/***']);assert.equal(plan.delivery.proposalApplied,true);
+ assert.equal(plan.delivery.workflowModified,true);assert.equal(plan.delivery.dryRunAndDestinationInventoryRequired,true);
  assert.equal(plan.delivery.neverUploadWholePrivatePackageUnderWebroot,true);assert.equal(plan.delivery.neverReplaceHostedPlanningTemplateFromOldCopy,true);
  assert(plan.recovery.forbiddenRestoreScope.includes('client_plannings'));assert(plan.recovery.forbiddenRestoreScope.includes('connect_identity_database'));
  assert.equal(plan.recovery.hostedRestorationPerformed,false);assert.equal(plan.recovery.oldIndexMustNeverOverwriteLiveHighWater,true);

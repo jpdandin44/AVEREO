@@ -8,8 +8,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Ordre de publication, repris par les « needs » de deploy-global-o2switch.yml (vérifié par les
 // tests). Passeport Immo précède Rapport.
-export const ORDRE = ['connect', 'coupe', 'passeport-immo', 'rapport'];
-const NOMS = { connect: 'CONNECT', coupe: 'Coupe', 'passeport-immo': 'Passeport Immo', rapport: 'Rapport' };
+export const ORDRE = ['connect', 'coupe', 'passeport-immo', 'rapport', 'thermo', 'drone', 'recherche', 'projet'];
+const NOMS = { connect: 'CONNECT', coupe: 'Coupe', 'passeport-immo': 'Passeport Immo', rapport: 'Rapport',
+  thermo: 'Thermo', drone: 'Drone', recherche: 'Recherche', projet: 'Projet' };
 
 export function selectionner(choix) {
   // Les entrées d'un workflow ne portent pas de tiret : passeport_immo désigne passeport-immo.
