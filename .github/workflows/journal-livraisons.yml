@@ -1,0 +1,53 @@
+name: Journal des livraisons
+
+# Après chaque lancement de livraison, consigne ses reçus sur la branche suivi/recus, que le cockpit
+# relit seul. Ce workflow s'exécute toujours depuis main, sans secret, sans environnement et sans accès
+# au serveur. Un lancement partiel (livraison globale) consigne les applications réellement livrées,
+# car seul un succès produit un reçu.
+
+on:
+  workflow_run:
+    workflows:
+      - Deploy Connect to O2Switch
+      - Deploy Rapport to O2Switch
+      - Deploy Coupe to O2Switch
+      - Deploy Passeport Immo to O2Switch
+      - Deploy Thermo to O2Switch
+      - Deploy Drone to O2Switch
+      - Deploy Recherche to O2Switch
+      - Deploy Projet to O2Switch
+      - Livraison AVEREO Global
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  consigner:
+    # Le filtre par nom ne suffit pas : seuls comptent les lancements manuels des workflows de ce dépôt
+    # (un fork ou une branche peut déclarer un workflow du même nom sur un autre événement).
+    if: >-
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.path, '.github/workflows/deploy-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # pour la branche suivi/recus ; main reste protégée
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer les reçus du lancement
+        uses: actions/download-artifact@v4
+        with:
+          pattern: recu-*
+          path: ${{ runner.temp }}/recus
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Consigner sur la branche suivi/recus
+        env:
+          LANCEMENT: ${{ github.event.workflow_run.id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/recus"
+          node .github/scripts/o2switch/journal.mjs consigner "$RUNNER_TEMP/recus" "$LANCEMENT"
