@@ -39,7 +39,7 @@ test('refuse toute valeur hors format et tout champ en plus', () => {
   const dossier = dossierLivraison('203.0.113.9', 'c'.repeat(64));
   assert.throws(() => produire(dossier, { APPLICATION: 'coupe', CIBLE: 'production', GITHUB_RUN_ID: '999' }), /sourceSha/);
   rmSync(dossier, { recursive: true, force: true });
-  assert.throws(() => integrer(suiviReel, recu('projet', 'production')), /application/);
+  assert.throws(() => integrer(suiviReel, recu('inconnue', 'production')), /application/);
   assert.throws(() => integrer(suiviReel, recu('coupe', 'production', { lancement: 'https://exemple.test/actions/runs/1' })), /lancement/);
   assert.throws(() => integrer(suiviReel, { ...recu('coupe', 'production'), adresse: '203.0.113.9' }), /champs attendus/);
 });

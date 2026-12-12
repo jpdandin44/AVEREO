@@ -5,12 +5,16 @@ title: Évolutions de Saisie unique
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-12-10
+updated: 2026-12-12
 owner: jpdandin
 tags: [avereo, saisie-unique, documentation]
 ---
 
 # Évolutions de Saisie unique
+
+## 2026-12-12
+
+Une [procédure de remplacement de la passerelle CONNECT en préproduction](docs/procedure-remplacement-passerelle-preproduction.md) est préparée après la correction de la PR #224, avec un essai local des entrées PHP de UNI. Elle n'est pas exécutée : la cible garde l'ancien `gate.php`.
 
 ## 2026-12-10 — Identité de société après immatriculation (2.0.1)
 

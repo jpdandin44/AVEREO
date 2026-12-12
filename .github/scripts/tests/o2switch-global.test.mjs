@@ -61,7 +61,7 @@ test('un échec arrête toutes les publications suivantes, quelle que soit la s�
 test('un paquet en échec ou un lancement annulé : rien n’est publié', () => {
   const tout = combinaisons.at(-1);
   for (const paquets of ['failure', 'cancelled', 'skipped']) {
-    assert.deepEqual(Object.values(rejouer(tout, { paquets })), ['skipped', 'skipped', 'skipped', 'skipped']);
+    assert.deepEqual(Object.values(rejouer(tout, { paquets })), ORDRE.map(() => 'skipped'));
   }
   const needs = Object.fromEntries(['paquets', ...ORDRE.map((a) => `publier-${a}`)].map((j) => [j, { result: 'success' }]));
   for (const application of ORDRE) {

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Construit et teste le paquet d'une application, sans aucun secret.
-# Usage : construire.sh <connect|rapport|coupe|passeport-immo> <dossier-sortie>
+# Usage : construire.sh <connect|rapport|coupe|passeport-immo|thermo|drone|recherche|projet> <dossier-sortie>
 # Sortie : <dossier-sortie>/paquet/<dossier>/… selon le plan de publier.sh (public, src, bin,
-# database pour CONNECT ; racine pour Rapport et Coupe ; public et outils pour Passeport Immo).
+# database pour CONNECT ; racine pour Rapport, Coupe, Thermo, Drone, Recherche et Projet ; public et outils pour Passeport Immo).
 set -euo pipefail
 export LC_ALL=C
 application="${1:?application}"; sortie="${2:?dossier de sortie}"
@@ -32,6 +32,22 @@ case "$application" in
     lint_php "$front/public/connect"
     php "$A/avereo-app-$application/tests/connect-gate.php"
     for f in index.html index.php .htaccess connect/entry.php connect/gate.php api/health.php; do
+      test -s "$front/dist/$f" || { echo "Construction $application incomplète : $f" >&2; exit 1; }
+    done
+    cp -a "$front/dist" "$paquet/racine"
+    ;;
+  thermo|drone|recherche|projet)
+    front="$A/avereo-app-$application/frontend"
+    # Le build copie le sas CONNECT partagé dans public/ ; Projet y lance aussi ses tests.
+    ( cd "$front"
+      npm ci
+      if [ "$application" = recherche ]; then npm test; fi
+      npm run build )
+    lint_php "$front/public"
+    php "$A/avereo-platform/tests/connect-gate.php"
+    fichiers=(index.html index.php .htaccess connect/entry.php connect/gate.php connect/logout.php)
+    if [ "$application" = projet ]; then fichiers+=(legacy-app.html api/planning.php api/workspace.php); fi
+    for f in "${fichiers[@]}"; do
       test -s "$front/dist/$f" || { echo "Construction $application incomplète : $f" >&2; exit 1; }
     done
     cp -a "$front/dist" "$paquet/racine"

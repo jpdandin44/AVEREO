@@ -37,7 +37,7 @@ export async function prepareDevelopmentPreproduction(output){
   }
   const workflow=await readFile(join(repo,plan.delivery.workflow));
   const preparation={...plan,deliveryObservation:{workflowSha256:sha(workflow),deleteOptionObserved:/--delete\b/.test(workflow.toString()),
-    observation:'source_only_not_a_remote_target_or_rsync_dry_run',protectionApplied:false}};
+    observation:'source_only_not_a_remote_target_or_rsync_dry_run',protectionApplied:workflow.toString().includes('--exclude=/developpements/')}};
   await writeFile(join(packageRoot,'preparation/plan.json'),JSON.stringify(preparation,null,2),{flag:'wx',mode:0o600});
   const upstreamPaths=[
     'architecture-v1/avereo-app-connect/backend/src/Developments/SignedMessage.php',

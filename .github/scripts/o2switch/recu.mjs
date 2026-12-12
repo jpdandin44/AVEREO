@@ -11,7 +11,8 @@ import { isDeepStrictEqual } from 'node:util';
 
 const DEPOT = 'jpdandin44/AVEREO';
 const SUIVI = 'architecture-v1/avereo-platform/data/suivi-livraisons.json';
-const APPLICATIONS = { connect: 'CONNECT', rapport: 'Rapport', coupe: 'Coupe', 'passeport-immo': 'Passeport Immo' };
+const APPLICATIONS = { connect: 'CONNECT', rapport: 'Rapport', coupe: 'Coupe', 'passeport-immo': 'Passeport Immo',
+  thermo: 'Thermo', drone: 'Drone', recherche: 'Recherche', projet: 'Projet' };
 
 // Un bloc fixe par application et par cible : le registre privé du cockpit désigne chaque bloc par
 // son nom, qui ne doit donc plus changer. Les noms déjà inscrits au registre sont repris.
@@ -24,10 +25,18 @@ export const BLOCS = {
   'coupe/production': 'coupeProduction',
   'passeport-immo/preproduction': 'passeportImmoPreproduction',
   'passeport-immo/production': 'passeportImmoProduction',
+  'thermo/preproduction': 'thermoPreproduction',
+  'thermo/production': 'thermoProduction',
+  'drone/preproduction': 'dronePreproduction',
+  'drone/production': 'droneProduction',
+  'recherche/preproduction': 'recherchePreproduction',
+  'recherche/production': 'rechercheProduction',
+  'projet/preproduction': 'projetPreproduction',
+  'projet/production': 'projetProduction',
 };
 
 const FORMATS = {
-  application: /^(connect|rapport|coupe|passeport-immo)$/,
+  application: /^(connect|rapport|coupe|passeport-immo|thermo|drone|recherche|projet)$/,
   cible: /^(preproduction|production)$/,
   sourceSha: /^[0-9a-f]{40}$/,
   artifactSha256: /^[0-9a-f]{64}$/,

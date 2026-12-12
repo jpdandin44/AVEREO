@@ -5,7 +5,7 @@ title: Suivi de Saisie unique
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-11-30
+updated: 2026-12-12
 owner: jpdandin
 tags: [avereo, saisie-unique, documentation]
 ---
@@ -24,6 +24,8 @@ Le lot transversal du 6 novembre ajoute Mon espace, sans modifier ces événemen
 ## État au 30 novembre 2026
 
 - [État des lieux et audit](docs/02-etat-des-lieux-audit.md) : 14 constats et améliorations par priorité. Priorité 1 : terminer la recette (R3, R4, R5 avec un second compte, R12, contrôles manuels), nettoyer la cible et le poste, corriger la passerelle CONNECT partagée dans un lot séparé, mettre à jour la documentation, enregistrer les événements de revue. Avant toute donnée réelle : décision d'hébergement et de conformité, cloisonnement des dossiers par utilisateur.
+
+- 12 décembre : la passerelle partagée est corrigée dans `main` (PR #224), mais pas encore sur la cible UNI. [Procédure de remplacement](docs/procedure-remplacement-passerelle-preproduction.md) prête, en attente de l'accord sur l'empreinte.
 
 ## Points ouverts
 

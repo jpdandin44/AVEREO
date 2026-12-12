@@ -5,16 +5,20 @@ title: Changelog de Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-12-10
+updated: 2026-12-11
 owner: jpdandin
 tags:
   - projet
   - changelog
 ---
 
-## 2026-12-12 — Consignation automatique des versions livrées (2.0.3)
+## 2026-12-12 — Consignation automatique des versions livrées (2.1.0)
 
 Le publicateur du cockpit peut lire lui-même le suivi de `main`, les reçus consignés sur la branche `suivi/recus` et les `version.json` des sites. [Fonctionnement, limites et activation](docs/consignation-versions.md). Candidat local, non activé : sans le nouveau réglage, le comportement est inchangé.
+
+## 2.0.2 — 11 décembre 2026
+
+La production lit sa propre configuration de planning (`~/.avereo/projet/`) au lieu de celle de la préproduction. Livraison par la chaîne commune, qui ne publie ni ne supprime `developpements/`.
 
 ## 2026-12-10 — Identité de société après immatriculation (2.0.1)
 
