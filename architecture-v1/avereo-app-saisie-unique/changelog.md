@@ -14,7 +14,7 @@ tags: [avereo, saisie-unique, documentation]
 
 ## 2026-12-12
 
-La passerelle CONNECT corrigée par la PR #224 est constatée sur la préproduction : elle y est depuis le 30 novembre ([reçu des livraisons](../avereo-platform/docs/livraisons-20261127-20261204.md)). La [procédure de remplacement](docs/procedure-remplacement-passerelle-preproduction.md) préparée le jour même, qui supposait l'ancien `gate.php` encore en place, est sans objet. Aucun fichier de la cible n'est modifié.
+La passerelle CONNECT corrigée par la PR #224 est constatée sur la préproduction : elle y est depuis le 30 novembre ([reçu des livraisons](../avereo-platform/docs/livraisons-20261127-20261204.md)). La [procédure de remplacement](docs/procedure-remplacement-passerelle-preproduction.md) préparée le jour même, qui supposait l'ancien `gate.php` encore en place, est sans objet. Le contenu des fichiers de la cible n'est pas modifié ; les droits de `gate.php` passent de `666` à `644`.
 
 ## 2026-12-10 — Identité de société après immatriculation (2.0.1)
 

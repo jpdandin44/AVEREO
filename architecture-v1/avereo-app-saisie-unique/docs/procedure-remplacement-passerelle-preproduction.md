@@ -124,6 +124,7 @@ Lecture du 12 décembre 2026, avec l'accord du responsable d'installer l'emprein
 |---|---|
 | `sha256sum private/gate.php` | `e57a86c94c932b4b098c969fa829d4d71e03cb5659d4acda49721f39d3819b90` (11 523 octets, daté du 30 novembre) |
 | Remplacement | aucun : le fichier installé est déjà le candidat |
+| Droits de `private/gate.php` | passés de `666` à `644` avec l'accord du responsable ; empreinte relue inchangée |
 | `/` sans session | 303 vers CONNECT |
 | `connect/entry.php` sans ticket | 403 |
 | `private/app.html`, `private/gate.php` | 404 |
