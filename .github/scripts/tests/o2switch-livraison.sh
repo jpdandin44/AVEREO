@@ -136,6 +136,21 @@ verifier "Passeport : outils de migration hors racine web, en 640" '[ "$(stat -c
 bash "$S/publier.sh" restaurer passeport-immo 500 "$pi" >/dev/null
 verifier "Passeport : retour arrière rétablit le .user.ini du serveur" 'grep -q "memory_limit=512M" "$pi/public/.user.ini"'
 
+# ---------------------------------------------------------------- publier.sh : applications statiques et Projet
+for a in thermo drone recherche projet; do
+  st="$T/$a.avereo.fr"; pa="$T/$a-paquet"; mkdir -p "$st/developpements" "$pa/racine"
+  echo cockpit > "$st/developpements/api.php"; echo ancien > "$st/vieux.txt"; echo neuf > "$pa/racine/index.html"
+  code=0; bash "$S/publier.sh" simuler "$a" "$pa" "$st" > "$T/$a.txt" 2>&1 || code=$?
+  verifier "$a : suppression hors assets/ bloquante" '[ "$code" = 3 ] && grep -q "SUPPRESSION À VALIDER : vieux.txt" "$T/$a.txt"'
+  AUTORISER_SUPPRESSIONS=true bash "$S/publier.sh" publier "$a" "$pa" "$st" >/dev/null
+  verifier "$a : paquet publié" '[ "$(cat "$st/index.html")" = neuf ] && [ ! -e "$st/vieux.txt" ]'
+  if [ "$a" = projet ]; then
+    verifier "projet : cockpit developpements/ jamais retiré" '[ "$(cat "$st/developpements/api.php")" = cockpit ] && ! grep -q "developpements" "$T/$a.txt"'
+  else
+    verifier "$a : aucune exclusion propre à Projet" '[ ! -e "$st/developpements/api.php" ]'
+  fi
+done
+
 # ---------------------------------------------------------------- empreinte
 e1="$(bash "$S/publier.sh" empreinte "$paquet")"; e2="$(bash "$S/publier.sh" empreinte "$paquet")"
 verifier "empreinte : déterministe" '[ "$e1" = "$e2" ] && [[ "$e1" =~ ^[0-9a-f]{64}$ ]]'
@@ -148,7 +163,11 @@ verifier "entrées : préproduction depuis une branche" 'entrees APPLICATION=rap
 verifier "entrées : production refusée hors main" '! entrees APPLICATION=rapport CIBLE=production GITHUB_REF=refs/heads/ma-branche CONFIRMATION="DEPLOYER RAPPORT EN PRODUCTION"'
 verifier "entrées : production refusée sans la phrase exacte" '! entrees APPLICATION=coupe CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="deployer coupe en production"'
 verifier "entrées : production acceptée avec main et la phrase" 'entrees APPLICATION=connect CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER CONNECT EN PRODUCTION"'
-verifier "entrées : application inconnue refusée" '! entrees APPLICATION=projet CIBLE=preproduction GITHUB_REF=refs/heads/x'
+verifier "entrées : application inconnue refusée" '! entrees APPLICATION=inconnue CIBLE=preproduction GITHUB_REF=refs/heads/x'
+for a in thermo drone recherche projet; do
+  verifier "entrées : $a en préproduction" "entrees APPLICATION=$a CIBLE=preproduction GITHUB_REF=refs/heads/x"
+done
+verifier "entrées : phrase de production de Projet" 'entrees APPLICATION=projet CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER PROJET EN PRODUCTION"'
 verifier "entrées : retour_run_id non numérique refusé" '! entrees APPLICATION=rapport CIBLE=preproduction GITHUB_REF=refs/heads/x RETOUR_RUN_ID="1;rm"'
 
 verifier "entrées : phrase de production de Passeport Immo" 'entrees APPLICATION=passeport-immo CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER PASSEPORT-IMMO EN PRODUCTION"'

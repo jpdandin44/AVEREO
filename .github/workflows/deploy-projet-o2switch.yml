@@ -1,126 +1,56 @@
 name: Deploy Projet to O2Switch
 
+# Livraison de Projet en préproduction puis en production, par le modèle commun
+# _livraison-o2switch.yml (SSH/rsync, jeton cPanel, clé d'hôte épinglée, sauvegarde et retour arrière).
+# Procédure et réglages : docs/livraison-o2switch-ssh.md.
+run-name: Livraison projet - ${{ inputs.cible }} - ${{ github.ref_name }} - ${{ github.actor }}
+
 on:
   workflow_dispatch:
     inputs:
-      confirm_production:
-        description: Confirmer la publication après validation en préproduction
-        required: true
+      cible:
+        description: Environnement visé (la production promeut le paquet validé en préproduction sur le même commit)
+        type: choice
+        options: [preproduction, production]
+        default: preproduction
+      confirmation:
+        description: Production uniquement - saisir exactement DEPLOYER PROJET EN PRODUCTION
+        type: string
+        required: false
+        default: ''
+      autoriser_suppressions:
+        description: Accepter les suppressions hors assets/ listées par une simulation précédente
         type: boolean
         default: false
+      autoriser_remplacements:
+        description: Accepter la perte de lignes de .htaccess du serveur, listées par une simulation précédente
+        type: boolean
+        default: false
+      retour_run_id:
+        description: Retour arrière - numéro du lancement dont la sauvegarde doit être republiée (sinon vide)
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
+  actions: read
+  deployments: read
 
 concurrency:
-  group: deploy-projet-o2switch-${{ github.ref }}
-  cancel-in-progress: true
+  group: livraison-projet-${{ inputs.cible }}
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_production == true }}
-    runs-on: ubuntu-latest
-    environment: projet
-    defaults:
-      run:
-        working-directory: architecture-v1/avereo-app-projet/frontend
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
-
-      - name: Build frontend
-        run: npm run build
-
-      - name: Get runner public IP
-        id: runner-ip
-        run: |
-          set -euo pipefail
-          echo "ipv4=$(curl -fsS https://api.ipify.org)" >> "$GITHUB_OUTPUT"
-
-      - name: Whitelist runner IP in cPanel
-        env:
-          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
-          CPANEL_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
-          CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
-          O2SWITCH_PORT: ${{ secrets.O2SWITCH_PORT }}
-          RUNNER_IPV4: ${{ steps.runner-ip.outputs.ipv4 }}
-        run: |
-          bash "$GITHUB_WORKSPACE/.github/scripts/cpanel-ssh-whitelist.sh" add
-          echo "RUNNER_WHITELISTED=1" >> "$GITHUB_ENV"
-
-      - name: Confirm runner IP is whitelisted
-        env:
-          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
-          CPANEL_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
-          CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
-          O2SWITCH_PORT: ${{ secrets.O2SWITCH_PORT }}
-          RUNNER_IPV4: ${{ steps.runner-ip.outputs.ipv4 }}
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/cpanel-ssh-whitelist.sh" list
-
-      - name: Configure SSH agent
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.O2SWITCH_SSH_KEY }}
-
-      - name: Validate remote target path
-        run: |
-          set -euo pipefail
-          PORT="${{ secrets.O2SWITCH_PORT }}"
-          if [ -z "$PORT" ]; then PORT=8888; fi
-          TARGET="${{ secrets.O2SWITCH_TARGET_PATH }}"
-          if [ -z "$TARGET" ]; then
-            echo "O2SWITCH_TARGET_PATH secret is required for environment 'projet'." >&2
-            exit 1
-          fi
-          ssh -o BatchMode=yes \
-            -o PasswordAuthentication=no \
-            -o StrictHostKeyChecking=no \
-            -p "${PORT}" \
-            "${{ secrets.O2SWITCH_USER }}@${{ secrets.O2SWITCH_HOST }}" \
-            "mkdir -p \"$TARGET\" && test -w \"$TARGET\" && pwd"
-
-      - name: Deploy with rsync
-        run: |
-          set -euo pipefail
-          PORT="${{ secrets.O2SWITCH_PORT }}"
-          if [ -z "$PORT" ]; then PORT=8888; fi
-          TARGET="${{ secrets.O2SWITCH_TARGET_PATH }}"
-          if [ -z "$TARGET" ]; then
-            echo "O2SWITCH_TARGET_PATH secret is required for environment 'projet'." >&2
-            exit 1
-          fi
-          rsync -az --delete \
-            -e "ssh -p ${PORT} -o StrictHostKeyChecking=no" \
-            ./dist/ \
-            "${{ secrets.O2SWITCH_USER }}@${{ secrets.O2SWITCH_HOST }}:${TARGET}/"
-
-      - name: Verify public deployment
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/verify-public-spa.sh" "projet" "https://projet.avereo.fr"
-
-      - name: Remove runner IP from cPanel whitelist
-        if: always()
-        env:
-          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
-          CPANEL_PASSWORD: ${{ secrets.CPANEL_PASSWORD }}
-          CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
-          O2SWITCH_PORT: ${{ secrets.O2SWITCH_PORT }}
-          RUNNER_IPV4: ${{ steps.runner-ip.outputs.ipv4 }}
-        run: |
-          set -euo pipefail
-          if [ "${RUNNER_WHITELISTED:-0}" != "1" ] || [ -z "${RUNNER_IPV4:-}" ]; then
-            echo "Runner IP was not added; skipping cPanel whitelist cleanup."
-            exit 0
-          fi
-          bash "$GITHUB_WORKSPACE/.github/scripts/cpanel-ssh-whitelist.sh" remove
+  livraison:
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: projet
+      cible: ${{ inputs.cible }}
+      confirmation: ${{ inputs.confirmation }}
+      autoriser_suppressions: ${{ inputs.autoriser_suppressions }}
+      autoriser_remplacements: ${{ inputs.autoriser_remplacements }}
+      retour_run_id: ${{ inputs.retour_run_id }}
+    # Sans transmission explicite, le modèle réutilisable ne voit aucun secret, pas même ceux
+    # de son environnement GitHub. Les secrets d'environnement restent prioritaires.
+    secrets: inherit

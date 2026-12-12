@@ -26,7 +26,7 @@ case "$application" in
     grep -q '"status":"ok"' <<<"$sante" || echec "CONNECT n'est pas en état ok : $sante"
     ok "sonde de santé : status ok"
     ;;
-  rapport|coupe)
+  rapport|coupe|thermo|drone|recherche|projet)
     entetes="$(mktemp)"; trap 'rm -f "$entetes"' EXIT
     code="$("${curl_strict[@]}" -D "$entetes" -o /dev/null -w '%{http_code}' "$site/")" || echec "$site/ injoignable"
     [ "$code" = 303 ] || echec "$site/ répond $code au lieu de 303 vers CONNECT"
@@ -35,6 +35,9 @@ case "$application" in
     code="$("${curl_strict[@]}" -o /dev/null -w '%{http_code}' "$site/connect/entry.php")" || echec "entrée injoignable"
     [ "$code" = 403 ] || echec "$site/connect/entry.php répond $code sans ticket (403 attendu)"
     ok "entrée sans ticket refusée (403)"
+    # Thermo, Drone, Recherche et Projet n'ont pas de sonde de santé : le secret de lancement ne se
+    # vérifie qu'en ouvrant l'application depuis CONNECT, pendant la recette.
+    case "$application" in rapport|coupe) ;; *) exit 0 ;; esac
     sante="$("${curl_strict[@]}" -f "$site/api/health.php")" || echec "sonde de santé injoignable"
     grep -q '"authConfigured":true' <<<"$sante" || echec "authentification CONNECT non configurée : $sante"
     # Rapport stocke ses dossiers côté serveur ; Coupe fonctionne aujourd'hui sans base en production (constat E2).
