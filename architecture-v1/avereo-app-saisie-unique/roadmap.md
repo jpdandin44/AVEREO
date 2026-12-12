@@ -25,7 +25,7 @@ Le lot transversal du 6 novembre ajoute Mon espace, sans modifier ces événemen
 
 - [État des lieux et audit](docs/02-etat-des-lieux-audit.md) : 14 constats et améliorations par priorité. Priorité 1 : terminer la recette (R3, R4, R5 avec un second compte, R12, contrôles manuels), nettoyer la cible et le poste, corriger la passerelle CONNECT partagée dans un lot séparé, mettre à jour la documentation, enregistrer les événements de revue. Avant toute donnée réelle : décision d'hébergement et de conformité, cloisonnement des dossiers par utilisateur.
 
-- 12 décembre : la passerelle partagée est corrigée dans `main` (PR #224), mais pas encore sur la cible UNI. [Procédure de remplacement](docs/procedure-remplacement-passerelle-preproduction.md) prête, en attente de l'accord sur l'empreinte.
+- 12 décembre : la passerelle corrigée (PR #224) est sur la cible UNI depuis le 30 novembre ([reçu des livraisons](../avereo-platform/docs/livraisons-20261127-20261204.md)) ; empreinte relue le 12 décembre, [détail](docs/procedure-remplacement-passerelle-preproduction.md). Le constat A1 n'a plus d'action sur la préproduction UNI.
 
 ## Points ouverts
 
