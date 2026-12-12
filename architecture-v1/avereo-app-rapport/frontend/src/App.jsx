@@ -496,7 +496,7 @@ function BandeauSession({ etat }) {
     return (
       <p role="status" className="notice warning session-banner">
         <WifiOff size={18} aria-hidden="true" />
-        <span>Hors ligne. Le brouillon reste enregistré sur ce téléphone ; la sauvegarde en ligne, les photos originales et les exports reprendront au retour du réseau.</span>
+        <span>Hors ligne. Gardez le dossier ouvert et vérifiez l’état du brouillon sur cet appareil ; la sauvegarde en ligne, les photos originales et les exports reprendront au retour du réseau.</span>
       </p>
     );
   }
@@ -2076,7 +2076,7 @@ function OnlineSyncPanel({
       <section className="panel online-panel preview-panel">
         <div>
           <span className="eyebrow">Mode preversion</span>
-          <h3>Brouillon enregistre sur cet appareil</h3>
+          <h3>Brouillon sur cet appareil</h3>
           <p>
             La connexion AVEREO et la copie serveur sont temporairement desactivees. Effacer les donnees du navigateur
             supprimera le brouillon local ; conservez une copie avec l'export JSON.
