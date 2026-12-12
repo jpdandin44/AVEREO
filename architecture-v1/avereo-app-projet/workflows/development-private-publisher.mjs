@@ -7,6 +7,7 @@ import {exportDevelopmentSnapshot} from './development-snapshot-export.mjs';
 import {openDevelopmentSnapshotStore,sealDevelopmentSnapshot} from './development-snapshot-store.mjs';
 import {signPublisherStatus,readPublisherStatus} from './development-publisher-status.mjs';
 import {developmentPortfolio} from './development-versions.mjs';
+import {readDeliveries} from './development-deliveries.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const within=(root,file)=>{const p=relative(root,file);return !!p&&!p.startsWith('..')&&!isAbsolute(p);};
 async function privatePath(file,root,{directory=false,limit=32*1024*1024}={}){
@@ -77,16 +78,19 @@ export async function runPrivatePublisher(config,{requestGithub,exportSnapshot=e
  const status=async(ok)=>{const s={schema:'avereo-private-publisher-status',version:1,mode:'scheduled',status:ok?'ok':'failed',startedAt,finishedAt:now(),lastSuccessAt:ok?now():previousStatus?.lastSuccessAt||null,githubObservedAt,sourcesReceivedAt,sourceDigest,sequence,intervalSeconds:config.intervalSeconds,errorCode:ok?'':'publication_failed',credentialExpiresAt};await atomic(statusFile,JSON.stringify(signPublisherStatus(s,key)));};
  try{
   const store=await openDevelopmentSnapshotStore({directory:paths.storageDirectory,key,publicRoots:config.publicRoots}),previous=await store.readCurrent();sequence=previous.data.sequence;
-  const registryBytes=await readFile(paths.registryFile),receiptBytes=await readFile(paths.sourceReceiptFile),registry=JSON.parse(registryBytes),receipt=JSON.parse(receiptBytes);
+  const registryBytes=await readFile(paths.registryFile),receiptBytes=await readFile(paths.sourceReceiptFile),receipt=JSON.parse(receiptBytes);let registry=JSON.parse(registryBytes);
   if(receipt.schema!=='avereo-private-source-receipt'||receipt.version!==1||!Number.isFinite(Date.parse(receipt.receivedAt))||Date.parse(receipt.receivedAt)>Date.parse(now())+60000||!receipt.sourceHashes||registry.entries?.some(e=>e.writable!==false))throw Error('source_receipt_required');
   sourcesReceivedAt=receipt.receivedAt;
+  const discovery=config.githubDiscovery||registry.githubRefresh?.discovery||null;
+  const request=requestGithub||githubReadRequest(token,{repositories:config.repositories,owner:discovery?.enabled?discovery.owner:null,onExpiry:value=>{credentialExpiresAt=value;}});
+  // Livraisons lues par le publicateur lui-même ; sans ce réglage, seules les sources admises comptent.
+  let admitted=receipt.sourceHashes,ignoredReceipts=[];
+  if(config.deliveries){const d=await readDeliveries(registry,{config:config.deliveries,directory:join(paths.workDirectory,'livraisons'),request});registry=d.registry;admitted={...admitted,...d.hashes};ignoredReceipts=d.ignored;}
   const input=new Map([[paths.registryFile,hash(registryBytes)],[paths.sourceReceiptFile,hash(receiptBytes)]]);
-  for(const e of registry.entries){const p=await privatePath(resolve(e.root,e.file),root);if(!receipt.sourceHashes[p])throw Error('source_not_admitted');const h=hash(await readFile(p));if(receipt.sourceHashes[p]!==h)throw Error('admitted_source_changed');input.set(p,h);}
+  for(const e of registry.entries){const p=await privatePath(resolve(e.root,e.file),root);if(!admitted[p])throw Error('source_not_admitted');const h=hash(await readFile(p));if(admitted[p]!==h)throw Error('admitted_source_changed');input.set(p,h);}
   for(const k of ['evidenceQualificationFile','patrimonyObservationFile'])if(registry[k]){const p=await privatePath(registry[k],root);input.set(p,hash(await readFile(p)));}
   sourceDigest=hash(JSON.stringify([...input].sort()));
   const cacheBytes=await readFile(paths.githubCacheFile),cache=JSON.parse(cacheBytes);
-  const discovery=config.githubDiscovery||registry.githubRefresh?.discovery||null;
-  const request=requestGithub||githubReadRequest(token,{repositories:config.repositories,owner:discovery?.enabled?discovery.owner:null,onExpiry:value=>{credentialExpiresAt=value;}});
   const github=await collectGithubSnapshot(cache,{repositories:config.repositories,discovery,request,now});githubObservedAt=github.observedAt;
   github.method='scheduled_private_host_read_only_github_get';github.refresh.mode='scheduled_private_host';
   const githubBytes=JSON.stringify(github);if(Buffer.byteLength(githubBytes)>16*1024*1024)throw Error('github_cache_capacity_exceeded');
@@ -113,7 +117,7 @@ export async function runPrivatePublisher(config,{requestGithub,exportSnapshot=e
    sequence=next.sequence;published=true;
   }
   await atomic(paths.githubCacheFile,githubBytes);await status(true);
-  return{status:'ok',published,sequence,githubObservedAt,sourcesReceivedAt,sourceDigest};
+  return{status:'ok',published,sequence,githubObservedAt,sourcesReceivedAt,sourceDigest,...(ignoredReceipts.length?{ignoredReceipts}:{})};
  }catch{if(transaction){try{await transaction.store.restorePrevious({expectedCurrentHash:transaction.hash,expectedPreviousHash:transaction.previous.index.current.hash});sequence=transaction.previous.data.sequence;}catch{}}
   await status(false);throw Error('private_publication_failed_check_signed_state');}
  finally{const a=await lock.stat(),b=await lstat(lockFile);if(a.ino===b.ino&&a.dev===b.dev){await lock.close();await unlink(lockFile);}else{await lock.close();throw Error('publisher_lock_replaced');}}

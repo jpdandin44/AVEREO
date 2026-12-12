@@ -109,6 +109,10 @@ La commande remplace un seul bloc, fixe pour chaque application et chaque cible.
 
 Pour les blocs à inscrire, la commande d'intégration affiche la ligne à ajouter à `construire-registre.mjs`. Ensuite, plus aucune ligne n'est nécessaire.
 
+#### Consignation automatique
+
+Après chaque lancement de livraison, le workflow « Journal des livraisons » consigne aussi le reçu sur la branche `suivi/recus`, sans PR. Une fois la [lecture activée sur le cockpit](../architecture-v1/avereo-app-projet/docs/consignation-versions.md), les commandes ci-dessus et l'envoi manuel ne sont plus nécessaires pour les livraisons. Elles restent le mode de secours.
+
 #### Promotion après un reçu
 
 La production accepte une préproduction réussie sur un commit antérieur si les seuls fichiers différents sont les suivis de livraison : `architecture-v1/avereo-platform/data/suivi-livraisons.json` et `architecture-v1/avereo-platform/docs/livraisons-*.md`. Ils n'entrent dans aucun paquet. Le reçu de préproduction peut donc être fusionné avant la production (choix du responsable, 05/12/2026).
