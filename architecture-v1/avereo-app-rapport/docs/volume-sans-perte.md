@@ -5,10 +5,14 @@ title: Volume des dossiers complets sans perte
 status: active
 version: git
 created: 2026-11-21
-updated: 2026-11-22
+updated: 2026-12-12
 owner: jpdandin
 tags: [rapport, passeport, volume, integrite, local]
 ---
+
+## 12 décembre — Grand brouillon fictif qualifié sur le correctif
+
+[Contrat, preuves et revue locale](sauvegarde-reprise-brouillon.md) : import, sauvegarde et reprise de 90 000 000 octets fictifs, 14 observations/28 photos et préparations/12 plans, contenu normalisé identique par empreinte avec délais imposés. Refus de quota testé sans perte des anciennes copies. Le plafond de 100 000 000 octets reste inchangé ; ni capacité générale, ni Android physique, ni dossier réel qualifiés. R12-18 reste ouvert.
 
 # Volume des dossiers complets sans perte
 

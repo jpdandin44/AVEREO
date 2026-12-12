@@ -5,13 +5,17 @@ title: Matrice de migration fonctionnelle
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-08
+updated: 2026-12-12
 owner: jpdandin
 tags:
   - rapport
   - migration
   - fonctionnalites
 ---
+
+## 12 décembre — Correctif du brouillon sans migration
+
+[Contrat, preuves et revue locale](sauvegarde-reprise-brouillon.md) : base et clés historiques inchangées, aucune suppression ou réécriture préalable. Seule la copie active est actualisée après écriture confirmée ; échec d’import conserve la dernière copie exploitable. File et contexte éphémères hors JSON/SQL ; contenu complet, originaux, préparations, métadonnées et repères conservés sur le cas fictif. Aucun transfert réel, schéma, droit ou circuit Word/PDF changé.
 
 ## 2026-12-08 — Compatibilité de la suite
 

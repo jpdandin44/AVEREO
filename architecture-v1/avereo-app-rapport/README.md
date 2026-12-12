@@ -5,13 +5,17 @@ title: Rapport AVEREO Pro
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-12-08
+updated: 2026-12-12
 owner: jpdandin
 tags:
   - rapport
   - application
   - connect
 ---
+
+## 12 décembre — Correctif de brouillon disponible en local
+
+Rapport 2.0.2 prépare la sauvegarde et la reprise robustes : attente réelle, une seule copie active, anciennes copies lisibles et états visibles dans les deux parcours. [Contrat, preuves et revue locale](docs/sauvegarde-reprise-brouillon.md). Revue humaine locale sur copies fictives à effectuer ; aucun déploiement de ce candidat. Les états des livraisons antérieures ci-dessous restent historiques.
 
 ## Suite locale du 8 décembre
 

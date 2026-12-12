@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { completeLocalCopy } from './completeLocalCopy.js';
 import { saveAs, checkDownloadAuthorization } from './saveAs.js';
 import { localBackupRequired, sameLocalBackupVersion, warnBeforeUnload } from './localBackupProtection.js';
+import { SupersededDraftError } from './draftStorage.js';
 import './localBackupProtection.css';
 
 function BackupConfirmation({ pending, stale, busy, onCancel, onConfirm }) {
@@ -40,7 +41,9 @@ export function useLocalBackupProtection({ persistDraft, fileNameForReport }) {
   useEffect(() => {
     const preserve = () => {
       if (document.visibilityState === 'hidden' && latest.current) {
-        persistDraft(latest.current).catch(() => setError('Le brouillon automatique n’a pas pu être actualisé. Gardez le dossier ouvert et enregistrez une copie JSON.'));
+        persistDraft(latest.current).catch(error => {
+          if (!(error instanceof SupersededDraftError)) setError('Le brouillon automatique n’a pas pu être actualisé. Gardez le dossier ouvert et enregistrez une copie JSON.');
+        });
       }
     };
     document.addEventListener('visibilitychange', preserve);

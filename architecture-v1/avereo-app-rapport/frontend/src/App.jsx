@@ -38,8 +38,10 @@ import TechnicalMissionStep from './TechnicalMissionStep.jsx';
 import ReportTypeChooser from './ReportTypeChooser.jsx';
 import { TECHNICAL_STEPS, isTechnicalReport, canCreateTechnicalReport, newTechnicalReport } from './technicalReport.js';
 import './technicalReport.css';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { del as idbDel, get as idbGet, set as idbSet } from 'idb-keyval';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { get as idbGet, set as idbSet } from 'idb-keyval';
+import { createDraftStorage, SupersededDraftError } from './draftStorage.js';
+import DraftStorageStatus, { DraftRecoveryStatus } from './DraftStorageStatus.jsx';
 import {
   completeOAuthLogin,
   getAuthConfig,
@@ -80,7 +82,6 @@ import { requireReportContent, reportExportBlob } from './reportFiles.js';
 import { observationGravities } from './testReportCopy.js';
 import RgaMap from './RgaMap.jsx';
 import { readRgaTransfer, RGA_TRANSFER_KEY } from './rgaContext.js';
-import { latestDraft } from './draftRecovery.js';
 import {
   HABITOLOGIE_PROTOCOL_STAGES,
   visitProtocolStages,
@@ -134,8 +135,6 @@ import {
 } from 'lucide-react';
 import { etatSession, lienReconnexion, lireIdentite, memoriserIdentite, oublierIdentite } from './sessionHorsLigne.js';
 
-const DRAFT_KEY = 'avereo-rapport-draft-v2';
-const LEGACY_DRAFT_KEY = 'draftReport';
 const ONLINE_SYNC_ENABLED = import.meta.env.VITE_ENABLE_ONLINE_SYNC === 'true';
 
 const emptyObservation = () => ({
@@ -279,53 +278,7 @@ function normalizeObservation(obs) {
   };
 }
 
-async function saveDraft(report) {
-  const payload = { ...report, updatedAt: new Date().toISOString() };
-  try {
-    await withTimeout(idbSet(DRAFT_KEY, payload), 800);
-    await withTimeout(idbSet(LEGACY_DRAFT_KEY, payload), 800);
-  } catch {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
-    localStorage.setItem(LEGACY_DRAFT_KEY, JSON.stringify(payload));
-  }
-  return payload;
-}
-
-async function loadDraft() {
-  const candidates = [];
-  for (const key of [DRAFT_KEY, LEGACY_DRAFT_KEY]) {
-    try { candidates.push(JSON.parse(localStorage.getItem(key))); }
-    catch { /* A malformed or blocked fallback must not hide the IndexedDB copy. */ }
-  }
-  try {
-    candidates.push(await withTimeout(idbGet(DRAFT_KEY), 800));
-    candidates.push(await withTimeout(idbGet(LEGACY_DRAFT_KEY), 800));
-  } catch {
-    // The fallback remains usable if IndexedDB is unavailable.
-  }
-  const draft = latestDraft(candidates);
-  return draft ? normalizeStoredDraft(draft) : null;
-}
-
-async function removeDraft() {
-  try {
-    await withTimeout(idbDel(DRAFT_KEY), 800);
-    await withTimeout(idbDel(LEGACY_DRAFT_KEY), 800);
-  } catch {
-    // localStorage cleanup runs below even when IndexedDB is unavailable.
-  }
-  localStorage.removeItem(DRAFT_KEY);
-  localStorage.removeItem(LEGACY_DRAFT_KEY);
-}
-
-function withTimeout(promise, timeoutMs) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => {
-      window.setTimeout(() => reject(new Error('storage timeout')), timeoutMs);
-    }),
-  ]);
-}
+const draftStorage = createDraftStorage({ get: idbGet, set: idbSet, normalize: normalizeStoredDraft });
 
 
 
@@ -543,7 +496,7 @@ function BandeauSession({ etat }) {
     return (
       <p role="status" className="notice warning session-banner">
         <WifiOff size={18} aria-hidden="true" />
-        <span>Hors ligne. Le brouillon reste enregistré sur ce téléphone ; la sauvegarde en ligne, les photos originales et les exports reprendront au retour du réseau.</span>
+        <span>Hors ligne. Gardez le dossier ouvert et vérifiez l’état du brouillon sur cet appareil ; la sauvegarde en ligne, les photos originales et les exports reprendront au retour du réseau.</span>
       </p>
     );
   }
@@ -693,7 +646,7 @@ function CompletionPanel({ report, validation }) {
   );
 }
 
-function HomePage({ draft, onNew, onResume, onlineSyncEnabled, accessToken, onOpenOnline, onLoadFile, onBackup, profileLoading, canCreate = true }) {
+function HomePage({ draft, draftLoading, onNew, onResume, onlineSyncEnabled, accessToken, onOpenOnline, onLoadFile, onBackup, profileLoading, canCreate = true }) {
   const hasDraft = Boolean(draft);
   return (
     <div className="screen">
@@ -716,15 +669,15 @@ function HomePage({ draft, onNew, onResume, onlineSyncEnabled, accessToken, onOp
             </div>
           )}
           <div className="home-actions">
-            <button className="button primary" type="button" onClick={onNew} disabled={profileLoading || !canCreate}>
+            <button className="button primary" type="button" onClick={onNew} disabled={draftLoading || profileLoading || !canCreate}>
               <Plus size={18} />
               Nouveau rapport
             </button>
-            <button className="button secondary" type="button" onClick={onResume} disabled={!hasDraft}>
+            <button className="button secondary" type="button" onClick={onResume} disabled={draftLoading || !hasDraft}>
               <RotateCcw size={18} />
               Reprendre
             </button>
-            <ReportImport draft={draft} onLoad={onLoadFile} onBackup={onBackup} />
+            <ReportImport draft={draft} onLoad={onLoadFile} onBackup={onBackup} disabled={draftLoading} />
           </div>
           {profileLoading && <p role="status">Lecture du profil CONNECT pour un nouveau dossier… La reprise et le chargement de vos dossiers restent disponibles.</p>}
           {hasDraft && (
@@ -735,7 +688,7 @@ function HomePage({ draft, onNew, onResume, onlineSyncEnabled, accessToken, onOp
           )}
         </section>
 
-        {onlineSyncEnabled && <OnlineReports token={accessToken} draft={draft} onOpen={onOpenOnline} onBackup={onBackup} />}
+        {onlineSyncEnabled && !draftLoading && <OnlineReports token={accessToken} draft={draft} onOpen={onOpenOnline} onBackup={onBackup} />}
         <section className="panel checklist-panel">
           <h3>Controle rapide</h3>
           <ul>
@@ -2123,7 +2076,7 @@ function OnlineSyncPanel({
       <section className="panel online-panel preview-panel">
         <div>
           <span className="eyebrow">Mode preversion</span>
-          <h3>Brouillon enregistre sur cet appareil</h3>
+          <h3>Brouillon sur cet appareil</h3>
           <p>
             La connexion AVEREO et la copie serveur sont temporairement desactivees. Effacer les donnees du navigateur
             supprimera le brouillon local ; conservez une copie avec l'export JSON.
@@ -2219,6 +2172,9 @@ function ReportWizard({
   onReportChange,
   onActivityChange,
   onLocalBackup,
+  persistDraft,
+  replaceDraft,
+  draftStatus,
 }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [technicalObservationId, setTechnicalObservationId] = useState('');
@@ -2266,10 +2222,10 @@ function ReportWizard({
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      saveDraft(report).catch(() => undefined);
+      persistDraft(report).catch(() => undefined); // Visible status is published by the store.
     }, 700);
     return () => window.clearTimeout(timeout);
-  }, [report]);
+  }, [report, persistDraft]);
 
   const notify = (message) => {
     setToast(message);
@@ -2277,11 +2233,15 @@ function ReportWizard({
   };
 
   const handleSave = async () => {
-    const saved = await saveDraft(report);
-    // Do not replace input entered while storage was completing.
-    setReport(current => current === report ? saved : current);
-    notify('Brouillon enregistre.');
-    return saved;
+    try {
+      const saved = await persistDraft(report);
+      // Do not replace input entered while storage was completing.
+      setReport(current => current === report ? saved : current);
+      return saved;
+    } catch (error) {
+      if (!(error instanceof SupersededDraftError)) notify('Brouillon non enregistré. Gardez le dossier ouvert et exportez une copie JSON.');
+      return null;
+    }
   };
 
   const handleOnlineSave = async () => {
@@ -2315,7 +2275,7 @@ function ReportWizard({
       setOnlineFeedback({ tone: 'progress', title: 'Réponse du serveur reçue',
         message: 'Actualisation du brouillon sur cet appareil avant d’afficher le résultat de la sauvegarde.' });
       let localDraftFailed = false;
-      try { await saveDraft(updated); } catch { localDraftFailed = true; }
+      try { await persistDraft(updated); } catch { localDraftFailed = true; }
       if (controller.signal.aborted || reportGeneration.current !== generation) return;
       setLastOnlineSave({ saved, confirmedReport: edited ? null : updated, localDraftFailed });
       setOnlineFeedback(null);
@@ -2394,11 +2354,11 @@ function ReportWizard({
 
   const loadFile = async loaded => {
     const normalized = deepMergeReport(initialReport, loaded);
-    await saveDraft(normalized);
     reportGeneration.current += 1;
     onlineRequest.current?.abort();
     onlineRequest.current = null;
     setOnlineSaving(false);
+    await replaceDraft(normalized);
     setLastOnlineSave(null);
     setOnlineFeedback({ tone: 'info', title: 'Copie locale chargée',
       message: 'Une sauvegarde en ligne créera un nouveau dossier sous votre compte.' });
@@ -2411,7 +2371,7 @@ function ReportWizard({
   };
 
   const returnToHome = async () => {
-    try { await saveDraft(report); await onHome(); }
+    try { await persistDraft(report); await onHome(); }
     catch { notify('Brouillon non enregistré. Exportez une copie JSON avant de quitter.'); }
   };
 
@@ -2489,10 +2449,11 @@ function ReportWizard({
         canRetry={authenticated && editable && !onlineSaving && photoTransfers === 0
           && (feedback?.tone === 'error' || Boolean(lastOnlineSave && report !== lastOnlineSave.confirmedReport))} />}
 
-      <footer className="action-bar">
+      <footer className="action-bar draft-action-bar">
+        <DraftStorageStatus status={draftStatus} report={report} onRetry={handleSave} />
         <ReportAccountMenu onLocalCopy={handleExportJson} onHome={returnToHome} onLogout={async (event) => {
           event.preventDefault();
-          try { await saveDraft(report); oublierIdentite(localStorage); window.location.assign('/connect/logout.php'); }
+          try { await persistDraft(report); oublierIdentite(localStorage); window.location.assign('/connect/logout.php'); }
           catch { notify('Brouillon non enregistré. Exportez une copie JSON avant de vous déconnecter.'); }
         }} />
         <nav aria-label="Navigation entre les étapes">
@@ -2600,7 +2561,19 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   // 'ok' | 'horsLigne' | 'expiree' : application installée utilisée sans réseau, puis reconnexion (sessionHorsLigne.js).
   const [sessionEtat, setSessionEtat] = useState('ok');
-  const backupProtection = useLocalBackupProtection({ persistDraft: saveDraft, fileNameForReport: reportJsonFilename });
+  const [draftScope, setDraftScope] = useState(draftStorage.getScope);
+  const [draftRecovery, setDraftRecovery] = useState({ pending: true, report: null, errors: [] });
+  const [reportActivity, setReportActivity] = useState(false);
+  const draftStatus = useSyncExternalStore(draftStorage.subscribe, draftStorage.getSnapshot);
+  const persistDraft = useCallback(report => draftStorage.save(report, { scope: draftScope }), [draftScope]);
+  const replaceDraft = useCallback(async report => {
+    try { return await draftStorage.replace(report); }
+    finally { setDraftScope(draftStorage.getScope()); }
+  }, []);
+  const backupProtection = useLocalBackupProtection({ persistDraft, fileNameForReport: reportJsonFilename });
+  useLayoutEffect(() => {
+    backupProtection.setBusy(reportActivity || draftStatus.pending > 0);
+  }, [reportActivity, draftStatus.pending, backupProtection.setBusy]);
 
   useEffect(() => {
     if (!ONLINE_SYNC_ENABLED) return;
@@ -2643,14 +2616,19 @@ export default function App() {
 
 
   useEffect(() => {
-    loadDraft()
-      .then((loaded) => {
-        setDraft(loaded);
-        backupProtection.setReport(loaded);
-        setInitialWizardData(loaded || initialReport);
-        setAppState('home');
-      })
-      .catch(() => setAppState('home'));
+    let active = true;
+    const update = recovery => {
+      if (!active) return;
+      setDraftRecovery(recovery);
+      if (recovery.report || (!recovery.pending && !recovery.errors.length)) {
+        setDraft(recovery.report);
+        backupProtection.setReport(recovery.report);
+        setInitialWizardData(recovery.report || initialReport);
+      }
+      setAppState('home');
+    };
+    draftStorage.load({ onProgress: update });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -2743,7 +2721,7 @@ export default function App() {
   }, [authUser?.provider, authUser?.id, authUser?.profileAccess?.profile?.id, authUser?.profileAccess?.profile?.name, authUser?.profileAccess?.profile?.template]);
 
   const startNew = async (context = null) => {
-    if (connectedDefault.loading || !canReportAction(authUser, 'create')) return;
+    if (draftRecovery.pending || draftStatus.pending > 0 || connectedDefault.loading || !canReportAction(authUser, 'create')) return;
     if (context?.categorie === DEFAULT_CATEGORY && !canCreateTechnicalReport(authUser)) return;
     setNewContext(context);
     if (draft) {
@@ -2760,11 +2738,11 @@ export default function App() {
   const confirmNew = async () => {
     if (connectedDefault.loading || !canReportAction(authUser, 'create')) return;
     if (newContext?.categorie === DEFAULT_CATEGORY && !canCreateTechnicalReport(authUser)) return;
-    await removeDraft();
     const initial = newReport(newContext?.categorie);
-    setCreationProfileNotice(isTechnicalReport(initial) ? '' : connectedDefault.notice);
     const fresh = deepMergeReport(initial, { ...initial, ...(newContext || {}) });
-    setDraft(null);
+    try { await replaceDraft(fresh); } catch { return; }
+    setCreationProfileNotice(isTechnicalReport(initial) ? '' : connectedDefault.notice);
+    setDraft(fresh);
     setInitialWizardData(fresh);
     setNewWizard(true);
     setConfirmReset(false);
@@ -2778,10 +2756,21 @@ export default function App() {
   };
 
   const goHome = async () => {
-    const loaded = await loadDraft();
-    setDraft(loaded);
-    setInitialWizardData(loaded || initialReport);
+    const recovery = await draftStorage.load({ onProgress: setDraftRecovery });
+    if (recovery.report || !recovery.errors.length) {
+      setDraft(recovery.report);
+      setInitialWizardData(recovery.report || initialReport);
+    }
     setAppState('home');
+  };
+
+  const retryRecovery = async () => {
+    const recovery = await draftStorage.load({ onProgress: setDraftRecovery });
+    if (recovery.report || !recovery.errors.length) {
+      setDraft(recovery.report);
+      setInitialWizardData(recovery.report || initialReport);
+      backupProtection.setReport(recovery.report);
+    }
   };
 
   if (appState === 'loading') {
@@ -2804,6 +2793,13 @@ export default function App() {
     <>
       {ONLINE_SYNC_ENABLED && <BandeauSession etat={sessionEtat} />}
       {backupProtection.view}
+      {appState === 'home' && <DraftRecoveryStatus recovery={draftRecovery} onRetry={retryRecovery} />}
+      {appState === 'home' && draftStatus.pending > 0 && <div className="draft-recovery-status notice" role="status">
+        <span className="save-feedback-spinner" role="progressbar" aria-label="Enregistrement du brouillon en cours" /> Enregistrement du brouillon en cours… Gardez cette page ouverte.
+      </div>}
+      {appState === 'home' && draftStatus.phase === 'error' && <div className="draft-recovery-status notice">
+        <p role="alert">{draftStatus.error.message}</p>
+      </div>}
       {appState === 'home' && rgaImport && <section className="risk-summary" style={{ maxWidth: '960px', margin: '24px auto' }}>
         <h2>Recherche RGA prête à reprendre</h2>
         <p>{rgaImport.adresse_logement}</p>
@@ -2821,6 +2817,7 @@ export default function App() {
       {appState === 'home' && (
         <HomePage
           draft={draft}
+          draftLoading={draftRecovery.pending}
           onNew={() => setChooseReportType(true)}
           profileLoading={connectedDefault.loading}
           canCreate={canReportAction(authUser, 'create')}
@@ -2829,7 +2826,7 @@ export default function App() {
           accessToken={accessToken}
           onLoadFile={async loaded => {
             const normalized = deepMergeReport(initialReport, loaded);
-            await saveDraft(normalized);
+            await replaceDraft(normalized);
             setDraft(normalized);
             setInitialWizardData(normalized);
             setNewWizard(false);
@@ -2838,7 +2835,7 @@ export default function App() {
           onOpenOnline={async (loaded) => {
             requireReportContent(loaded);
             const normalized = deepMergeReport(initialReport, loaded);
-            await saveDraft(normalized);
+            await replaceDraft(normalized);
             setDraft(normalized);
             setInitialWizardData(normalized);
             setNewWizard(false);
@@ -2863,8 +2860,11 @@ export default function App() {
           onOAuthLogin={beginOAuthLogin}
           onTokenSubmit={activateLocalToken}
           onReportChange={backupProtection.setReport}
-          onActivityChange={backupProtection.setBusy}
+          onActivityChange={setReportActivity}
           onLocalBackup={backupProtection.exportCopy}
+          persistDraft={persistDraft}
+          replaceDraft={replaceDraft}
+          draftStatus={draftStatus}
         />
       )}
       {chooseReportType && <ReportTypeChooser canChooseTechnical={canCreateTechnicalReport(authUser)}
@@ -2878,13 +2878,13 @@ export default function App() {
               <button className="button ghost" type="button" onClick={() => setConfirmReset(false)}>
                 Annuler
               </button>
-              <button className="button primary" type="button" onClick={confirmNew} disabled={connectedDefault.loading}>
+              <button className="button primary" type="button" onClick={confirmNew} disabled={connectedDefault.loading || draftStatus.pending > 0}>
                 Demarrer
               </button>
             </>
           }
         >
-          <p>Un brouillon existe deja. Il sera supprime pour demarrer un dossier vierge.</p>
+          <p>Un brouillon existe déjà. Exportez-le avant de continuer : un nouveau dossier remplacera la copie active seulement après son enregistrement. Les anciennes copies de secours ne sont pas effacées.</p>
           {draft && <button className="button secondary" type="button" onClick={() => saveAs(
             new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json;charset=utf-8' }),
             `${toFileName(draft.reference_dossier || draft.titre)}-brouillon.json`)}>Exporter le brouillon avant de continuer</button>}

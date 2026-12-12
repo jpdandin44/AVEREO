@@ -5,12 +5,16 @@ title: Architecture de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-08
+updated: 2026-12-12
 owner: jpdandin
 tags:
   - rapport
   - architecture
 ---
+
+## 12 décembre — Persistance et reprise du brouillon
+
+`draftStorage.js` centralise une file de sauvegarde et un contexte de dossier éphémère. Écriture confirmée dans la clé active IndexedDB, repli vers une seule clé localStorage après refus réel, lecture indépendante des quatre emplacements historiques et reprise sur nouvel essai. Les opérations ne sont plus abandonnées sur un délai de 800 ms ; les travaux d’un ancien dossier ne remplacent pas un nouvel import. Aucun champ JSON/SQL ni API supplémentaire. [Contrat, preuves et revue locale](docs/sauvegarde-reprise-brouillon.md).
 
 ## Copie et transport de revue du 8 décembre
 

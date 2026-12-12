@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-10
+updated: 2026-12-12
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 12 décembre — Correctif APP11-03 qualifié localement
+
+[Contrat, preuves et revue locale](sauvegarde-reprise-brouillon.md) : défauts de délai/repli traités, copies anciennes conservées sans purge, écriture/lecture réelles et travaux obsolètes distingués. 314 tests et huit scénarios navigateur aboutis sur profils fictifs isolés ; import de 90 Mo, refus sans écrasement des copies et états au format mobile dans les deux parcours. Revue humaine et Android physique restent distincts ; incident réel non attribué. Aucun changement de droits ou publication.
 
 ## 2026-12-08 — Suite locale qualifiée
 
