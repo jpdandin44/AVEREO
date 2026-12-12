@@ -22,6 +22,10 @@ du 23 novembre (SHA-256 `dcb934db…504a`, [reçu](procedure-remplacement-prepro
 d'écran et CI réussissent. La préproduction n'est pas recettée : R3, R4, R5 avec un second compte et R12 restent à faire,
 ainsi que les contrôles manuels des Word, de l'impression et des PDF ([fiche de recette](recette-preproduction.md)).
 
+**Mise à jour du 12 décembre 2026 :** A1 est corrigé dans `main` (PR #224) et sur la préproduction UNI depuis le
+30 novembre ([reçu des livraisons](../../avereo-platform/docs/livraisons-20261127-20261204.md)). A12 ne porte plus sur le fichier installé, identique à la version de `main`
+(11 523 octets). La suite du document reste l'état du 30 novembre.
+
 Points prioritaires : un constat de sécurité sur la passerelle CONNECT partagée (traité dans un lot séparé), l'absence de
 cloisonnement des dossiers par utilisateur (bloquant avant toute donnée réelle), et une documentation ou un suivi en
 décalage avec l'état réel.

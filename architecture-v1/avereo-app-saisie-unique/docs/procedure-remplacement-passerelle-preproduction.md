@@ -2,7 +2,7 @@
 project: avereo-app-saisie-unique
 document_type: procedure
 title: Procédure de remplacement de la passerelle CONNECT de UNI en préproduction
-status: draft
+status: active
 version: git
 created: 2026-12-12
 updated: 2026-12-12
@@ -12,8 +12,9 @@ tags: [avereo, uni, preproduction, connect, securite]
 
 # Remplacement de la passerelle CONNECT de UNI en préproduction
 
-**Non exécutée.** Cette procédure ne vaut pas accord d'installation : le remplacement demande l'accord exact du
-responsable sur l'empreinte du §3 (modification d'authentification).
+**Sans objet : le remplacement avait déjà été fait le 30 novembre 2026** ([reçu des livraisons](../../avereo-platform/docs/livraisons-20261127-20261204.md)). La procédure a été
+rédigée le 12 décembre sans ce reçu et sans lire le fichier sur la cible. Elle n'a modifié aucun fichier ; la lecture du
+12 décembre est au §8. Les §1 à §7 restent comme référence pour un futur remplacement.
 
 ## 1. Objet et périmètre
 
@@ -52,7 +53,7 @@ Cet essai ne remplace pas la vérification sur la cible (configuration, version 
 | Fichier | Taille | SHA-256 |
 |---|---|---|
 | Candidat `gate_nouveau` (`connect-gate.php` de `main`, dernier changement `e2c81bb`) | 11 523 octets | `e57a86c94c932b4b098c969fa829d4d71e03cb5659d4acda49721f39d3819b90` |
-| Installé, attendu avant remplacement | 11 231 octets | `895abf0230651dcc43e43acb691ac3aef4449e6b47b53824f2a495d9ad8c99d7` |
+| Relevé du 21 novembre, remplacé depuis le 30 novembre | 11 231 octets | `895abf0230651dcc43e43acb691ac3aef4449e6b47b53824f2a495d9ad8c99d7` |
 
 L'empreinte attendue de l'installé est celle du fichier de `171f711` suivi d'un saut de ligne : cela explique l'octet
 d'écart relevé (constat A12). Le [plan d'installation](plan-installation-preproduction.md) note `…b58824…` à la place de
@@ -117,9 +118,19 @@ Conserver la sauvegarde jusqu'à la fin de la vérification ; la supprimer seule
 
 ## 8. Reçu
 
-À remplir après exécution : date et heure, empreintes avant et après, résultats du §6, écarts.
+Lecture du 12 décembre 2026, avec l'accord du responsable d'installer l'empreinte `e57a86c9…9b90` :
+
+| Contrôle | Résultat |
+|---|---|
+| `sha256sum private/gate.php` | `e57a86c94c932b4b098c969fa829d4d71e03cb5659d4acda49721f39d3819b90` (11 523 octets, daté du 30 novembre) |
+| Remplacement | aucun : le fichier installé est déjà le candidat |
+| Droits de `private/gate.php` | passés de `666` à `644` avec l'accord du responsable ; empreinte relue inchangée |
+| `/` sans session | 303 vers CONNECT |
+| `connect/entry.php` sans ticket | 403 |
+| `private/app.html`, `private/gate.php` | 404 |
+| Ouverture depuis CONNECT (R2), déconnexion (R6), contenu du cookie | non refaits le 12 décembre ; ouverture connectée consignée le 30 novembre |
 
 ## 9. Limites
 
-- L'empreinte de l'installé vient du relevé du 21 novembre ; la cible n'a pas été ouverte avec un compte depuis.
+- Les §2 à §4 décrivent l'état supposé avant la lecture du §8.
 - Les cibles des autres applications modifiées par la PR #224 ne sont pas couvertes par cette procédure.
