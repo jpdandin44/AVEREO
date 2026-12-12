@@ -5,7 +5,7 @@ title: Feuille de route Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-08
+updated: 2026-12-12
 owner: jpdandin
 tags:
   - rapport
@@ -13,6 +13,10 @@ tags:
   - dette-technique
   - fonctionnalites
 ---
+
+## 12 décembre — Correctif APP11-03 à relire localement
+
+Correctif Rapport 2.0.2 développé, 314 tests et huit scénarios navigateur aboutis, grande copie fictive conservée par empreinte. [Contrat, preuves et revue locale](docs/sauvegarde-reprise-brouillon.md). Prochaine étape : décision humaine sur la revue locale préparée ; aucun passage en préproduction ou production pour ce candidat. Cause réelle de Philippe, Android physique, capacité générale et réserves R12-18 restent ouvertes.
 
 ## Suite en développement local — 8 décembre
 

@@ -5,12 +5,16 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-10
+updated: 2026-12-12
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 12 décembre — Fiabilité du brouillon et de la reprise (2.0.2, candidat local)
+
+Suppression du basculement automatique après 800 ms ; attente visible, une écriture active, copies historiques préservées, lectures indépendantes avec nouvel essai et protection contre les anciennes sauvegardes en attente lors d’un import. État visible en bas des deux parcours ; les messages statiques n’annoncent plus une sauvegarde déjà réussie. [Contrat, preuves et revue locale](docs/sauvegarde-reprise-brouillon.md). Aucun déploiement ni modification du circuit Word/PDF.
 
 ## 2026-12-10 — Identité de société après immatriculation (2.0.1)
 

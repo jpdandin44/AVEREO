@@ -5,13 +5,17 @@ title: Decisions structurantes de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-08
+updated: 2026-12-12
 owner: jpdandin
 tags:
   - rapport
   - decisions
   - architecture
 ---
+
+## 12 décembre — Une écriture active confirmée sans purge des anciennes copies
+
+Contexte : quota de repli et reprise grisée reproduits sur copie fictive. Décision du correctif local autorisé : attendre le résultat réel IndexedDB, écrire une seule clé active, préserver la lecture des clés historiques et isoler les anciennes sauvegardes lors d’un remplacement. Une erreur de quota ne doit pas suivre une simple attente de 800 ms. Conséquences : aucun stockage neuf, migration ou suppression ; anciennes copies conservées, état d’attente possible tant que le navigateur ne répond pas, export de secours toujours nécessaire. [Contrat, preuves et revue locale](docs/sauvegarde-reprise-brouillon.md).
 
 ## 2026-12-08 — Transport privé et choix de restitution
 

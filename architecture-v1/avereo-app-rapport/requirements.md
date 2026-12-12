@@ -5,13 +5,17 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-08
+updated: 2026-12-12
 owner: jpdandin
 tags:
   - rapport
   - exigences
   - habitologie
 ---
+
+## 12 décembre — Sauvegarde et reprise APP11-03
+
+Afficher attente/résultat réel, préserver les anciennes copies et la saisie lors d’un refus, ne pas masquer un brouillon par lecture lente ou erreur d’un autre emplacement. Sérialiser les sauvegardes et écarter celles devenues obsolètes après changement de dossier. Conserver export JSON, avertissement de fermeture, droits et distinction confirmation serveur/échec local. [Contrat, preuves et revue locale](docs/sauvegarde-reprise-brouillon.md). Le plafond applicatif de 100 000 000 octets reste distinct de la capacité du navigateur.
 
 ## Compléments confirmés du 8 décembre
 
@@ -117,7 +121,7 @@ Fil conducteur horizontal : 0 Le terrain de la propriété dans un cadre vert, B
 
 ## Photos préparées — reprise du 13 novembre
 
-Proposer recadrage, rectangle, flèche, commentaire, annuler/rétablir et choix explicite de la copie utilisée dans le rapport, sans réécrire `photo.src` ou le lien privé. Conserver les opérations et le choix après reprise du brouillon et export/import JSON. Les restitutions expert/client suivent le même choix tout en respectant le filtrage client. La copie peut retirer des métadonnées EXIF ; les octets d’origine restent conservés. Aucun gain de poids total du dossier n’est garanti : l’original et la copie restent dans le JSON, limité à 50 Mio.
+Proposer recadrage, rectangle, flèche, commentaire, annuler/rétablir et choix explicite de la copie utilisée dans le rapport, sans réécrire `photo.src` ou le lien privé. Conserver les opérations et le choix après reprise du brouillon et export/import JSON. Les restitutions expert/client suivent le même choix tout en respectant le filtrage client. La copie peut retirer des métadonnées EXIF ; les octets d’origine restent conservés. Aucun gain de poids total du dossier n’est garanti : l’original et la copie restent dans le JSON, soumis au [contrat commun de volume](../avereo-platform/shared/report-volumes.json).
 
 Avant activation du stockage privé, les fichiers sans ligne SQL et les temporaires abandonnés doivent consommer le quota. Les réservations SQL restent comptées si le fichier manque ; aucun effacement automatique. [Critères, bornes et vérifications](docs/photos-rapport-edition.md). La recette MariaDB et les paramètres hébergés restent à qualifier.
 
@@ -150,7 +154,7 @@ Le propriétaire doit pouvoir partager une copie indépendante du seul rapport o
 
 ## Photos originales et versions annotées — besoin du 12 novembre
 
-Conserver les originaux dans un espace privé du dossier en ligne, accessible avec CONNECT, puis proposer recadrage, commentaires et formes sur une version dérivée du rapport. Aucune optimisation ne supprime le seul exemplaire d'un original : la compression de nouvelles photos (2400 px, JPEG 0,88, réglage proposé) reste un [module isolé non activé](docs/compression-photos.md) tant que les originaux ne sont pas conservés et qualifiés. Les 500 Mo concernent le chargement dans Passeport Immo, pas un quota de Rapport (JSON par défaut : 50 Mio). [Critères, phases et décisions à prendre](docs/photos-originales-et-annotations.md).
+Conserver les originaux dans un espace privé du dossier en ligne, accessible avec CONNECT, puis proposer recadrage, commentaires et formes sur une version dérivée du rapport. Aucune optimisation ne supprime le seul exemplaire d'un original : la compression de nouvelles photos (2400 px, JPEG 0,88, réglage proposé) reste un [module isolé non activé](docs/compression-photos.md) tant que les originaux ne sont pas conservés et qualifiés. Les plafonds Passeport Immo et Rapport restent distincts, selon le [contrat commun](../avereo-platform/shared/report-volumes.json) : le JSON Rapport est limité à 100 000 000 octets. Cette limite applicative ne garantit pas la capacité du brouillon local. [Critères, phases et décisions à prendre](docs/photos-originales-et-annotations.md).
 
 ## Essai temporaire — besoin du 2 novembre
 
