@@ -39,6 +39,7 @@ Une fonction annoncée doit exister : un menu ne crée ni droit ni stockage en l
 | Gérer les comptes | Action native CONNECT visible aux administrateurs autorisés ; les autres applications ne dupliquent pas les habilitations. |
 | Administration de l’application | Conserver, si elle existe, l’administration métier et son contrôle de rôle ; la distinguer de la gestion des comptes CONNECT. |
 | Se déconnecter | Dernière action ; réutiliser le mécanisme natif. RGA conserve son propre cookie et sa propre sortie. |
+| Mentions légales | Lien commun vers `https://connect.avereo.fr/mentions-legales`, page publique servie par CONNECT sans session ; visible aussi sans session ouverte. |
 
 Le manifeste [account-menu-applications.json](../data/account-menu-applications.json)
 porte la liste des intégrations et capacités. Saisie unique embarque le même composant
