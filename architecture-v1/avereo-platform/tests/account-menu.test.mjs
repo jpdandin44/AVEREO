@@ -187,6 +187,17 @@ test('libellés partagés, nom accessible et état fermé initial', () => {
   assert.equal(root.querySelector('nav').getAttribute('aria-label'), 'Menu de Mon compte');
   dom.window.close();
 });
+test('Mentions légales : lien public commun, conservé sans session', () => {
+  const { dom, menu, root } = fixture();
+  const legal = root.querySelector('nav > a.legal');
+  assert.equal(legal.textContent, 'Mentions légales');
+  assert.equal(legal.getAttribute('href'), 'https://connect.avereo.fr/mentions-legales');
+  assert.equal(legal.getAttribute('rel'), 'noopener noreferrer');
+  menu.setAttribute('signed-out', '');
+  const hidden = root.querySelector('style').textContent.match(/:host\(\[signed-out\]\) nav > :not\(([^)]*)\)/)[1].split(',');
+  assert.ok(hidden.includes('.legal'));
+  dom.window.close();
+});
 test('un outil sans Missions conserve ses autres rubriques et ne charge aucun générateur', () => {
   const { dom, menu, root } = fixture({attributes: 'no-missions', content: '<button slot="items">Mes projets</button>'});
   const button = root.querySelector('.missions');
