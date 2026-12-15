@@ -1,0 +1,14 @@
+{
+  "schema": "avereo-journal-livraisons",
+  "version": 1,
+  "recus": {
+    "connectSshPreproduction": {
+      "application": "connect",
+      "cible": "preproduction",
+      "sourceSha": "33c1edaa06e78d08e353dab072dd330e9b9f59fa",
+      "artifactSha256": "a5040f3fb1aa2e366dd2d8239c2eb4ef0e2840fed6aeb677b3704760aa041117",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/49505693312",
+      "observedAt": "2026-12-15T09:24:24Z"
+    }
+  }
+}
