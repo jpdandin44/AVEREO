@@ -16,6 +16,8 @@ AddType application/manifest+json .webmanifest
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteCond %{REQUEST_URI} !^/\.well-known/
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+  # Mentions légales publiques, sans session, à une adresse stable.
+  RewriteRule ^mentions-legales/?$ mentions-legales.html [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^ index.php [QSA,L]

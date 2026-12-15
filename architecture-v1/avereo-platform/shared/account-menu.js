@@ -194,7 +194,7 @@
           .shell {margin:0;width:100%;border:0;border-bottom:1px solid #c8d6dd}
           .trigger {position:fixed;inset:auto auto max(4px,env(safe-area-inset-bottom)) 8px;margin:0}
           .signed-out {display:none}
-          :host([signed-out]) nav > :not(.signed-out,.version) {display:none!important}
+          :host([signed-out]) nav > :not(.signed-out,.version,.legal) {display:none!important}
           :host([signed-out]) nav > .signed-out {display:block}
           .shell[popover]:not(:popover-open), .trigger[popover]:not(:popover-open) {display:none}
           .notice:empty {display:none}
@@ -220,6 +220,7 @@
           <slot name="administration"></slot>
           <slot name="logout"><a class="logout" target="_top">Se déconnecter</a></slot>
           <p class="local">Les fonctions de compte en ligne ne sont pas disponibles ici.</p>
+          <a class="legal" href="https://connect.avereo.fr/mentions-legales" target="_blank" rel="noopener noreferrer">Mentions légales</a>
           <p class="version" hidden></p>
         </nav>
         <dialog aria-labelledby="settings-title"><form>
