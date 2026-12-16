@@ -135,7 +135,10 @@ import {
 } from 'lucide-react';
 import { etatSession, lienReconnexion, lireIdentite, memoriserIdentite, oublierIdentite } from './sessionHorsLigne.js';
 
-const ONLINE_SYNC_ENABLED = import.meta.env.VITE_ENABLE_ONLINE_SYNC === 'true';
+const LOCAL_MODES = import.meta.env.MODE === 'rapport-local';
+const ReportModes = LOCAL_MODES ? React.lazy(() => import('./ReportModes.jsx')) : null;
+const BuildingPanel = LOCAL_MODES ? React.lazy(() => import('./building/BuildingPanel.jsx')) : null;
+const ONLINE_SYNC_ENABLED = !LOCAL_MODES && import.meta.env.VITE_ENABLE_ONLINE_SYNC === 'true';
 
 const emptyObservation = () => ({
   id: createId(),
@@ -646,7 +649,7 @@ function CompletionPanel({ report, validation }) {
   );
 }
 
-function HomePage({ draft, draftLoading, onNew, onResume, onlineSyncEnabled, accessToken, onOpenOnline, onLoadFile, onBackup, profileLoading, canCreate = true }) {
+function HomePage({ onLight, draft, draftLoading, onNew, onResume, onlineSyncEnabled, accessToken, onOpenOnline, onLoadFile, onBackup, profileLoading, canCreate = true }) {
   const hasDraft = Boolean(draft);
   return (
     <div className="screen">
@@ -669,6 +672,7 @@ function HomePage({ draft, draftLoading, onNew, onResume, onlineSyncEnabled, acc
             </div>
           )}
           <div className="home-actions">
+            {onLight && <button className="button secondary" type="button" onClick={onLight}>Rapport Light</button>}
             <button className="button primary" type="button" onClick={onNew} disabled={draftLoading || profileLoading || !canCreate}>
               <Plus size={18} />
               Nouveau rapport
@@ -1023,6 +1027,7 @@ function RiskSummary({ summary, fallbackReportUrl, hasCoordinates, report, setRe
 }
 
 function SiteStep({ report, setReport, onCorrectAddress }) {
+  const [resolved, setResolved] = useState(null);
   const [lookupStatus, setLookupStatus] = useState({ state: 'idle', message: '' });
   const [view, setView] = useState('cadastre');
   const lookupSequence = useRef(0);
@@ -1064,6 +1069,9 @@ function SiteStep({ report, setReport, onCorrectAddress }) {
       const [lon, lat] = feature.geometry.coordinates;
       if (!validLocation(lon, lat)) throw new Error('Coordonnees invalides');
       if (!isCurrent()) return;
+      if (LOCAL_MODES && !manual) {
+        setResolved({ address: report.adresse_logement, ban: feature.properties.id, label: feature.properties.label });
+      }
       // Display the location immediately: cadastral enrichment must not block client review.
       setReport((prev) => manual ? moveVisitPoint(prev, lon, lat, new Date().toISOString()) : ({ ...prev,
         cadastre: { ...initialReport.cadastre, lon, lat },
@@ -1182,13 +1190,17 @@ function SiteStep({ report, setReport, onCorrectAddress }) {
 
       {hasCoordinates && <>
         <nav className="site-views" aria-label="Informations sur le bien">
-          {[['cadastre', 'Cadastre / valider le bien'], ['risques', 'Rapport des risques'],
+          {[['cadastre', 'Cadastre / valider le bien'],
+            ...(LOCAL_MODES ? [['building', 'Bâtiment et DPE']] : []), ['risques', 'Rapport des risques'],
             ['urbanisme', 'Carte PLU / règles'], ['terrain', 'Relief / orientation']].map(([key, label]) =>
             <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>)}
         </nav>
         {view !== 'cadastre' && <p className="site-location-status">{locationConfirmed(report) ? 'Lieu confirmé avec le client' : 'Lieu à confirmer dans Cadastre'} · {report.localisation.adresse_trouvee || report.adresse_logement}</p>}
         {view === 'cadastre' && <LocationMap report={report} setReport={setReport} onCorrectAddress={onCorrectAddress}
           onMovePoint={(lon, lat) => lookupCadastre({ lon, lat })} />}
+        {LOCAL_MODES && view === 'building' && <React.Suspense fallback={<p>Ouverture…</p>}>
+          <BuildingPanel report={report} resolved={resolved} onLocate={() => setView('cadastre')} />
+        </React.Suspense>}
         {view === 'risques' && <RiskSummary summary={report.risques} fallbackReportUrl={georisquesReportUrl}
           hasCoordinates={hasCoordinates} report={report} setReport={setReport} busy={lookupStatus.state === 'loading'} />}
         {view === 'urbanisme' && (lookupStatus.state === 'loading' ? <p role="status">Localisation en cours…</p>
@@ -2537,6 +2549,14 @@ function AccessGate({ authConfig, authError, onOAuthLogin }) {
 }
 
 export default function App() {
+  // The access decision must precede all draft, import and account effects.
+  if (LOCAL_MODES) return <React.Suspense fallback={<p>Ouverture de Rapport…</p>}>
+    <ReportModes Full={FullReport} />
+  </React.Suspense>;
+  return <FullReport />;
+}
+
+function FullReport({ onLight }) {
   const applicationPreferences = useAppPreferences('rapport', rapportPreferences, { useState, useEffect });
   const [connectedDefault, setConnectedDefault] = useState({ profile: '', notice: '', loading: false });
   const [creationProfileNotice, setCreationProfileNotice] = useState('');
@@ -2816,6 +2836,7 @@ export default function App() {
       </section>}
       {appState === 'home' && (
         <HomePage
+          onLight={onLight}
           draft={draft}
           draftLoading={draftRecovery.pending}
           onNew={() => setChooseReportType(true)}

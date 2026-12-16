@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-12
+updated: 2026-12-16
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 16 décembre — Essai local Rapport Light pour le Club SLH
+
+La [recherche libre et ses deux exemples](essai-rapport-light.md) documentent les appels publics, les données réduites et les divergences observées. L’entrée locale de Rapport propose les modes autorisés avant d’ouvrir un dossier. Light réutilise la carte et partage le rapprochement BDNB et DPE avec Full. La page reprend le logo officiel AVEREO et ajoute un aperçu visuel facultatif du Club. Le mode Light fonctionne sans commandes de sauvegarde. La [synthèse de Full et le zonage RGA](../api/georisques.md) sont interrogés en direct au repère confirmé. Les réponses peuvent différer et restent séparées. Le [dessin territorial](../api/rga.md) réutilise les fichiers existants vérifiés par empreinte, sans appel de risques pendant le déplacement. Session signée et droits de profils vérifiés avec des données synthétiques. Aucun compte réel testé.
 
 ## 12 décembre — Correctif APP11-03 qualifié localement
 

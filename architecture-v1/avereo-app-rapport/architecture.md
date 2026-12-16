@@ -5,12 +5,20 @@ title: Architecture de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-12
+updated: 2026-12-16
 owner: jpdandin
 tags:
   - rapport
   - architecture
 ---
+
+## 16 décembre — Modes du générateur de Rapport en local
+
+Le [point d’entrée commun](frontend/src/main.jsx) ouvre [Rapport](frontend/src/App.jsx). En configuration locale d’essai, [le choix du mode](frontend/src/ReportModes.jsx) précède le chargement des brouillons. Le [serveur local](frontend/preview/light/access.mjs) décide selon le profil simulé ou une session CONNECT locale contrôlée. Les deux parcours partagent [la consultation BDNB et DPE](frontend/src/building/BuildingPanel.jsx), le service et ses règles de rapprochement. Seul Full initialise l’éditeur et les sauvegardes. La construction habituelle destinée à l’hébergement ne propose pas ces modes.
+
+### Géorisques dans Rapport Light
+
+L’entrée [Light](docs/essai-rapport-light.md) partage la carte et le client Géorisques de Rapport. Le navigateur interroge séparément la synthèse et le [zonage RGA](api/georisques.md). Le service local traite la recherche d’adresse et les données du bâtiment. Il fournit également les [contours de la carte](api/rga.md) à la couche de dessin commune aux deux parcours.
 
 ## 12 décembre — Persistance et reprise du brouillon
 

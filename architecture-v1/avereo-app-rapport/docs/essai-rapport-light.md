@@ -1,0 +1,156 @@
+---
+project: avereo-app-rapport
+document_type: verification-locale
+title: Rapport Light — Recherche libre et contrôle du bâtiment
+status: active
+version: git
+created: 2026-12-16
+updated: 2026-12-16
+owner: jpdandin
+tags: [rapport, slh, bdnb, dpe, localisation, georisques, rga]
+---
+
+# Vérifier le bâtiment à partir de l’adresse
+
+## Cadrage
+
+L’utilisateur saisit uniquement l’adresse. Les observations et la génération de rapports restent réservées à Rapport Full. La recherche libre du 16 décembre 2026 complète un premier essai sur deux lieux publiés, choisis avant la collecte, pour confronter la proposition de la Base Adresse Nationale (BAN), le contour du Référentiel national des bâtiments (RNB), le groupe BDNB et le périmètre des DPE. Il ne mesure aucun taux de réussite national. Le [parcours historique d’habitologie](habitologie-light-plan.md) conserve ses dossiers et sa synthèse de visite.
+
+## Développement local
+
+Le candidat Rapport 2.2.0 sur `feat/rapport-light-local` utilise le [même démarrage](../frontend/src/main.jsx) et le [même générateur](../frontend/src/App.jsx). Le [mode Light](../frontend/src/light/LightMode.jsx) réutilise [CadastralMap](../frontend/src/LocationMap.jsx), [moveVisitPoint](../frontend/src/visitPoint.js) et [locationConfirmed](../frontend/src/locationMap.js). Il conserve les contours RNB, la recherche libre et les deux exemples. Tout déplacement impose de confirmer le lieu à nouveau.
+
+### Vérifier les deux parcours
+
+Depuis `frontend/`, avec les dépendances installées et PHP 8.4 accessible par `php`, lancer `node preview/light/serve.mjs`. Une compilation du générateur dessert deux profils de démonstration sur des origines locales distinctes. Seules des données d’essai sont adaptées à ces adresses.
+
+| Profil simulé | Résultat attendu |
+| --- | --- |
+| [Deux droits](http://127.0.0.1:5196/) | Choix Light ou Full. Retour à l’autre parcours depuis l’accueil Full ou l’en-tête Light, sans transfert du bien. |
+| [SLH](http://127.0.0.1:5197/#club-slh) | Light directement. Aucun accès aux dossiers, aux observations, à la création Technique, aux rapports ou aux exports. L’habillage peut changer indépendamment. |
+
+En Full, choisir **Nouveau rapport**, **Analyse globale**, renseigner l’adresse puis ouvrir **Site**, **Rechercher**. Dans **Cadastre / valider le bien**, corriger le repère au besoin et sélectionner **Confirmer ce bien**. Ouvrir **Bâtiment et DPE** puis **Consulter la BDNB et les DPE**. Après reprise, choisir si nécessaire une référence IGN. Cette opération ne repositionne pas le point. En cas d’annulation, de correction ou de sortie de l’onglet, le panneau abandonne la consultation.
+
+La [requête commune](../frontend/src/building/inspection.js) de consultation ne contient que l’action, la référence BAN et les coordonnées confirmées. Les [résultats](../frontend/src/building/Findings.jsx) restent en mémoire. Aucun ajout aux dossiers, aux exports ou aux rapports produits. Les saisies habituelles de Full conservent leurs sauvegardes locales. Le mode de travail Full est hors synchronisation serveur.
+
+Dans Chrome, même ID-RNB à Martres-Tolosane dans les deux parcours. Reprise d’un brouillon de démonstration et nouvelle sélection de la référence sans mouvement du point vérifiées dans Full. Après déplacement et confirmation, les nouvelles coordonnées ont bien remplacé les anciennes. Sur l’origine SLH, aucune lecture de brouillon au démarrage ni accès direct aux routes dossiers, photos et exports. Affichage mobile simulé à 390 pixels.
+
+### Habillage et configuration
+
+Le [choix du parcours](../frontend/src/ReportModes.jsx) remplace l’entrée indépendante de la première démonstration. La construction habituelle destinée à l’hébergement reste sans le mode Light, le panneau de consultation locale ni le service d’essai.
+
+Le [catalogue visuel](../frontend/src/light/appearance.js) propose deux choix fixes. Le logo officiel commun AVEREO et le nom de l’application restent en tête à gauche. Le menu **Aperçu local** permet de comparer les variantes en conservant la consultation en cours.
+
+| Aperçu local | Affichage |
+| --- | --- |
+| [AVEREO](http://127.0.0.1:5197/) | Présentation par défaut, également utilisée si le choix est inconnu. |
+| [AVEREO + Club SLH](http://127.0.0.1:5197/#club-slh) | Mention secondaire du Club Soigner l’Habitat, liseré vert lime, marine et accents décoratifs. Les boutons d’action principaux, états, légendes et couleurs de repérage restent identiques. |
+
+Le [serveur local](../frontend/preview/light/serve.mjs) accepte uniquement le logo PNG prévu à l’emplacement ignoré `frontend/.cache/logo-club.png` si son empreinte correspond. Sans ce fichier, le nom du Club s’affiche en texte. Le dépôt ne contient ni le logo du Club, ni son archive, ni ses polices. La variante n’importe aucun script du kit. Le fragment de l’adresse de la page sélectionne seulement un aperçu. Aucun enregistrement de préférence, chargement de code libre, accès ou ouverture de compte.
+
+Le réglage futur dans CONNECT reste à qualifier. Seul l’administrateur de l’organisation pourra choisir un habillage approuvé pour son organisation. La modification des applications et du catalogue restera réservée à `avereo_admin`. Ce candidat ne fournit pas ces autorisations et ne modifie aucune session hébergée.
+
+Vérifications locales du 16 décembre avec [les tests du catalogue](../frontend/tests/rapport-light-appearance.test.mjs) et Chrome aux largeurs 1 280, 390 et 320 pixels. Le choix au clavier, le retour à AVEREO, la variante inconnue, le repli texte simulé sans logo du Club et le maintien des informations pendant le changement ont été contrôlés.
+
+### Sécurité et données
+
+La consultation est réservée au poste local. Le serveur écoute sur la boucle locale aux ports 5196 et 5197 en démonstration. Les demandes de recherche d’adresse et de bâtiment utilisent un chemin fixe, le corps JSON de la requête et des fournisseurs prédéfinis. Ne pas exposer ce serveur de démonstration sur un réseau. Aucune mise en production ni mise à disposition du Club n’est prévue par cette branche. Les deux exemples conservent leur relevé bâtiment et DPE. Dans les exemples et la recherche libre de Light, la confirmation transmet en direct les coordonnées précises à Géorisques depuis le navigateur. Les règles de traitement et de journalisation du fournisseur s’appliquent. Light ne conserve pas les résultats de risques après changement du lieu. Les détails d’appartements et l’historique des recherches ne sont pas conservés. Une qualification du service hébergé, des habilitations, de la conservation des traces et des limites des fournisseurs reste nécessaire.
+
+Le [service de contours](../frontend/preview/light/rgaData.mjs) accepte seulement des requêtes locales de scripts de même origine pour les fichiers de dessin prévus dans le [manifeste](../data/rga/interactive/provenance.json). Il relit et vérifie leur empreinte avant envoi. Aucun dossier de données n’est copié dans la compilation locale. Les contrôles de requête de l’aperçu ne constituent pas une habilitation. La carte autonome, ses transferts et ses routes de session restent hors de l’essai. Toute extension à un service hébergé nécessitera de qualifier les droits RGA et la distribution des données.
+
+### Superposer le RGA sur la carte
+
+La recherche libre et les exemples utilisent la même [carte Light](../frontend/src/light/LightMap.jsx). **Superposer le RGA** est coché à l’ouverture, sur la vue aérienne comme sur le plan cadastral. Régler **Intensité des couleurs** de 0 à 80 % (40 % au départ). Jaune, orange et rouge indiquent respectivement les niveaux faible, moyen et fort. Décocher la case pour retrouver le fond seul avec les parcelles et les bâtiments.
+
+Choisir **Déplacer le point** et glisser la pointe ou cliquer sur la carte. La vue conserve le zoom pendant le déplacement. **Recentrer** ramène la carte sur le repère et permet de réessayer après une erreur de chargement. Le dessin est disponible avant validation. Seul **Confirmer le repère** déclenche la première consultation des risques en ligne. Un déplacement impose une nouvelle confirmation.
+
+Les [contours 2026 de Rapport](../api/rga.md) sont simplifiés pour l’affichage en métropole hors Paris. L’absence de couleur ne permet pas de conclure à l’absence de risque. Les limites visibles ne définissent pas une limite de parcelle. La couleur sous le repère ne remplace jamais la réponse de Géorisques.
+
+Contrôles du 16 décembre dans Chrome et [tests du service local](../frontend/tests/rapport-light-overlay.test.mjs). Sur le plan cadastral de Marseille, le glissement de l’entrée au toit fait passer la pointe de l’orange au rouge sans appel de risques. À Martres-Tolosane, le point de départ se trouve dans l’orange. Contrôle du zoom, de l’intensité, du changement de fond et d’habillage, des largeurs simulées de 320 et 390 pixels et de la reprise après une indisponibilité simulée des contours.
+
+### Géorisques et RGA au repère confirmé
+
+Après **Confirmer le repère**, lire sous la carte le zonage de retrait-gonflement des argiles (RGA), puis les statuts à l’adresse associée par Géorisques et sur la commune. Déplier les autres risques naturels et les risques technologiques pour comparer les deux périmètres. Le lien vers la synthèse officielle est proposé si son adresse web est validée et reprend les coordonnées demandées. Aucun rapport AVEREO généré.
+
+Le [bloc de consultation](../frontend/src/light/PointRisks.jsx) et les [appels publics](../frontend/src/light/risks.js) sont communs aux exemples et à la recherche libre. Après confirmation, un point hors contour reste un lieu interrogeable sans permettre d’identifier la construction. Le changement de lieu, le début d’une correction ou le retour au point initial retire les résultats et annule les appels. **Actualiser les risques** relance uniquement ces deux sources. Une réponse manquante ou invalide laisse l’autre source exploitable. Le changement de fond ou d’habillage ne déclenche aucun appel de risques.
+
+Contrôle dans Chrome le 16 décembre 2026 avec les deux exemples publics. Les valeurs sont des constats de consultation et peuvent évoluer.
+
+| Lieu demandé | Zonage au repère | Synthèse à l’adresse | Sur la commune |
+| --- | --- | --- | --- |
+| Martres-Tolosane, point initial | Exposition moyenne | Risque modéré | Risque important |
+| Marseille, entrée du 280 boulevard Michelet | Exposition moyenne | Risque modéré | Risque important |
+| Marseille, repère déplacé sur la Cité radieuse | Exposition forte | Risque modéré | Risque important |
+
+Pour le dernier point, Géorisques associe la voie d’accès aux espaces verts. La différence entre zonage et synthèse reste visible. Aucun millésime de carte, état du bâtiment ou diagnostic de sol ne peut être déduit de ces seules réponses. Voir le [contrat des deux appels](../api/georisques.md).
+
+Les [sept tests de risques](../frontend/tests/rapport-light-risks.test.mjs) couvrent notamment la confirmation, l’ordre des coordonnées, les erreurs, les liens et l’annulation. Contrôle du déplacement au clic et par glissement, des deux variantes visuelles et des largeurs simulées de 390 et 320 pixels. Réponses retardées et pannes partielles ou totales simulées dans Chrome, avec maintien des données BDNB et DPE. Aucun essai de charge ni contrôle sur téléphone physique.
+
+### Recherche libre en direct
+
+Dans [Rapport Light local](http://127.0.0.1:5197/), choisir **Recherche libre**, saisir le numéro, la voie, le code postal et la commune puis cliquer sur **Rechercher**. Sélectionner une proposition de l’IGN. Sur la vue aérienne ou le plan, utiliser **Déplacer le point** puis cliquer ou glisser sur le toit. **Viser le bâtiment lié** propose un point RNB quand il existe. **Confirmer le repère** déclenche une nouvelle vérification. Corriger l’adresse ou le point invalide les résultats. **Effacer** vide la consultation. Les deux exemples prédéfinis restent disponibles séparément.
+
+- [Interface](../frontend/src/light/FreeSearch.jsx) du mode Light. Aucun dossier, historique, export ou observation dans ce mode. Aucune adresse dans l’URL locale. Les appels au [service local](../frontend/src/building/sources.mjs) utilisent POST sur la boucle locale, avec contrôle d’origine et réponse sans mise en cache. Aucun journal d’adresses dans ce service.
+- Saisie sans envoi à chaque touche. La demande explicite transmet la recherche à l’IGN. Le choix charge la carte IGN et les contours RNB proches. La confirmation envoie la position au RNB et à API Carto, puis interroge la BDNB et l’ADEME avec les identifiants disponibles. Les fournisseurs traitent ces requêtes selon leurs propres règles. La consultation nécessite un accès internet.
+- Au plus cinq propositions. Les contours des constructions existantes sont cherchés autour du point. Une seconde zone plus petite complète une première page saturée, dans la limite de 100 constructions par requête RNB. Aucune sélection automatique par proximité. Les points hors contour, en limite, dans une cour, les chevauchements et les recherches partielles ne suffisent pas à attribuer un DPE. Un contour manquant reste possible.
+- Le numéro de parcelle et l’identifiant bâtiment ne se substituent pas l’un à l’autre. Distinguer les résultats de l’adresse, la construction au point et les propriétés du groupe. Les informations BDNB sont déclaratives ou issues de rapprochements. Vérifier les incohérences avant emploi.
+- [Sélection des diagnostics](../frontend/src/building/dpe.js) sur les logements existants depuis juillet 2021. Une classe exige un contour unique, des liens BAN, RNB et BDNB cohérents, un périmètre compatible, des dates recevables et une seule fiche concordante après dédoublonnage et exclusion des remplacements connus. La recherche ADEME est plafonnée à 200 lignes. En cas de troncature ou de doublons contradictoires, les décomptes sont partiels, aucune classe n’est affichée. Les appartements restent agrégés. Un groupe de plusieurs maisons ne permet pas de confirmer un seul logement. Une reprise RNB peut dépendre de l’adresse. Contrôler le document source et les attestations ultérieures.
+- Cas de contrôle du 16 décembre. Chrome a rejoué les exemples par la recherche libre. À Toulouse, une maison dans un groupe de huit logements a donné lieu à une réserve. Une maison issue du jeu public ADEME, sélectionnée pour disposer des deux identifiants, a permis de comparer avec succès les deux étiquettes à la fiche source après repérage. Aucun enregistrement de cette adresse ni du diagnostic dans le projet. Ces exemples ne mesurent pas la couverture générale.
+- La suite de Rapport passe avec 342 tests, dont 28 pour Light et les fonctions partagées, incluant [sept tests de recherche et d’attribution](../frontend/tests/rapport-light-live.test.mjs). Les deux compilations locales réussissent. Pour relancer les contrôles de Rapport, exécuter `npm.cmd test` puis `npm.cmd run build` dans `frontend/`. Dans Chrome, déplacement au clic et par glissement, changement de fond, affichage étroit simulé, effacement et absence de persistance applicative vérifiés. Avec réponses simulées, contrôle de la saisie sans requête, des résultats vides, des erreurs et des réponses tardives après modification du lieu.
+
+### Relevé initial du 16 décembre 2026
+
+Les [deux relevés publics condensés](../frontend/preview/light/cases.json) conservent les contours géographiques, les références de parcelles et les valeurs nécessaires à l’essai. Le [collecteur](../frontend/preview/light/collect.mjs) appelle les sources publiques sans jeton. Il vérifie la présence de la proposition d’adresse choisie pour chaque exemple parmi cinq réponses au maximum. Il interroge le RNB par clé BAN et la BDNB par groupe puis récupère les contours RNB des constructions réelles. API Carto renvoie les parcelles au point initial et au point témoin.
+
+Les DPE proviennent du [jeu ADEME des logements existants depuis juillet 2021](https://data.ademe.fr/datasets/dpe03existant). Une requête par lieu réunit les références BAN et les identifiants RNB des constructions. Les numéros servent à dédoublonner en mémoire. Un résultat incomplet interrompt la collecte. Le fichier ne contient ni numéro de diagnostic ni fiche d’appartement. Les décomptes mesurent les diagnostics publiés, sans attester leur validité actuelle ou le nombre de logements distincts. Aucune étiquette individuelle n’est affectée automatiquement. La classe représentative du groupe est gardée uniquement pour vérifier son périmètre.
+
+| Indice | Maison à Martres-Tolosane | Cité radieuse à Marseille |
+| --- | --- | --- |
+| Référence publique | [OPH31, 6 rue des Tilleuls](https://www.oph31.fr/nos-logements/achat/maison/martres-tolosane-31220/a-vendre-maison-t3-martrestolosane-ref-00930006/) | [Ville de Marseille, 280 boulevard Michelet](https://www.marseille.fr/epresse/documents/thesaurus/documents/35347/DOC.pdf#page=16) |
+| Clé BAN sélectionnée | `31324_pfqfjy_00006`, « Impasse,des Tilleuls » dans la réponse | `13208_6045_00280` |
+| Groupes et constructions BDNB | 1 groupe, 1 construction | 2 groupes, 5 constructions |
+| Point initial | Dans le contour. Parcelle AP 0004 | Hors des cinq contours. Parcelle 0C 0030 |
+| Repère d’essai | [GGGRPBEJXS16](https://rnb-api.beta.gouv.fr/api/alpha/buildings/GGGRPBEJXS16/), même parcelle et même clé BAN | [BMX1WNJAB5P1](https://rnb-api.beta.gouv.fr/api/alpha/buildings/BMX1WNJAB5P1/), environ 67 m vers l’ouest, parcelle 0C 0028. Le RNB indique le 39 voie Georges Moreau |
+| Construction BDNB | 98 m² au sol, 3,6 m de haut | 2 919 m² au sol, 55,3 m de haut |
+| Groupe BDNB | 1988, 1 logement, 1 niveau, briques, tuiles | Groupe principal de quatre constructions, 328 logements, 10 niveaux, béton, année 1900 et usage tertiaire à écarter comme description de l’immeuble |
+| ADEME | Aucun résultat par clé BAN ou identifiant RNB. L’annonce indique 61 m² habitables et un DPE C du 18 octobre 2022 | 57 diagnostics d’appartements à la clé BAN, dont 3 avec cet ID-RNB et 54 sans ID-RNB. Aucun DPE d’immeuble retrouvé. La classe C représentative BDNB concerne un appartement |
+
+Pour la maison, la construction associée à l’impasse est cohérente avec l’année publiée par le bailleur. La désignation de la voie reste à faire confirmer. Une recherche de contrôle par date, code postal et surface a renvoyé plusieurs maisons similaires. Une fiche portant le même numéro de voie et les mêmes caractéristiques désigne une autre voie et un autre ID-RNB. Elle est écartée. La surface au sol ne vaut pas surface habitable.
+
+Pour l’immeuble, la [Fondation Le Corbusier](https://www.fondationlecorbusier.fr/oeuvre-architecture/realisations-unite-dhabitation-marseille-france-1945-1952/) indique 56 m de hauteur. L’[inventaire du ministère de la Culture](https://pop.culture.gouv.fr/notice/merimee/PA00081373) situe l’inauguration en 1952. La vue aérienne, le plan et la hauteur rendent le choix du grand bâtiment plausible. La clé BAN différente empêche de certifier le rattachement par adresse. Ce constat illustre aussi la limite des champs regroupés de la BDNB.
+
+### Lancer la page et rejouer les exemples
+
+Depuis `frontend/`, avec les dépendances du projet installées par `npm.cmd ci`, lancer `node preview/light/serve.mjs` avec PHP 8.4 disponible puis ouvrir [Light](http://127.0.0.1:5197/). Arrêt au clavier avec Ctrl+C dans le terminal de lancement. La [construction locale](../frontend/preview/light/serve.mjs) sert la page, ses ressources et le service de recherche sur la boucle locale. Les fonds de carte IGN restent en ligne. Les boutons choisissent les deux adresses prédéfinies. Le raccourci de chaque lieu utilise un contour témoin explicitement présélectionné pour l’exercice. La [vérification géométrique](../frontend/src/building/match.js) s’effectue sur les seuls contours obtenus pour ces adresses. Les exemples conservent les relevés de repérage, de bâtiment et de DPE. La couche cartographique est locale. La synthèse Géorisques et l’exposition RGA au point sont consultées en direct après confirmation. La recherche libre utilise les réponses courantes des fournisseurs.
+
+1. Confirmer le point de la maison et vérifier la réserve sur le nom de voie. Déplacer le point à l’extérieur du bâtiment. Les informations disparaissent dès la correction.
+2. Choisir Marseille et confirmer la position initiale. Vérifier le refus hors contour. Cliquer sur le grand bâtiment, glisser le repère ou utiliser le raccourci puis confirmer. Vérifier l’avertissement d’adresse et l’absence de classe collective.
+3. Revenir au point initial ou changer d’adresse. Aucune confirmation antérieure ne doit subsister.
+
+La commande facultative `node preview/light/collect.mjs` renouvelle les appels publics pour ces deux exemples exclusivement. Elle produit `cases.local` ignoré par Git. Comparer les tableaux `cases` avec le relevé de référence avant toute actualisation. Un nouveau relevé ne modifie pas la démonstration. La sélection des cas et les textes de comparaison doivent être revus en cas d’évolution.
+
+### Vérifications et limites du premier essai
+
+- Deux collectes à 17 h 55 et 17 h 59 UTC donnent des tableaux identiques. Une collecte complète effectue deux recherches IGN, quatre appels BDNB, huit appels RNB, quatre consultations de parcelle et deux appels ADEME, hors cartes et recherches exploratoires. Les [limites de BDNB Open](https://bdnb.io/services/services_api/) restent à prendre en compte.
+- Les [six contrôles ciblés](../frontend/tests/rapport-light.test.mjs) passent avec `node --test tests/rapport-light.test.mjs`. La suite `npm.cmd test` réussit avec 320 tests, dont ces six. La compilation de Rapport par `npm.cmd run build` réussit avec les avertissements de taille et d’import mixte de Vite. La page séparée de cet essai initial a depuis été retirée.
+- Chrome sur ordinateur et en largeur simulée de 390 pixels. Clic, glissement, changement de fond, correction, avertissements, absence de débordement horizontal et remise à zéro vérifiés. Pendant ce premier parcours antérieur à l’intégration de Géorisques, sans ouverture des liens, seules la boucle locale et les tuiles IGN ont été sollicitées. Aucune entrée observée dans localStorage, sessionStorage ou IndexedDB sur cette origine. Aucun appareil mobile physique ni contrôle de charge.
+- Aucune identification d’appartement, vérification de validité d’un DPE individuel, recherche dans le neuf ou évaluation de l’état du bien. Le contrôle positif réalisé ensuite est documenté dans la section sur la recherche libre.
+
+### Modes d’accès et limites de l’essai
+
+Le [serveur](../frontend/preview/light/access.mjs) attribue les profils de démonstration au lancement. Les arguments `slh`, `full` ou `both` isolent un seul scénario sur 5196. L’accès aux deux adresses de démonstration sur le même poste permet de tester les deux profils. Ce dispositif ne protège pas un poste partagé. Le service d’essai ne publie ni les API privées de Rapport, ni les fichiers PHP, ni la carte RGA autonome, ni le service worker. Les fichiers statiques de l’application sont communs.
+
+Le mode `connect` exige une configuration PHP privée hors dépôt indiquée par `RAPPORT_LOCAL_CONNECT_CONFIG`. Si cette variable existe, aucune simulation simultanée. Il faut une session locale déjà émise par une passerelle compatible, un environnement `local`, le mode `connect_gateway`, le cookie dédié `AVEREO_RAPPORT_GATE_LOCAL`, le secret local et le fichier de projection CONNECT. Le serveur vérifie la [session signée](../frontend/public/connect/gate.php), les échéances, le retrait et [les actions](../frontend/public/api/profile-access.php) avant de lire la correspondance explicite `local_report_modes` entre identifiant de profil et liste de modes. Le serveur de revue ne lance ni échange de ticket ni connexion à un portail réel.
+
+- [Règles locales](../frontend/preview/light/modes.php) appliquées à chaque appel du service. Le profil `slh` autorisé pour `light` ne peut jamais ouvrir Full, même si sa liste de droits est trop large. Un accès indépendant à un autre produit ne lui ajoute aucune action. Un profil absent, non répertorié ou inactif est refusé. Full exige son propre mode et toutes les actions de dossier pour l’éditeur local. Aucun droit Technique déduit.
+- Le navigateur relit les droits à l’ouverture, au changement de mode, au retour au premier plan et toutes les 30 secondes. Un refus ferme la consultation. Ce contrôle ne qualifie aucun délai garanti de révocation. Les données de dessin RGA sont réservées aux simulations. Le profil Rapport ne permet pas de lancer l’application RGA.
+- Depuis la racine de l’application, `php tests/rapport-modes.php` vérifie [20 cas synthétiques](../tests/rapport-modes.php), dont refus, révocation, profils cumulés, profils non gérés et droits sur une autre application. Les [tests du repère](../frontend/tests/rapport-light-building.test.mjs) couvrent les paramètres transmis et leur invalidation.
+- Limite de D02 pour un usage hébergé. Le catalogue CONNECT existant impose la lecture des dossiers avec Rapport et filtre les autres applications par profil. Une habilitation Light exploitable sans lecture de dossier et indépendante des accès souscrits reste à définir côté CONNECT. Ne pas attribuer ce profil de démonstration dans le catalogue existant. L’organisation active, le retrait ciblé et l’isolation des brouillons sur un navigateur partagé restent à qualifier. Aucun compte réel modifié.
+
+## Préproduction
+
+Non engagée. Les accès réels et leur retrait, les sources en conditions d’utilisation et le pilote restent à qualifier.
+
+## Mise en production
+
+Non engagée. Aucun déploiement, droit, abonnement ou changement de stockage.
