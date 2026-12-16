@@ -9,6 +9,22 @@
       "artifactSha256": "a5040f3fb1aa2e366dd2d8239c2eb4ef0e2840fed6aeb677b3704760aa041117",
       "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/49505693312",
       "observedAt": "2026-12-15T09:24:24Z"
+    },
+    "coupePreproduction": {
+      "application": "coupe",
+      "cible": "preproduction",
+      "sourceSha": "45e8df39128529a9ae56501a362d66037aad3275",
+      "artifactSha256": "6b060d90c34e01fd3935bbda550082542c0e9d481e9784dac30359abf3d52e9f",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/49916724350",
+      "observedAt": "2026-12-16T22:08:05Z"
+    },
+    "rapportPreproduction": {
+      "application": "rapport",
+      "cible": "preproduction",
+      "sourceSha": "45e8df39128529a9ae56501a362d66037aad3275",
+      "artifactSha256": "62cdc32e59809804e952dc5c26fbb8a263ac579ae452a090f5bea999df9a388a",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/49916724350",
+      "observedAt": "2026-12-16T22:09:18Z"
     }
   }
 }
