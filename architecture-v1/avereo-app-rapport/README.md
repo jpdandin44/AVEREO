@@ -15,7 +15,7 @@ tags:
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
-Depuis `frontend/`, avec les dépendances installées et PHP 8.4 en ligne de commande, lancer `node preview/light/serve.mjs`. Dans le même [Rapport local](http://127.0.0.1:5196/), choisir Light ou Full. Le [profil SLH simulé](http://127.0.0.1:5197/#club-slh) ouvre uniquement Light, avec AVEREO en premier. La [procédure d’essai](docs/essai-rapport-light.md) précise la consultation BDNB et DPE dans les deux parcours, la superposition RGA, la reprise et les limites des droits d’essai.
+Pour ouvrir Rapport Light avec un droit applicatif, suivre [l’essai CONNECT avec comptes fictifs](../avereo-app-connect/docs/administration-comptes.md). Pour une simulation sans portail, depuis `frontend/`, avec les dépendances installées et PHP 8.4 en ligne de commande, lancer `node preview/light/serve.mjs`. Dans le même [Rapport local](http://127.0.0.1:5196/), choisir Light ou Full. Le [droit SLH simulé](http://127.0.0.1:5197/#club-slh) ouvre uniquement Light, avec AVEREO en premier. La [procédure d’essai](docs/essai-rapport-light.md) précise la consultation BDNB et DPE dans les deux parcours, la superposition RGA, la reprise et les limites des droits d’essai.
 
 ## 12 décembre — Correctif de brouillon disponible en local
 

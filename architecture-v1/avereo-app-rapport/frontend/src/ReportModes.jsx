@@ -48,7 +48,8 @@ export default function ReportModes({ Full }) {
   const light = access.light === true ? () => refresh.current('light') : undefined;
   const full = access.full === true ? () => refresh.current('full') : undefined;
   return <React.Fragment key={access.session}>
-    {access.demo && <div className="report-fixture">Essai local · {access.slh ? 'Profil SLH simulé · Light uniquement' : 'Droits simulés'} · Aucun compte connecté</div>}
+    {access.review && <div className="report-fixture">CONNECT local · Accès Rapport Light · Compte fictif · <a href="http://127.0.0.1:5202/">Mes applications</a></div>}
+    {access.demo && <div className="report-fixture">Essai local · {access.light && !access.full ? 'Accès SLH simulé · Light uniquement' : 'Droits simulés'} · Aucun compte connecté</div>}
     {access.mode === 'light' && light ? <Light onFull={full}/> :
       access.mode === 'full' && full ? <Full onLight={light}/> :
         <main className="report-choice">

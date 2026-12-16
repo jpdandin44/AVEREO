@@ -14,7 +14,7 @@ tags:
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
-Ajout d’une [démonstration locale de repérage](docs/essai-rapport-light.md) puis de la recherche libre en direct, d’un aperçu secondaire Club SLH et de la consultation Géorisques et RGA après confirmation. Superposition du zonage 2026 pendant le déplacement du point, avec légende et intensité réglable. Le candidat Rapport 2.2.0 remplace ensuite la page séparée par un mode du générateur et ajoute la même consultation BDNB et DPE dans Full. Aperçu du profil SLH limité à Light. Les droits réels restent inchangés.
+Ajout d’une [démonstration locale de repérage](docs/essai-rapport-light.md) puis de la recherche libre en direct, d’un aperçu secondaire Club SLH et de la consultation Géorisques et RGA après confirmation. Superposition du zonage 2026 pendant le déplacement du point, avec légende et intensité réglable. Le candidat Rapport 2.2.0 remplace ensuite la page séparée par un mode du générateur et ajoute la même consultation BDNB et DPE dans Full. Le candidat 2.3.0 raccorde localement le droit applicatif `rapport-light` au lancement signé par CONNECT. Les droits réels restent inchangés.
 
 ## 12 décembre — Fiabilité du brouillon et de la reprise (2.0.2, candidat local)
 

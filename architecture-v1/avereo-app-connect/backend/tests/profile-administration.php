@@ -98,6 +98,24 @@ try {
     $service->setTechnicalCreation(1,7,1,['revision'=>$revision+2,'technicalReport'=>true],'technical-owner');
     check($catalog->read()['technicalReportCreation'][1]===true,'global owner can explicitly grant its own technical permission without changing its protected profile');
     foreach($before as $table=>$rows)check($rows===$pdo->query('SELECT * FROM '.$table)->fetchAll(),'technical permission preserves database table '.$table);
+    $unchanged=$catalog->read();
+    $model=$unchanged;
+    $model['profiles']['architecte']['applications']=['coupe'];
+    $model['assignments'][2]='architecte';
+    $catalog->save($model);
+    $snapshot=$catalog->read();
+    $projected=$catalog->project(2,['applications'=>['rapport','coupe','rapport-light']]);
+    check($projected['applications']===['coupe','rapport-light'] && $projected['report_actions']===[],
+        'independent Light grant and Coupe survive the professional ceiling, without Full');
+    check($catalog->filterApplications(2,[['code'=>'rapport-light'],['code'=>'rapport'],['code'=>'coupe']])
+        ===[['code'=>'rapport-light'],['code'=>'coupe']], 'catalogue and projection agree on Light');
+    check($catalog->allowsApplication(2,'rapport-light') && !$catalog->allowsApplication(2,'rapport')
+        && $catalog->read()===$snapshot, 'Light is independent of the professional template');
+    check(!in_array('rapport-light', $catalog->project(2,['applications'=>['coupe']])['applications'],true),
+        'professional profile alone never grants Light');
+    refused(fn()=>ProfileCatalog::validate(array_replace($model['profiles']['architecte'],['applications'=>['rapport-light']])),
+        422,'cannot assign Light as a professional privilege');
+    $catalog->save($unchanged);
     $old=$catalog->read();unlink($dir.'/catalogue.json');
     try{$catalog->profileFor(2);throw new LogicException('Missing catalogue accepted');}catch(RuntimeException $e){check(!$e instanceof LogicException,'missing catalogue fails closed');}
     $catalog->save($old);

@@ -11,7 +11,7 @@ function accountTestDatabase(?string $file=null):PDO {
         CREATE TABLE organizations(id INTEGER PRIMARY KEY,status TEXT);
         CREATE TABLE applications(id INTEGER PRIMARY KEY,code TEXT,name TEXT,description TEXT,display_order INT,status TEXT);
         CREATE TABLE entitlements(organization_id INT,application_id INT,status TEXT,valid_from TEXT,valid_to TEXT,granted_by_user_id INT);
-        CREATE TABLE user_application_access(organization_id INT,user_id INT,application_id INT,status TEXT,granted_by_user_id INT);
+        CREATE TABLE user_application_access(organization_id INT,user_id INT,application_id INT,status TEXT,granted_by_user_id INT,UNIQUE(organization_id,user_id,application_id));
         CREATE TABLE audit_events(actor_user_id INT,organization_id INT,action TEXT,target_type TEXT,target_id TEXT,outcome TEXT,request_id TEXT,metadata_json TEXT);
         INSERT INTO users(id,drupal_subject,email_normalized,display_name,status,onboarding_status) VALUES (1,'owner','owner@example.invalid','Owner','active','completed'),(2,'member','member@example.invalid','Member','active','completed');
         INSERT INTO organizations VALUES(7,'active'); INSERT INTO memberships VALUES(1,7,1,'owner','active'),(2,7,2,'member','active');

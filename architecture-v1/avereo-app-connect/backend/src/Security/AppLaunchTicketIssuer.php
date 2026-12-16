@@ -15,6 +15,10 @@ final class AppLaunchTicketIssuer
 
     public function isConfigured(string $applicationCode): bool
     {
+        if ($applicationCode === 'rapport-light'
+            && hash_equals($this->config->appLaunchSecret('rapport'), $this->config->appLaunchSecret('rapport-light'))) {
+            return false;
+        }
         return strlen($this->config->appLaunchSecret($applicationCode)) >= 32
             && $this->isAllowedEntryUrl($this->config->appLaunchEntryUrl($applicationCode));
     }

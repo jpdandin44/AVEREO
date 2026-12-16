@@ -593,6 +593,17 @@ $tests['launch ticket is signed and application bound'] = static function () use
     $repository->allowedApps = ['rapport', 'coupe'];
 };
 
+$tests['Rapport Light requires a separate launch secret'] = static function (): void {
+    $shared = random_bytes(40);
+    foreach ([[$shared, false], ['', false], [random_bytes(40), true]] as [$lightSecret, $expected]) {
+        $config = new Config('local', true, null, '', '', 'TEST', 1800, 43200,
+            appLaunchEntryUrls: ['rapport-light'=>'http://127.0.0.1/fixture/light-entry'],
+            appLaunchSecrets: ['rapport'=>$shared, 'rapport-light'=>$lightSecret]);
+        assertSameValue($expected, (new AppLaunchTicketIssuer($config))->isConfigured('rapport-light'),
+            'Independent secret required for the consultation ticket');
+    }
+};
+
 $tests['Passeport Immo catalog and launch keep explicit authorization'] = static function () use ($repository, $authenticated, $anonymous, $logout): void {
     $original = $repository->allowedApps;
     $settings = new Config(

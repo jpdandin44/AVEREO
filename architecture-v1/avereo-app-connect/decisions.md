@@ -5,10 +5,14 @@ title: Décisions techniques CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-11-24
+updated: 2026-12-16
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 2026-12-16 — Rapport Light dans les accès aux applications
+
+Le Club demande une consultation sans dossier. Le droit applicatif [Rapport Light](docs/administration-comptes.md) évite d’imposer la lecture des dossiers de Rapport ou de remplacer un métier existant. SLH et les conditions commerciales éventuelles restent indépendants de ce catalogue de métiers.
 
 ## 2026-11-24 — Un droit de création, sans quatrième profil métier
 

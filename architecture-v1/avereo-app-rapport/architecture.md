@@ -14,7 +14,7 @@ tags:
 
 ## 16 décembre — Modes du générateur de Rapport en local
 
-Le [point d’entrée commun](frontend/src/main.jsx) ouvre [Rapport](frontend/src/App.jsx). En configuration locale d’essai, [le choix du mode](frontend/src/ReportModes.jsx) précède le chargement des brouillons. Le [serveur local](frontend/preview/light/access.mjs) décide selon le profil simulé ou une session CONNECT locale contrôlée. Les deux parcours partagent [la consultation BDNB et DPE](frontend/src/building/BuildingPanel.jsx), le service et ses règles de rapprochement. Seul Full initialise l’éditeur et les sauvegardes. La construction habituelle destinée à l’hébergement ne propose pas ces modes.
+Le [point d’entrée commun](frontend/src/main.jsx) ouvre [Rapport](frontend/src/App.jsx). En configuration locale d’essai, [le choix du mode](frontend/src/ReportModes.jsx) précède le chargement des brouillons. Le [serveur local](frontend/preview/light/access.mjs) décide selon les droits simulés ou une session CONNECT locale contrôlée. Le [lancement dédié](../avereo-app-connect/docs/administration-comptes.md) vérifie le droit applicatif `rapport-light` et ouvre uniquement Light, quel que soit le métier. Les deux parcours partagent [la consultation BDNB et DPE](frontend/src/building/BuildingPanel.jsx), le service et ses règles de rapprochement. Seul Full initialise l’éditeur et les sauvegardes. La construction habituelle destinée à l’hébergement ne propose pas ces modes.
 
 ### Géorisques dans Rapport Light
 

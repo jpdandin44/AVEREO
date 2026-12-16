@@ -5,10 +5,14 @@ title: Contrats CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-11-24
+updated: 2026-12-16
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 2026-12-16 — Rapport Light dans les accès aux applications
+
+Le [contrat des droits et du lancement](../backend/api/openapi.yaml) accepte le code `rapport-light`. La [procédure locale](../docs/administration-comptes.md) décrit les contrôles complémentaires et les variables privées.
 
 ## Création de Rapports Techniques — 24 novembre
 

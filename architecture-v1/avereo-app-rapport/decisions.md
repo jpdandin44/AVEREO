@@ -15,7 +15,7 @@ tags:
 
 ## 16 décembre — Mode Light dans Rapport
 
-Light est un mode de consultation. Ajouter un type de rapport déclencherait le cycle de création d’un dossier. Le choix du mode intervient donc avant l’éditeur. Pour [l’essai local](docs/essai-rapport-light.md), l’identifiant SLH limite le parcours à Light. Le droit de lecture des dossiers ne suffit jamais à ouvrir Light. L’intégration du droit dans le catalogue CONNECT reste à qualifier.
+Light est un mode de consultation. Ajouter un type de rapport déclencherait le cycle de création d’un dossier. Le choix du mode intervient donc avant l’éditeur. Pour [l’essai local](docs/essai-rapport-light.md), le droit applicatif `rapport-light` ouvre la consultation dans le même générateur. L’accès aux dossiers et le métier ne suffisent jamais à ouvrir Light. Un lancement Light dispose de son propre ticket, même si le compte détient aussi Rapport.
 
 ### Géorisques dans Rapport Light
 

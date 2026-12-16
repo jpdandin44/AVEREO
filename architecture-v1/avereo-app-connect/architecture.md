@@ -5,10 +5,14 @@ title: Architecture CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-11-24
+updated: 2026-12-16
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 2026-12-16 — Rapport Light dans les accès aux applications
+
+Le code applicatif `rapport-light` dispose d’une attribution nominative, d’un ticket et d’une session propres. Le générateur Rapport reste commun. Voir le [circuit de contrôle et ses limites](docs/administration-comptes.md).
 
 ## 24 novembre — Droit de création technique par compte
 

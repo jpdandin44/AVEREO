@@ -15,7 +15,7 @@ tags:
 
 ## 16 décembre — Rapport Light et Full en local
 
-Restreindre le profil SLH à la consultation Light. Aucun droit sur les dossiers, les observations, les exports ou les autres applications ne découle de ce profil. Les droits indépendants doivent rester séparés. En Full, afficher les données BDNB et DPE sur demande au point confirmé sans enrichir automatiquement les fichiers du dossier. Les deux parcours appliquent les mêmes réserves sur le bâtiment et le logement.
+Réserver le droit applicatif `rapport-light` à la consultation Light, à contenu technique identique pour tous les métiers. Aucun droit sur les dossiers, les observations, les exports ou les autres applications ne découle de cette autorisation. Les droits indépendants doivent rester séparés. En Full, afficher les données BDNB et DPE sur demande au point confirmé sans enrichir automatiquement les fichiers du dossier. Les deux parcours appliquent les mêmes réserves sur le bâtiment et le logement.
 
 Déclencher les deux consultations de risques sur le repère confirmé, distinguer zonage, adresse et commune et invalider les résultats dès correction du lieu. Permettre de visualiser les zones sur les deux fonds pendant le déplacement et conserver la consultation textuelle si les contours manquent. [Critères et contrôles](docs/essai-rapport-light.md).
 

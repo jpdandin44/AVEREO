@@ -692,13 +692,15 @@ final class Application
     private function mutateAccount(int $actor,int $organization,int $target,callable $operation,?array $app=null): mixed
     {
         if($this->accountAdministration===null) {
-            if(method_exists($this->repository,'isExplicitAccount') && $this->repository->isExplicitAccount($target))
+            if (($app[0] ?? null) === 'rapport-light'
+                || (method_exists($this->repository,'isExplicitAccount') && $this->repository->isExplicitAccount($target)))
                 throw new ApiException(503,'ACCOUNT_ADMIN_NOT_CONFIGURED','La gestion des accès doit être configurée.');
             return $operation();
         }
         return $this->accountAdministration->synchronize($target,$operation,fn()=> $app===null
             ? $this->accountAdministration->authorize($actor,$organization,$target)
-            : $this->accountAdministration->authorizeApplication($actor,$organization,$target,$app[0],$app[1]), applicationChange: $app !== null);
+            : $this->accountAdministration->authorizeApplication($actor,$organization,$target,$app[0],$app[1]),
+            applicationChange: $app !== null, lightChange: ($app[0] ?? null) === 'rapport-light');
     }
 
     private function positiveInt(mixed $value, string $field): int

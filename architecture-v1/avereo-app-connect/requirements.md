@@ -5,10 +5,14 @@ title: Exigences CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-11-24
+updated: 2026-12-16
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 2026-12-16 — Rapport Light dans les accès aux applications
+
+Permettre [la consultation par adresse](docs/administration-comptes.md) sans accès implicite à Rapport Full. Le droit Light doit pouvoir être ajouté et retiré indépendamment du métier, des droits techniques et des autres applications souscrites.
 
 ## 24 novembre — Création technique, indépendante du métier
 

@@ -61,6 +61,21 @@ try {
     $service->updatePeriod(1,7,$id,['startsAt'=>null,'endsAt'=>null],'recover');
     $service->synchronize($id,fn()=>$pdo->exec("UPDATE user_application_access SET status='revoked' WHERE user_id=$id AND application_id=1"));
     ok(!avereo_gate_cookie_is_valid($config) && $repo->canLaunchApplication($id,'rga'),'app revocation preserves other application');
+    $pdo->exec("INSERT INTO applications(id,code,name,description,display_order,status,launch_url)
+        VALUES(15,'rapport-light','Rapport Light','',15,'active','https://example.invalid/light');
+        INSERT INTO entitlements(organization_id,application_id,status,granted_by_user_id) VALUES(7,15,'active',1)");
+    ok(!$repo->canLaunchApplication(1,'rapport-light') && !$repo->canLaunchApplication($id,'rapport-light'),
+        'organization alone never grants Light to inherited or explicit accounts');
+    $toggle = fn(string $status) => $service->synchronize($id,
+        fn()=>$repo->updateUserApplicationAccess(1,7,$id,'rapport-light',$status,'light-test'),
+        applicationChange:true, lightChange:true);
+    $toggle('active');
+    ok($repo->canLaunchApplication($id,'rapport-light') && !$repo->hasApplicationAccess($id,'rapport',7)
+        && !avereo_gate_cookie_is_valid($config),'Light never grants the Full gate or dossier transfer access');
+    ok(in_array('rapport-light',array_column($repo->listApplications($id,7),'code'),true),'organization catalogue reflects Light');
+    $toggle('revoked');
+    ok(!$repo->canLaunchApplication($id,'rapport-light') && $repo->canLaunchApplication($id,'rga'),
+        'withdrawing Light preserves independent grants');
     $savedPolicy=file_get_contents($path);unlink($path);
     $called=false;
     try{$service->synchronize($id,function()use(&$called){$called=true;});}catch(RuntimeException){}

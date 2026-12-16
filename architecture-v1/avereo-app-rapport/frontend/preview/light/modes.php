@@ -9,23 +9,14 @@ require_once __DIR__ . '/../../public/api/profile-access.php';
 const LOCAL_GATE = 'AVEREO_RAPPORT_GATE_LOCAL';
 const FULL_ACTIONS = ['read', 'create', 'update', 'delete', 'export'];
 
-function rapport_modes(array $access, array $profiles): array
+// A signed Light launch is scoped to consultation. The generic Full editor needs
+// the independent Rapport grant and every normal action because it works offline.
+function rapport_modes(array $applications, array $actions): array
 {
-    $id = $access['profile']['id'] ?? null;
-    if (($access['managed'] ?? false) !== true || !is_string($id) || $id === '') {
-        throw new RuntimeException('Profil requis.');
-    }
-    // A profile assignment, not a name, theme, membership or payment, identifies SLH.
-    $modes = $profiles[$id] ?? null;
-    if (!is_array($modes) || !array_is_list($modes) || array_diff($modes, ['light', 'full'])) {
-        throw new RuntimeException('Profil non activé.');
-    }
-    $light = in_array('light', $modes, true);
-    // The local offline editor cannot safely represent a partial set of dossier rights.
-    $full = $id !== 'slh' && in_array('full', $modes, true)
-        && !array_diff(FULL_ACTIONS, $access['actions'] ?? []);
+    $light = in_array('rapport-light', $applications, true);
+    $full = in_array('rapport', $applications, true) && !array_diff(FULL_ACTIONS, $actions);
     if (!$light && !$full) throw new RuntimeException('Aucun mode disponible.');
-    return ['light' => $light, 'full' => $full, 'slh' => $id === 'slh'];
+    return ['light' => $light, 'full' => $full];
 }
 
 function rapport_connect_modes(array $config, string $cookie): array
@@ -39,16 +30,22 @@ function rapport_connect_modes(array $config, string $cookie): array
     $before = hash_file('sha256', $file);
     $_COOKIE[LOCAL_GATE] = $cookie;
     $identity = avereo_gate_identity($config);
+    $projection = json_decode((string)file_get_contents($file), true, 16, JSON_THROW_ON_ERROR);
+    $rule = $projection['accounts'][$identity['id']] ?? null;
+    if (!is_array($rule)) throw new RuntimeException('Compte absent de la projection.');
     $access = api_profile_access($config, $identity);
     if (!$before || $before !== hash_file('sha256', $file)) throw new RuntimeException('Projection modifiée.');
-    $modes = rapport_modes($access, $config['local_report_modes'] ?? []);
+    $modes = rapport_modes($rule['applications'], $access['managed'] ? $access['actions'] : []);
     return $modes + ['demo' => false, 'session' => hash_hmac('sha256', $cookie, $config['connect_launch_secret'])];
 }
 
 function rapport_demo_modes(string $id): array
 {
-    $profiles = ['slh' => ['light'], 'full' => ['full'], 'both' => ['light', 'full']];
-    return rapport_modes([
-        'managed' => true, 'profile' => ['id' => $id], 'actions' => $id === 'slh' ? [] : FULL_ACTIONS,
-    ], $profiles) + ['demo' => true, 'session' => 'demo-' . $id];
+    $apps = match ($id) {
+        'slh' => ['rapport-light'],
+        'full' => ['rapport'],
+        'both' => ['rapport-light','rapport'],
+        default => [],
+    };
+    return rapport_modes($apps, FULL_ACTIONS) + ['demo' => true, 'session' => 'demo-' . $id];
 }

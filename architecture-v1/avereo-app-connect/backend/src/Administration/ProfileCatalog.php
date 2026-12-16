@@ -7,6 +7,8 @@ use Avereo\Connect\Http\ApiException;
 /** Canonical private catalogue. Mutations use the shared access-policy lock. */
 final class ProfileCatalog
 {
+    // Dedicated CONNECT application permission. It never depends on a profession or a dossier action.
+    public const LIGHT = 'rapport-light';
     public const ACTIONS = ['read', 'create', 'update', 'delete', 'export'];
     public const TEMPLATES = ['habitologue', 'architecte', 'maitre_oeuvre'];
 
@@ -67,6 +69,9 @@ final class ProfileCatalog
             }
             if (count(array_unique($profile[$key]))!==count($profile[$key])) throw new ApiException(422,'PROFILE_INVALID','Droit dupliqué.');
         }
+        if (in_array(self::LIGHT, $profile['applications'], true)) {
+            throw new ApiException(422, 'PROFILE_INVALID', 'Attribuez Rapport Light dans les accès aux applications.');
+        }
         if (array_diff($profile['reportActions'],self::ACTIONS)!==[]
             || $profile['reportActions']!==[] && (!in_array('rapport',$profile['applications'],true) || !in_array('read',$profile['reportActions'],true))
             || in_array('rapport',$profile['applications'],true) && !in_array('read',$profile['reportActions'],true)) {
@@ -100,6 +105,7 @@ final class ProfileCatalog
 
     public function allowsApplication(int $id, string $application): bool
     {
+        if ($application === self::LIGHT) return true; // SQL has already checked the individual grant.
         $profile=$this->profileFor($id);
         return $profile===null || $profile['active'] && in_array($application,$profile['applications'],true);
     }
@@ -108,7 +114,8 @@ final class ProfileCatalog
     {
         $profile=$this->profileFor($id);
         return $profile===null ? $applications : array_values(array_filter($applications,
-            static fn(array $app):bool=>$profile['active'] && in_array($app['code'],$profile['applications'],true)));
+            static fn(array $app):bool=>$app['code'] === self::LIGHT
+                || ($profile['active'] && in_array($app['code'],$profile['applications'],true))));
     }
 
     public function project(int $id, array $rule): array
@@ -118,7 +125,9 @@ final class ProfileCatalog
         $profile=$key===null?null:$data['profiles'][$key];
         $rule['report_technical_create']=($data['technicalReportCreation'][(string)$id]??false)===true;
         if ($profile===null) return $rule;
-        $rule['applications']= $profile['active'] ? array_values(array_intersect($rule['applications']??[], $profile['applications'])) : [];
+        $allowed = $profile['active'] ? $profile['applications'] : [];
+        $allowed[] = self::LIGHT;
+        $rule['applications'] = array_values(array_intersect($rule['applications'] ?? [], $allowed));
         $rule['report_actions']=$profile['active'] ? $profile['reportActions'] : [];
         $rule['access_profile']=['id'=>$profile['id'],'name'=>$profile['name'],'template'=>$profile['template']];
         return $rule;

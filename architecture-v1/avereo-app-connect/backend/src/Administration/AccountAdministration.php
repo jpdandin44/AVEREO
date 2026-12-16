@@ -76,9 +76,9 @@ final class AccountAdministration
     }
 
     /** Deny before mutation. Only an explicitly rejected application change can restore its exact prior rule. */
-    public function synchronize(int $id, callable $operation, ?callable $before = null, bool $lifecycle = false, bool $applicationChange = false): mixed
+    public function synchronize(int $id, callable $operation, ?callable $before = null, bool $lifecycle = false, bool $applicationChange = false, bool $lightChange = false): mixed
     {
-        return $this->policy->locked(function () use ($id, $operation, $before, $lifecycle, $applicationChange) {
+        return $this->policy->locked(function () use ($id, $operation, $before, $lifecycle, $applicationChange, $lightChange) {
             $query = $this->pdo->prepare('SELECT application_access_mode, archived_from_status, sessions_revoked_at FROM users WHERE id=?');
             $query->execute([$id]);
             $user = $query->fetch(\PDO::FETCH_ASSOC);
@@ -98,7 +98,11 @@ final class AccountAdministration
             }
             // Legacy mutations authorize in the repository. An unauthorized call
             // must not revoke a previously restored inherited account.
-            if ($denyBefore || (int) ($user['sessions_revoked_at'] ?? 0) > 0) $this->publish($id);
+            // Once projected, an inherited account must also follow later changes to its other grants.
+            if ($denyBefore || $lightChange || (int) ($user['sessions_revoked_at'] ?? 0) > 0
+                || ($applicationChange && ($this->policy->priorRule($id)['status'] ?? null) === 'active')) {
+                $this->publish($id);
+            }
             return $result;
         });
     }

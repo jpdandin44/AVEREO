@@ -96,6 +96,7 @@ final class Config
             self::env('OAUTH_PUBLIC_KEY_PATH'),
             [
                 'rapport' => self::env('APP_LAUNCH_RAPPORT_URL'),
+                'rapport-light' => self::env('APP_LAUNCH_RAPPORT_LIGHT_URL'),
                 'uni' => self::env('APP_LAUNCH_UNI_URL'),
                 'rga' => self::env('APP_LAUNCH_RGA_URL'),
                 'coupe' => self::env('APP_LAUNCH_COUPE_URL'),
@@ -108,6 +109,7 @@ final class Config
             ],
             [
                 'rapport' => self::env('APP_LAUNCH_RAPPORT_SECRET'),
+                'rapport-light' => self::env('APP_LAUNCH_RAPPORT_LIGHT_SECRET'),
                 'uni' => self::env('APP_LAUNCH_UNI_SECRET'),
                 'rga' => self::env('APP_LAUNCH_RGA_SECRET'),
                 'coupe' => self::env('APP_LAUNCH_COUPE_SECRET'),
