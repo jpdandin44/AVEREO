@@ -37,7 +37,11 @@
     <p>Services d’agents : OVH SAS, SAS au capital de 50 000 000 €, RCS Lille Métropole 424 761 419, 2 rue Kellermann, 59100 Roubaix, France, <span class="a-completer">[À COMPLÉTER : téléphone]</span></p>
 
     <h2>Données personnelles et cookies</h2>
-    <p>Voir la <a href="https://www.avereo.fr/politique-de-confidentialite">politique de confidentialité</a>, qui décrit aussi les cookies utilisés.</p>
+    <p>Voir la <a data-privacy href="https://www.avereo.fr/politique-de-confidentialite">politique de confidentialité</a>, qui décrit aussi les cookies utilisés.</p>
   </main>
+  <script>
+    // La préproduction renvoie à la politique de confidentialité du site de préproduction.
+    if (location.hostname === "connect-preprod.avereo.fr") for (const a of document.querySelectorAll("a[data-privacy]")) a.href = "https://preprod.avereo.fr/politique-de-confidentialite";
+  </script>
 </body>
 </html>

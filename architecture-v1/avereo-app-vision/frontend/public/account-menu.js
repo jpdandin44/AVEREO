@@ -235,6 +235,8 @@
         </form></dialog>`;
       this.trigger = this.shadowRoot.querySelector('.trigger');
       this.panel = this.shadowRoot.querySelector('nav');
+      // La préproduction renvoie à sa propre page, publiée avec le même CONNECT.
+      if (/-preprod\.avereo\.fr$/.test(location.hostname)) this.panel.querySelector('.legal').href = 'https://connect-preprod.avereo.fr/mentions-legales';
       this.trigger.addEventListener('click', () => { this.open = !this.open; });
       this.header = this.shadowRoot.querySelector('.shell');
       this.notice = this.header.querySelector('.notice');
