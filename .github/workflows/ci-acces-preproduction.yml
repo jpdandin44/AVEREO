@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 10
     services:
       database:
-        image: mariadb:11.4
+        image: public.ecr.aws/docker/library/mariadb:11.4
         env:
           MARIADB_ROOT_PASSWORD: local_root_only
           MARIADB_ROOT_HOST: '%'

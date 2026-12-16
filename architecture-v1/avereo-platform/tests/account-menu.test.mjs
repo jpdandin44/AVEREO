@@ -191,11 +191,16 @@ test('Mentions légales : lien public commun, conservé sans session', () => {
   const { dom, menu, root } = fixture();
   const legal = root.querySelector('nav > a.legal');
   assert.equal(legal.textContent, 'Mentions légales');
-  assert.equal(legal.getAttribute('href'), 'https://connect.avereo.fr/mentions-legales');
+  assert.match(source, /class="legal" href="https:\/\/connect\.avereo\.fr\/mentions-legales"/);
   assert.equal(legal.getAttribute('rel'), 'noopener noreferrer');
   menu.setAttribute('signed-out', '');
   const hidden = root.querySelector('style').textContent.match(/:host\(\[signed-out\]\) nav > :not\(([^)]*)\)/)[1].split(',');
   assert.ok(hidden.includes('.legal'));
+  dom.window.close();
+});
+test('Mentions légales : la préproduction renvoie à la page de préproduction', () => {
+  const { dom, root } = fixture();
+  assert.equal(root.querySelector('nav > a.legal').getAttribute('href'), 'https://connect-preprod.avereo.fr/mentions-legales');
   dom.window.close();
 });
 test('un outil sans Missions conserve ses autres rubriques et ne charge aucun générateur', () => {
