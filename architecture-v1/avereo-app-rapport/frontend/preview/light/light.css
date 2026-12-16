@@ -57,6 +57,30 @@ body { background:#f2f5f7; color:#152e43; }
 .light .findings dl { grid-template-columns:minmax(0,1fr) minmax(0,1fr); overflow-wrap:anywhere; }
 .light .ratings b { background:#e9f5f3; color:#104f48; border-radius:9px; padding:12px 14px; }
 .light button[aria-pressed=true]:hover { color:white; background:#205072; }
+.light .point-risks { container-type:inline-size; margin-top:20px; border-top:1px solid #ccd8e2; padding-top:16px; overflow-wrap:anywhere; }
+.light .point-risks h3 { font-size:20px; border:none; margin:0; padding:0; }
+.light .point-risks h4 { font-size:16px; margin:18px 0 0; }
+.light .point-risks .hint { margin-top:9px; }
+.light .point-risks dl { grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); }
+.light .point-risks dl div { background:#f2f5f7; border-radius:9px; padding:12px; }
+.light .point-risks dl div:first-child { background:#e9f1ff; color:#103e80; }
+.light .point-risks dt { font-size:13px; }
+.light .point-risks dd { text-align:left; margin-top:6px; line-height:1.35; }
+.light .point-risks details { border-bottom:1px solid #dce3e9; }
+.light .point-risks summary { cursor:pointer; padding:14px 0; font-weight:650; color:var(--label); }
+.light .point-risks table { table-layout:fixed; width:100%; font-size:14px; text-align:left; border-collapse:collapse; }
+.light .point-risks :is(td,th) { padding:9px 5px; vertical-align:top; }
+.light .point-risks tr:nth-child(odd) { background:#f2f5f7; }
+.light .point-risks a { color:var(--label); text-underline-offset:3px; }
+.light .point-risks > a { display:inline-block; margin-top:14px; font-size:14px; }
+.light .point-risks td span { display:none; }
+@container (max-width:470px) {
+  .light .point-risks dl div:first-child { grid-column:1/-1; }
+  .light .point-risks thead { position:absolute; clip-path:inset(50%); height:1px; width:1px; overflow:hidden; }
+  .light .point-risks tbody tr { display:grid; grid-template-columns:1fr 1fr; }
+  .light .point-risks th { grid-column:1/-1; padding-bottom:0; }
+  .light .point-risks td span { display:block; font-size:12px; color:#526577; margin-bottom:3px; }
+}
 @media (max-width:860px) {
   .light .masthead { padding:12px 16px; margin:0 -14px; gap:12px; }
   .light .identity img { width:142px; }

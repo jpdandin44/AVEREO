@@ -14,7 +14,7 @@ tags:
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
-Ajout d’une [démonstration locale de repérage](docs/essai-rapport-light.md) puis de la recherche libre en direct, d’un aperçu secondaire Club SLH et de quinze tests Light. Le candidat Rapport 2.2.0 conserve le parcours Full et les droits existants.
+Ajout d’une [démonstration locale de repérage](docs/essai-rapport-light.md) puis de la recherche libre en direct, d’un aperçu secondaire Club SLH et de la consultation Géorisques et RGA après confirmation. Vingt-deux tests couvrent Light. Le candidat Rapport 2.2.0 conserve le parcours Full et les droits existants.
 
 ## 12 décembre — Fiabilité du brouillon et de la reprise (2.0.2, candidat local)
 

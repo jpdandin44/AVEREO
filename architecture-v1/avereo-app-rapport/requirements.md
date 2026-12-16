@@ -5,13 +5,17 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-12
+updated: 2026-12-16
 owner: jpdandin
 tags:
   - rapport
   - exigences
   - habitologie
 ---
+
+## 16 décembre — Géorisques dans Rapport Light
+
+Déclencher les deux consultations de risques sur le repère confirmé, distinguer zonage, adresse et commune et invalider les résultats dès correction du lieu. [Critères et contrôles](docs/essai-rapport-light.md).
 
 ## 12 décembre — Sauvegarde et reprise APP11-03
 

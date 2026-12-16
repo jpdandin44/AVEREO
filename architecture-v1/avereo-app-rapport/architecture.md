@@ -5,12 +5,16 @@ title: Architecture de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-12
+updated: 2026-12-16
 owner: jpdandin
 tags:
   - rapport
   - architecture
 ---
+
+## 16 décembre — Géorisques dans Rapport Light
+
+L’entrée [Light](docs/essai-rapport-light.md) partage la carte et le client Géorisques de Rapport. Le navigateur interroge séparément la synthèse et le [zonage RGA](api/georisques.md). Le service local reste chargé de la recherche d’adresse et des données du bâtiment.
 
 ## 12 décembre — Persistance et reprise du brouillon
 

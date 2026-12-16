@@ -7,7 +7,7 @@ version: git
 created: 2026-12-16
 updated: 2026-12-16
 owner: jpdandin
-tags: [rapport, slh, bdnb, dpe, localisation]
+tags: [rapport, slh, bdnb, dpe, localisation, georisques, rga]
 ---
 
 # Vérifier le bâtiment à partir de l’adresse
@@ -39,7 +39,25 @@ Vérifications locales du 16 décembre avec [les tests du catalogue](../frontend
 
 ### Sécurité et données
 
-La consultation est réservée au poste local. Le serveur écoute sur `127.0.0.1:5196`. Les demandes de recherche utilisent un chemin fixe, le corps JSON de la requête et des fournisseurs prédéfinis. Ne pas exposer ce serveur de démonstration sur un réseau. Aucune mise en production ni mise à disposition du Club n’est prévue par cette branche. Les deux exemples publics figés sont distincts des adresses libres. Les détails d’appartements et l’historique des recherches ne sont pas conservés. Une qualification du service hébergé, des habilitations, de la conservation des traces et des limites des fournisseurs reste nécessaire.
+La consultation est réservée au poste local. Le serveur écoute sur `127.0.0.1:5196`. Les demandes de recherche d’adresse et de bâtiment utilisent un chemin fixe, le corps JSON de la requête et des fournisseurs prédéfinis. Ne pas exposer ce serveur de démonstration sur un réseau. Aucune mise en production ni mise à disposition du Club n’est prévue par cette branche. Les deux exemples conservent leur relevé bâtiment et DPE. Dans les deux modes, la confirmation transmet en direct les coordonnées précises à Géorisques depuis le navigateur. Les règles de traitement et de journalisation du fournisseur s’appliquent. Light ne conserve pas les résultats de risques après changement du lieu. Les détails d’appartements et l’historique des recherches ne sont pas conservés. Une qualification du service hébergé, des habilitations, de la conservation des traces et des limites des fournisseurs reste nécessaire.
+
+### Géorisques et RGA au repère confirmé
+
+Après **Confirmer le repère**, lire sous la carte le zonage de retrait-gonflement des argiles (RGA), puis les statuts à l’adresse associée par Géorisques et sur la commune. Déplier les autres risques naturels et les risques technologiques pour comparer les deux périmètres. Le lien vers la synthèse officielle est proposé si son adresse web est validée et reprend les coordonnées demandées. Aucun rapport AVEREO généré.
+
+Le [bloc de consultation](../frontend/preview/light/PointRisks.jsx) et les [appels publics](../frontend/preview/light/risks.js) sont communs aux exemples et à la recherche libre. Après confirmation, un point hors contour reste un lieu interrogeable sans permettre d’identifier la construction. Le changement de lieu, le début d’une correction ou le retour au point initial retire les résultats et annule les appels. **Actualiser les risques** relance uniquement ces deux sources. Une réponse manquante ou invalide laisse l’autre source exploitable. Le changement de fond ou d’habillage ne déclenche aucun appel de risques.
+
+Contrôle dans Chrome le 16 décembre 2026 avec les deux exemples publics. Les valeurs sont des constats de consultation et peuvent évoluer.
+
+| Lieu demandé | Zonage au repère | Synthèse à l’adresse | Sur la commune |
+| --- | --- | --- | --- |
+| Martres-Tolosane, point initial | Exposition moyenne | Risque modéré | Risque important |
+| Marseille, entrée du 280 boulevard Michelet | Exposition moyenne | Risque modéré | Risque important |
+| Marseille, repère déplacé sur la Cité radieuse | Exposition forte | Risque modéré | Risque important |
+
+Pour le dernier point, Géorisques associe la voie d’accès aux espaces verts. La différence entre zonage et synthèse reste visible. Aucun millésime de carte, état du bâtiment ou diagnostic de sol ne peut être déduit de ces seules réponses. Voir le [contrat des deux appels](../api/georisques.md).
+
+Les [sept tests de risques](../frontend/tests/rapport-light-risks.test.mjs) couvrent notamment la confirmation, l’ordre des coordonnées, les erreurs, les liens et l’annulation. Contrôle du déplacement au clic et par glissement, des deux variantes visuelles et des largeurs simulées de 390 et 320 pixels. Réponses retardées et pannes partielles ou totales simulées dans Chrome, avec maintien des données BDNB et DPE. Aucun essai de charge ni contrôle sur téléphone physique.
 
 ### Recherche libre en direct
 
@@ -51,7 +69,7 @@ Dans [Rapport Light local](http://127.0.0.1:5196/), choisir **Recherche libre**,
 - Le numéro de parcelle et l’identifiant bâtiment ne se substituent pas l’un à l’autre. Distinguer les résultats de l’adresse, la construction au point et les propriétés du groupe. Les informations BDNB sont déclaratives ou issues de rapprochements. Vérifier les incohérences avant emploi.
 - [Sélection des diagnostics](../frontend/preview/light/dpe.js) sur les logements existants depuis juillet 2021. Une classe exige un contour unique, des liens BAN, RNB et BDNB cohérents, un périmètre compatible, des dates recevables et une seule fiche concordante après dédoublonnage et exclusion des remplacements connus. La recherche ADEME est plafonnée à 200 lignes. En cas de troncature ou de doublons contradictoires, les décomptes sont partiels, aucune classe n’est affichée. Les appartements restent agrégés. Un groupe de plusieurs maisons ne permet pas de confirmer un seul logement. Une reprise RNB peut dépendre de l’adresse. Contrôler le document source et les attestations ultérieures.
 - Cas de contrôle du 16 décembre. Chrome a rejoué les exemples par la recherche libre. À Toulouse, une maison dans un groupe de huit logements a donné lieu à une réserve. Une maison issue du jeu public ADEME, sélectionnée pour disposer des deux identifiants, a permis de comparer avec succès les deux étiquettes à la fiche source après repérage. Aucun enregistrement de cette adresse ni du diagnostic dans le projet. Ces exemples ne mesurent pas la couverture générale.
-- La suite de Rapport passe avec 329 tests, dont 15 pour Light, incluant [sept tests de recherche et d’attribution](../frontend/tests/rapport-light-live.test.mjs). Les deux compilations locales réussissent. Pour relancer les contrôles de Rapport, exécuter `npm.cmd test` puis `npm.cmd run build` dans `frontend/`. Dans Chrome, déplacement au clic et par glissement, changement de fond, affichage étroit simulé, effacement et absence de persistance applicative vérifiés. Avec réponses simulées, contrôle de la saisie sans requête, des résultats vides, des erreurs et des réponses tardives après modification du lieu.
+- La suite de Rapport passe avec 336 tests, dont 22 pour Light, incluant [sept tests de recherche et d’attribution](../frontend/tests/rapport-light-live.test.mjs). Les deux compilations locales réussissent. Pour relancer les contrôles de Rapport, exécuter `npm.cmd test` puis `npm.cmd run build` dans `frontend/`. Dans Chrome, déplacement au clic et par glissement, changement de fond, affichage étroit simulé, effacement et absence de persistance applicative vérifiés. Avec réponses simulées, contrôle de la saisie sans requête, des résultats vides, des erreurs et des réponses tardives après modification du lieu.
 
 ### Relevé initial du 16 décembre 2026
 
@@ -76,7 +94,7 @@ Pour l’immeuble, la [Fondation Le Corbusier](https://www.fondationlecorbusier.
 
 ### Lancer la page et rejouer les exemples
 
-Depuis `frontend/`, avec les dépendances du projet installées par `npm.cmd ci`, lancer `node preview/light/serve.mjs` puis ouvrir [la page locale](http://127.0.0.1:5196/). Arrêt au clavier avec Ctrl+C dans le terminal de lancement. La [construction isolée](../frontend/preview/light/serve.mjs) sert la page, ses ressources et le service de recherche sur la boucle locale. Les fonds de carte IGN restent en ligne. Les boutons choisissent les deux adresses prédéfinies. Le raccourci de chaque lieu utilise un contour témoin explicitement présélectionné pour l’exercice. La [vérification géométrique](../frontend/preview/light/match.js) s’effectue sur les seuls contours obtenus pour ces adresses. Ces exemples restent figés. La recherche libre utilise les réponses courantes des fournisseurs.
+Depuis `frontend/`, avec les dépendances du projet installées par `npm.cmd ci`, lancer `node preview/light/serve.mjs` puis ouvrir [la page locale](http://127.0.0.1:5196/). Arrêt au clavier avec Ctrl+C dans le terminal de lancement. La [construction isolée](../frontend/preview/light/serve.mjs) sert la page, ses ressources et le service de recherche sur la boucle locale. Les fonds de carte IGN restent en ligne. Les boutons choisissent les deux adresses prédéfinies. Le raccourci de chaque lieu utilise un contour témoin explicitement présélectionné pour l’exercice. La [vérification géométrique](../frontend/preview/light/match.js) s’effectue sur les seuls contours obtenus pour ces adresses. Les seules données figées des exemples concernent le repérage, le bâtiment et les DPE. Géorisques et le zonage RGA sont consultés en direct après confirmation. La recherche libre utilise les réponses courantes des fournisseurs.
 
 1. Confirmer le point de la maison et vérifier la réserve sur le nom de voie. Déplacer le point à l’extérieur du bâtiment. Les informations disparaissent dès la correction.
 2. Choisir Marseille et confirmer la position initiale. Vérifier le refus hors contour. Cliquer sur le grand bâtiment, glisser le repère ou utiliser le raccourci puis confirmer. Vérifier l’avertissement d’adresse et l’absence de classe collective.
@@ -88,7 +106,7 @@ La commande facultative `node preview/light/collect.mjs` renouvelle les appels p
 
 - Deux collectes à 17 h 55 et 17 h 59 UTC donnent des tableaux identiques. Une collecte complète effectue deux recherches IGN, quatre appels BDNB, huit appels RNB, quatre consultations de parcelle et deux appels ADEME, hors cartes et recherches exploratoires. Les [limites de BDNB Open](https://bdnb.io/services/services_api/) restent à prendre en compte.
 - Les [six contrôles ciblés](../frontend/tests/rapport-light.test.mjs) passent avec `node --test tests/rapport-light.test.mjs`. La suite `npm.cmd test` réussit avec 320 tests, dont ces six. La compilation de Rapport par `npm.cmd run build` réussit avec les avertissements de taille et d’import mixte de Vite. Celle de la page est distincte.
-- Chrome sur ordinateur et en largeur simulée de 390 pixels. Clic, glissement, changement de fond, correction, avertissements, absence de débordement horizontal et remise à zéro vérifiés. Pendant ce parcours sans ouverture des liens, seules la boucle locale et les tuiles IGN ont été sollicitées. Aucune entrée observée dans localStorage, sessionStorage ou IndexedDB sur cette origine. Aucun appareil mobile physique ni contrôle de charge.
+- Chrome sur ordinateur et en largeur simulée de 390 pixels. Clic, glissement, changement de fond, correction, avertissements, absence de débordement horizontal et remise à zéro vérifiés. Pendant ce premier parcours antérieur à l’intégration de Géorisques, sans ouverture des liens, seules la boucle locale et les tuiles IGN ont été sollicitées. Aucune entrée observée dans localStorage, sessionStorage ou IndexedDB sur cette origine. Aucun appareil mobile physique ni contrôle de charge.
 - Aucune identification d’appartement, vérification de validité d’un DPE individuel, recherche dans le neuf ou évaluation de l’état du bien. Le contrôle positif réalisé ensuite est documenté dans la section sur la recherche libre.
 
 ### Option d’accès à instruire pour D02

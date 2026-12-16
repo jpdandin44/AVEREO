@@ -5,13 +5,17 @@ title: Decisions structurantes de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-12
+updated: 2026-12-16
 owner: jpdandin
 tags:
   - rapport
   - decisions
   - architecture
 ---
+
+## 16 décembre — Géorisques dans Rapport Light
+
+Dans [l’essai local](docs/essai-rapport-light.md), la synthèse de Full peut associer une adresse voisine au point demandé. Afficher séparément le zonage RGA au repère pour rendre cet écart visible. La carte territoriale protégée conserve ses accès propres.
 
 ## 12 décembre — Une écriture active confirmée sans purge des anciennes copies
 

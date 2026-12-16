@@ -5,6 +5,7 @@ import { CadastralMap } from '../../src/LocationMap.jsx';
 import { moveVisitPoint } from '../../src/visitPoint.js';
 import { locationConfirmed } from '../../src/locationMap.js';
 import { confirm, initialReport, locate } from './match.js';
+import PointRisks from './PointRisks.jsx';
 import Findings from './Findings.jsx';
 
 // Bind only the local map. React can refresh the overlay without resetting Leaflet zoom.
@@ -108,6 +109,7 @@ function MapStep({ choice }) {
         <button key={b.rnb_id} className="jump" onClick={() => { move(...b.point); setEditing(false); }}>
           <MapPin size={16}/>Viser le bâtiment lié{linked.length > 1 ? ' ' + (i + 1) : ''}</button>)}</div>}
       <p className="hint">Les contours proches sont actualisés à la confirmation. Le repère seul ne permet pas de reconnaître un appartement.</p>
+      {confirmed && <PointRisks key={report.localisation.confirmation.date} report={report}/>}
     </section>
     <aside aria-live="polite">
       <small>02 · Informations disponibles</small>
@@ -118,7 +120,7 @@ function MapStep({ choice }) {
           <p className={hit ? 'info' : 'caution'}>{hit ? (hit.linked ? 'Le point est dans un contour lié à cette adresse.' :
             'Ce contour ne porte pas la même référence d’adresse. Vérifie le toit visé.') :
             'Aucun contour unique sous le repère dans la zone chargée. Déplace le point ou confirme pour interroger les sources.'}</p>
-          <p>La confirmation lance la consultation des caractéristiques du bâtiment et des diagnostics énergétiques.</p>
+          <p>La confirmation lance la consultation des caractéristiques du bâtiment, des diagnostics énergétiques et des risques, dont le RGA.</p>
         </>}
     </aside>
   </div>;
@@ -149,7 +151,7 @@ export default function FreeSearch() {
           {text && <button type="button" onClick={() => { clear(''); input.current.focus(); }}>Effacer</button>}
         </div>
       </form>
-      <p className="hint">Recherche sur demande via l’IGN. Le lieu sélectionné est transmis aux services publics de cartographie, au RNB, à la BDNB et à l’ADEME. Aucun historique dans Rapport Light.</p>
+      <p className="hint">Recherche sur demande via l’IGN. Le lieu sélectionné est transmis aux services publics de cartographie, au RNB, à la BDNB et à l’ADEME. Après confirmation, les coordonnées du repère sont aussi envoyées à Géorisques. Aucun historique dans Rapport Light.</p>
       <div aria-live="polite">
         {failed && <p className="caution">Service d’adresses indisponible. Réessaie dans un instant.</p>}
         {choices && !choice && (choices.length === 0 ? <p className="caution">Aucune proposition. Vérifie la voie et précise la commune.</p> :
@@ -162,7 +164,7 @@ export default function FreeSearch() {
     {choice ? <MapStep key={choice.ban} choice={choice}/> : !choices && !busy && !failed &&
       <div className="steps">{[['01','Choisir l’adresse','Sélectionne la bonne proposition parmi les résultats de l’IGN.'],
         ['02','Vérifier le bâtiment','Déplace la pointe du repère sur le toit, puis confirme.'],
-        ['03','Lire les données','Consulte les informations du bâtiment et les DPE disponibles, avec leurs limites.']].map(([n,title,body]) =>
+        ['03','Lire les données','Consulte les données du bâtiment, les DPE et les risques, dont le retrait-gonflement des argiles.']].map(([n,title,body]) =>
         <section key={n}><small>{n}</small><h2>{title}</h2><p>{body}</p></section>)}</div>}
   </>;
 }

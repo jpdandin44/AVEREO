@@ -7,6 +7,7 @@ import { CadastralMap } from '../../src/LocationMap.jsx';
 import { moveVisitPoint } from '../../src/visitPoint.js';
 import { confirm, initialReport, match } from './match.js';
 import data from './cases.json';
+import PointRisks from './PointRisks.jsx';
 import FreeSearch from './FreeSearch.jsx';
 import '../../src/styles.css';
 import './light.css';
@@ -78,6 +79,7 @@ function Visit({ sample }) {
       <h2>{sample.query}</h2>
       <p>{sample === house ? 'La base nationale propose « 6 impasse des Tilleuls ». L’annonce de l’OPH31 indique « rue ».' :
         'Le point initial se trouve en bordure de parcelle. Le grand bâtiment se trouve à environ 67 m à l’ouest.'}</p>
+      <p className="hint">La confirmation transmet les coordonnées à Géorisques pour consulter les risques et le RGA en direct.</p>
       <CadastralMap {...report.cadastre} mode={mode} editing={editing} onPointChange={move}/>
       <div className="legend"><i/> Contours RNB · {sample.buildings.length} construction{sample.buildings.length > 1 ? 's' : ''} · {sample.groups.length} groupe{sample.groups.length > 1 ? 's' : ''} BDNB</div>
       <div className="actions">
@@ -91,6 +93,7 @@ function Visit({ sample }) {
       <button className="jump" onClick={() => { move(...target.point); edit(false); }}>
         <MapPin size={16}/>Placer le repère sur {sample === house ? 'la maison' : 'la Cité radieuse'}</button>
       <p className="hint">Ce raccourci utilise le contour choisi pour l’essai. Il n’identifie pas automatiquement le bien.</p>
+      {confirmed && <PointRisks key={report.localisation.confirmation.date} report={report}/>}
     </section>
     <Results sample={sample} result={result}/>
   </div>;
@@ -142,7 +145,7 @@ function Demo() {
       </nav>
     </div>
     {sample ? <Visit key={sample.ban} sample={sample}/> : <FreeSearch/>}
-    <footer>{sample ? `Exemple public · Relevé du ${date}` : 'Recherche en direct'} · Aucune sauvegarde de dossier · Fonds IGN en ligne
+    <footer>{sample ? `Exemple public · Relevé bâtiment et DPE du ${date}` : 'Recherche en direct'} · Aucune sauvegarde de dossier · Fonds IGN en ligne
       <div>{sample && <a href={references[index]} target="_blank" rel="noreferrer">{index ? 'Fondation Le Corbusier' : 'OPH31'}</a>}
         <a href="https://adresse.data.gouv.fr/" target="_blank" rel="noreferrer">BAN</a>
         <a href="https://rnb.beta.gouv.fr/" target="_blank" rel="noreferrer">RNB</a>

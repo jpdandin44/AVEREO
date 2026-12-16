@@ -15,7 +15,7 @@ tags:
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
-[Ouvrir et rejouer la démonstration Light](docs/essai-rapport-light.md) depuis le répertoire frontend. Ouvrir la recherche libre, choisir une adresse et confirmer le point pour consulter la BDNB et les DPE. Deux exemples publics restent disponibles. AVEREO reste le thème principal. [Aperçu du Club](http://127.0.0.1:5196/#club-slh) en complément. La page est locale et indépendante du chargement des dossiers.
+[Ouvrir et rejouer la démonstration Light](docs/essai-rapport-light.md) depuis le répertoire frontend. Ouvrir la recherche libre, choisir une adresse et confirmer le point pour consulter la BDNB, les DPE et le bloc Géorisques sous la carte. Le zonage RGA suit le repère confirmé. Deux exemples publics restent disponibles. AVEREO reste le thème principal. [Aperçu du Club](http://127.0.0.1:5196/#club-slh) en complément. La page est locale et indépendante du chargement des dossiers.
 
 ## 12 décembre — Correctif de brouillon disponible en local
 
