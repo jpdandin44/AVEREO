@@ -618,3 +618,7 @@ Mode optionnel sans dates, sans migration SQL, avec coordonnées explicites et i
 ## 10 décembre 2026 — Identité de société
 
 Écart volontaire de contenu imprimé : le profil commun [report-organization.json](../../avereo-platform/data/report-organization.json) reflète l’immatriculation du 19 novembre 2026. Les champs TVA et assurance restent vides et non imprimés. [Détail](../../avereo-platform/docs/identite-livrables.md).
+
+## 16 décembre 2026 — Écritures et configuration de l’API
+
+Toute requête d’écriture de l’API est refusée (`403 origin_refused`) lorsque le navigateur la déclare d’une autre origine, y compris un autre sous-domaine. En préproduction, ou lorsque `AVEREO_CONFIG_FILE` est défini, une configuration absente n’est plus remplacée par celle de la production. Contrôles : [tests/securite-http.py](../tests/securite-http.py). Aucun changement de données ni de schéma.

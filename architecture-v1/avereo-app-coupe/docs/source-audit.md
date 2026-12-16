@@ -108,3 +108,12 @@ La source charge PDF.js 2.16.105, visé par CVE-2024-4367 (GHSA-wgrm-67xf-hhpq) 
 Choix de la version : la 4.10.38 exige `Promise.try` (Safari 18.2, Chrome 128) ; la 4.4.168 corrige la même faille et se limite à `Promise.withResolvers` (Safari 17.4, Chrome 119, Firefox 121). Les 5.6.83 à 6.2.107 sont visées par GHSA-hq66-cqwq-w95j.
 
 Limite : sur un navigateur plus ancien, l’import PDF échoue avec un message d’erreur ; l’import d’image (PNG, JPG) reste disponible. Essai effectué sous Edge (Chromium) en local ; Safari, Firefox et mobile non essayés.
+
+## 16 décembre 2026 — Sécurité de l’API
+
+- Toute requête d’écriture de l’API est refusée (`403 origin_refused`) lorsque le navigateur la déclare d’une autre origine, y compris un autre sous-domaine.
+- Un dossier sans propriétaire ne peut plus être modifié ni repris par un compte ordinaire ; un administrateur Coupe le peut.
+- La sonde publique `api/health.php` ne modifie plus le schéma ; la mise à niveau reste déclenchée par une requête authentifiée sur `api/projects.php`.
+- En préproduction, ou lorsque `AVEREO_CONFIG_FILE` est défini, une configuration absente n’est plus remplacée par celle de la production.
+
+Contrôles : [tests/securite-http.py](../tests/securite-http.py).

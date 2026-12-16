@@ -168,6 +168,8 @@ jobs:
           python3 -c "import ast, pathlib; ast.parse(pathlib.Path('architecture-v1/avereo-app-connect/integrations/drupal/operations/install-login-language.py').read_text())"
           php architecture-v1/avereo-app-rapport/tests/connect-gate.php
           php architecture-v1/avereo-app-coupe/tests/connect-gate.php
+          python3 architecture-v1/avereo-app-rapport/tests/securite-http.py
+          python3 architecture-v1/avereo-app-coupe/tests/securite-http.py
           php architecture-v1/avereo-platform/tests/connect-gate.php
           node architecture-v1/avereo-app-passeport-immo/workflows/prepare-connect-gate.mjs
           for application in rapport rga coupe projet thermo drone passeport-immo recherche; do

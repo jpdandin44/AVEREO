@@ -419,3 +419,7 @@ Le [candidat local de fermeture](source-audit.md#fermeture-de-laperçu--candidat
 ## 19 novembre — Planning par périodes
 
 Mode optionnel sans dates, sans migration SQL, avec coordonnées explicites et import comme nouveau projet privé. Le calendrier existant, les droits et les données antérieures sont conservés. [Contrat, compatibilité, limites et recette](interventions-projet.md). Le contrôle hébergé reste distinct des tests locaux ; son résultat est enregistré dans le suivi canonique.
+
+## 16 décembre — Écritures et configuration de l’API
+
+[Contrôle d’origine des écritures et fin du repli préproduction vers production](source-audit.md#16-décembre-2026--écritures-et-configuration-de-lapi). Aucune migration.
