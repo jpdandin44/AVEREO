@@ -14,7 +14,7 @@ tags:
 
 ## 16 décembre — Géorisques dans Rapport Light
 
-L’entrée [Light](docs/essai-rapport-light.md) partage la carte et le client Géorisques de Rapport. Le navigateur interroge séparément la synthèse et le [zonage RGA](api/georisques.md). Le service local reste chargé de la recherche d’adresse et des données du bâtiment.
+L’entrée [Light](docs/essai-rapport-light.md) partage la carte et le client Géorisques de Rapport. Le navigateur interroge séparément la synthèse et le [zonage RGA](api/georisques.md). Le service local traite la recherche d’adresse et les données du bâtiment. Il fournit également les [contours de la carte](api/rga.md) à la couche de dessin commune aux deux parcours.
 
 ## 12 décembre — Persistance et reprise du brouillon
 

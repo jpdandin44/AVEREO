@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { appearances, previewAppearance } from './appearance.js';
 import { createRoot } from 'react-dom/client';
-import L from 'leaflet';
 import { Building2, House, MapPin, Move, Check } from 'lucide-react';
-import { CadastralMap } from '../../src/LocationMap.jsx';
+import LightMap from './LightMap.jsx';
 import { moveVisitPoint } from '../../src/visitPoint.js';
 import { confirm, initialReport, match } from './match.js';
 import data from './cases.json';
@@ -15,16 +14,6 @@ import './light.css';
 const [house, block] = data.cases;
 const references = ['https://www.oph31.fr/nos-logements/achat/maison/martres-tolosane-31220/a-vendre-maison-t3-martrestolosane-ref-00930006/', 'https://www.fondationlecorbusier.fr/oeuvre-architecture/realisations-unite-dhabitation-marseille-france-1945-1952/'];
 const date = new Date(data.observedAt).toLocaleDateString('fr-FR');
-
-// Only the isolated demo imports this module. Keep Rapport's map and marker interactions intact.
-L.Map.addInitHook(function () {
-  const key = this.getContainer().closest('[data-ban]')?.dataset.ban;
-  const sample = data.cases.find(s => s.ban === key);
-  if (!sample) return;
-  for (const b of sample.buildings) {
-    L.geoJSON(b.shape, { interactive: false, style: { color: '#007768', weight: 3, fillOpacity: 0.13 } }).addTo(this);
-  }
-});
 
 const notices = {
   pending: 'Vérifie la pointe du repère sur le toit, puis confirme le lieu.',
@@ -71,7 +60,7 @@ function Visit({ sample }) {
   const move = (lon, lat) => setReport(previous => moveVisitPoint(previous, lon, lat, new Date().toISOString()));
   const confirmed = result.state !== 'pending';
   return <div className="columns">
-    <section data-ban={sample.ban}>
+    <section>
       <div className="row"><small>01 · Repérage</small>
         <div className="switch">{[['aerial', 'Vue aérienne'], ['cadastre', 'Plan cadastral']].map(([key, text]) =>
           <button key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>{text}</button>)}</div>
@@ -80,7 +69,7 @@ function Visit({ sample }) {
       <p>{sample === house ? 'La base nationale propose « 6 impasse des Tilleuls ». L’annonce de l’OPH31 indique « rue ».' :
         'Le point initial se trouve en bordure de parcelle. Le grand bâtiment se trouve à environ 67 m à l’ouest.'}</p>
       <p className="hint">La confirmation transmet les coordonnées à Géorisques pour consulter les risques et le RGA en direct.</p>
-      <CadastralMap {...report.cadastre} mode={mode} editing={editing} onPointChange={move}/>
+      <LightMap {...report.cadastre} example shapes={sample.buildings} mode={mode} editing={editing} onPointChange={move}/>
       <div className="legend"><i/> Contours RNB · {sample.buildings.length} construction{sample.buildings.length > 1 ? 's' : ''} · {sample.groups.length} groupe{sample.groups.length > 1 ? 's' : ''} BDNB</div>
       <div className="actions">
         <button className="primary" disabled={confirmed} onClick={() => { edit(false); setReport(confirm(report)); }}>

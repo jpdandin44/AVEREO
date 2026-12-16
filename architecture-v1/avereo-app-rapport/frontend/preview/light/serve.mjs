@@ -1,6 +1,7 @@
 import { build, preview } from 'vite';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { rgaData } from './rgaData.mjs';
 import { endpoint } from './sources.mjs';
 import { fileURLToPath } from 'node:url';
 import { AVEREO_LOGO } from '../../../../avereo-platform/shared/report-identity.js';
@@ -19,6 +20,7 @@ const config = {
   define: { __CLUB_MARK_AVAILABLE__: JSON.stringify(hasClubMark) },
   plugins: [{ name: 'local-address', configurePreviewServer(server) {
     server.middlewares.use(endpoint);
+    server.middlewares.use(rgaData);
     server.middlewares.use((request, response, next) => {
       if (request.method !== 'GET') return next();
       const logo = request.url === '/light/avereo.png' ? primary

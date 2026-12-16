@@ -15,7 +15,7 @@ tags:
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
-La [recherche libre et ses deux exemples](essai-rapport-light.md) documentent les appels publics, les données réduites et les divergences observées. La page de démonstration importe la carte de Rapport sans démarrer l’éditeur ni ouvrir les dossiers. La page reprend le logo officiel AVEREO et ajoute un aperçu visuel facultatif du Club. L’absence de compte et de commandes de sauvegarde est propre à cet essai local. La [synthèse de Full et le zonage RGA](../api/georisques.md) sont interrogés en direct au repère confirmé. Les réponses peuvent différer et restent séparées. Aucune habilitation CONNECT testée.
+La [recherche libre et ses deux exemples](essai-rapport-light.md) documentent les appels publics, les données réduites et les divergences observées. La page de démonstration importe la carte de Rapport sans démarrer l’éditeur ni ouvrir les dossiers. La page reprend le logo officiel AVEREO et ajoute un aperçu visuel facultatif du Club. L’absence de compte et de commandes de sauvegarde est propre à cet essai local. La [synthèse de Full et le zonage RGA](../api/georisques.md) sont interrogés en direct au repère confirmé. Les réponses peuvent différer et restent séparées. Le [dessin territorial](../api/rga.md) réutilise les fichiers existants vérifiés par empreinte, sans appel de risques pendant le déplacement. Aucune habilitation CONNECT testée.
 
 ## 12 décembre — Correctif APP11-03 qualifié localement
 

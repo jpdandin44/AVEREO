@@ -1,19 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search, Check, Move, MapPin } from 'lucide-react';
-import L from 'leaflet';
-import { CadastralMap } from '../../src/LocationMap.jsx';
+import LightMap from './LightMap.jsx';
 import { moveVisitPoint } from '../../src/visitPoint.js';
 import { locationConfirmed } from '../../src/locationMap.js';
 import { confirm, initialReport, locate } from './match.js';
 import PointRisks from './PointRisks.jsx';
 import Findings from './Findings.jsx';
-
-// Bind only the local map. React can refresh the overlay without resetting Leaflet zoom.
-const maps = new WeakMap();
-L.Map.addInitHook(function () {
-  const panel = this.getContainer().closest('[data-live-map]');
-  if (panel) maps.set(panel, this);
-});
 
 function useQuery() {
   const active = useRef(null);
@@ -50,7 +42,6 @@ function MapStep({ choice }) {
   const [area, setArea] = useState(null);
   const [result, setResult] = useState(null);
   const { busy, failed, send, reset } = useQuery();
-  const panel = useRef(null);
   const { lon, lat } = report.cadastre;
   const { ban, start } = choice;
   const hit = locate(area?.shapes || [], lon, lat).building;
@@ -58,17 +49,6 @@ function MapStep({ choice }) {
   const confirmed = locationConfirmed(report);
   const nearby = () => send({ action: 'area', ban, point: start }, setArea);
   useEffect(() => { nearby(); }, [ban, start]);
-  useEffect(() => {
-    const map = maps.get(panel.current);
-    if (!map || !area) return;
-    const outlines = L.layerGroup().addTo(map);
-    for (const b of area.shapes) {
-      const here = b === hit;
-      L.geoJSON(b.shape, { interactive: false, style: { color: here ? '#094ed2' : b.linked ? '#007768' : '#475569',
-        weight: here ? 4 : b.linked ? 3 : 1.5, fillOpacity: here ? .22 : .07, dashArray: here || b.linked ? null : '5 3' } }).addTo(outlines);
-    }
-    return () => { outlines.remove(); };
-  }, [area, hit, mode, lon, lat]);
   function invalidate() {
     reset();
     setResult(null);
@@ -88,7 +68,7 @@ function MapStep({ choice }) {
     });
   }
   return <div className="columns">
-    <section ref={panel} data-live-map>
+    <section>
       <div className="row"><small>01 · Repérage</small>
         <div className="switch">{[['aerial', 'Vue aérienne'], ['cadastre', 'Plan cadastral']].map(([key, text]) =>
           <button key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>{text}</button>)}</div>
@@ -96,7 +76,7 @@ function MapStep({ choice }) {
       <h2>{choice.label}</h2>
       <p>{editing ? 'Clique sur le bâtiment ou fais glisser la pointe du repère sur son toit.' :
         'Vérifie le toit visé. Si le point tombe sur la rue ou une autre construction, déplace-le avant de confirmer.'}</p>
-      <CadastralMap lon={lon} lat={lat} mode={mode} editing={editing} onPointChange={move}/>
+      <LightMap lon={lon} lat={lat} shapes={area?.shapes} hit={hit} mode={mode} editing={editing} onPointChange={move}/>
       <div className="legend"><i/> Adresse liée au RNB · <i className="selected"/> Bâtiment pointé · <i className="near"/> Autres contours</div>
       <div className="actions">
         <button className="primary" disabled={confirmed && busy} onClick={verify}><Check size={17}/>

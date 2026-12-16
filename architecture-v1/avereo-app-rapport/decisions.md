@@ -15,7 +15,7 @@ tags:
 
 ## 16 décembre — Géorisques dans Rapport Light
 
-Dans [l’essai local](docs/essai-rapport-light.md), la synthèse de Full peut associer une adresse voisine au point demandé. Afficher séparément le zonage RGA au repère pour rendre cet écart visible. La carte territoriale protégée conserve ses accès propres.
+Dans [l’essai local](docs/essai-rapport-light.md), la synthèse de Full peut associer une adresse voisine au point demandé. Afficher séparément le zonage RGA au repère pour rendre cet écart visible. Pour visualiser les limites pendant le déplacement, retenir en local la couche de Full sans déduire de niveau de sa couleur. La carte territoriale autonome conserve ses accès propres.
 
 ## 12 décembre — Une écriture active confirmée sans purge des anciennes copies
 

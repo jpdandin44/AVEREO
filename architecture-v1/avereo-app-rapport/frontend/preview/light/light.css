@@ -29,6 +29,23 @@ body { background:#f2f5f7; color:#152e43; }
 .light button.primary { background:var(--accent); border-color:var(--accent); }
 .light button.primary:not(:disabled):hover { background:#1e40af; border-color:#1e40af; color:white; }
 .light .switch button { font-size:13px; padding:8px 11px; }
+.light .property-rga-controls { margin:12px 0 10px; padding:10px 12px; border-radius:10px; gap:9px 16px; }
+.light .property-rga-controls label { cursor:pointer; font-weight:600; }
+.light .property-rga-controls input { margin:0; accent-color:var(--accent); }
+.light .property-rga-controls input[type=checkbox] { width:17px; height:17px; }
+.light .property-rga-controls input[type=range] { width:clamp(65px, 23vw, 105px); }
+.light .property-rga-controls output { min-width:30px; }
+@media (max-width:380px) {
+  .light .property-rga-controls .rga-intensity { display:grid; grid-template-columns:1fr auto; width:100%; }
+  .light .rga-intensity span { grid-column:1/-1; }
+  .light .rga-intensity input[type=range] { width:100%; }
+}
+.light .rga-level-key[aria-hidden=true] { visibility:hidden; }
+.light [data-light-map] .property-map-status { margin:6px 0; padding:7px 10px; border-radius:7px; }
+.light [data-light-map] .property-map-status.warning { color:#77500b; }
+.light .property-rga-controls button:not(.leaflet-control *) { padding:7px 10px; font-size:13px; }
+.light .rga-level-key { gap:14px; }
+.light .rga-level-key span { display:inline-flex; align-items:center; gap:5px; }
 .light .property-map-frame { border-radius:12px; overflow:hidden; }
 .light .property-map-canvas { height:clamp(290px,38vh,420px); }
 .light .legend, .light .hint, .light footer { font-size:13px; color:#526577; line-height:1.5; }
