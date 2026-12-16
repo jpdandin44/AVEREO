@@ -218,3 +218,13 @@ Les workflows d'appel transmettent les secrets au modèle commun (`secrets: inhe
 - Le reçu est conservé 90 jours. S'il n'a pas pu être rédigé, le lancement reste réussi et affiche une erreur : consigner la livraison à la main.
 - Un retour arrière en préproduction compte comme une préproduction réussie alors qu'il n'a pas de paquet : si la production le retient, elle s'arrête au téléchargement. Relivrer la préproduction.
 - La simulation ne compare que les `.htaccess` (et le `.user.ini` de Passeport Immo) ligne à ligne : un autre fichier modifié à la main sur le serveur est remplacé sans alerte, et reste récupérable dans la sauvegarde.
+
+## Liste blanche SSH pleine
+
+O2Switch limite la liste à 5 adresses. Quand elle est pleine, l'étape « Autoriser temporairement SSH » :
+
+1. attend jusqu'à 10 minutes si un autre lancement de livraison est en cours, sans rien retirer ;
+2. sinon retire les adresses restées des runners GitHub (plages `actions` de `api.github.com/meta`), puis réessaie une fois ;
+3. s'il n'y a aucune adresse GitHub à retirer, s'arrête en demandant de libérer une place dans cPanel > Autorisation SSH.
+
+Les adresses qui ne viennent pas de GitHub ne sont jamais retirées, et aucune adresse de la liste n'est écrite dans les journaux, qui sont publics. Si GitHub ne permet pas de vérifier les lancements en cours, rien n'est retiré. Vision garde son propre script, sans ce nettoyage.
