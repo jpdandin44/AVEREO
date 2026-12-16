@@ -74,6 +74,14 @@ function installMissionWorkspace({JSZip, company, offers}) {
     const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
     save(blob,'ordre-'+cleanFilename(values.referenceLettre)+'.docx');
   }
+  function pendingBeforeSending(text) {
+    return [
+      ['l’identité de la société',/en cours de formation|Représentant : \[/],
+      ['le prix',/\[PRIX_HT\]|\[DEVIS_REFERENCE\]/],
+      ['l’assurance',/\[ASSUREUR/],
+      ['le médiateur',/\[MÉDIATEUR/],
+    ].filter(([,pattern]) => pattern.test(text)).map(([label]) => label);
+  }
   async function letter(bytes, values, offer) {
     const zip = await JSZip.loadAsync(bytes);
     const path = 'word/document.xml';
@@ -113,6 +121,15 @@ function installMissionWorkspace({JSZip, company, offers}) {
       const p = xml.createElementNS(wordNs,'w:p'), r = xml.createElementNS(wordNs,'w:r'), t = xml.createElementNS(wordNs,'w:t');
       t.textContent = 'Livrable convenu : '+values.livrable;
       r.append(t); p.append(r); heading.parentNode.insertBefore(p,heading.nextSibling);
+    }
+    // Keep a visible reminder at the top while a field that blocks sending is still empty.
+    const pending = pendingBeforeSending(body.textContent);
+    if (pending.length) {
+      const p = xml.createElementNS(wordNs,'w:p'), r = xml.createElementNS(wordNs,'w:r'), props = xml.createElementNS(wordNs,'w:rPr');
+      const bold = xml.createElementNS(wordNs,'w:b'), color = xml.createElementNS(wordNs,'w:color'), t = xml.createElementNS(wordNs,'w:t');
+      color.setAttributeNS(wordNs,'w:val','C00000'); props.append(bold,color);
+      t.textContent = 'PROJET À NE PAS ENVOYER : compléter avant envoi '+pending.join(', ')+'.';
+      r.append(props,t); p.append(r); body.insertBefore(p,body.firstElementChild);
     }
     zip.file(path,new XMLSerializer().serializeToString(xml));
     const blob = await zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});

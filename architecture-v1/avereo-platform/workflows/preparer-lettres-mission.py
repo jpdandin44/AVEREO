@@ -18,17 +18,18 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 def identity():
-    code = """const { AVEREO_NAME, AVEREO_COMPANY_LINES, AVEREO_LOGO } = await import(process.argv[1]);
-    process.stdout.write(JSON.stringify({lines:[AVEREO_NAME,...AVEREO_COMPANY_LINES],logo:AVEREO_LOGO}));"""
+    code = """const { AVEREO_NAME, AVEREO_COMPANY, AVEREO_COMPANY_LINES, AVEREO_LOGO } = await import(process.argv[1]);
+    process.stdout.write(JSON.stringify({lines:[AVEREO_NAME,...AVEREO_COMPANY_LINES],representative:AVEREO_COMPANY.representative||'',logo:AVEREO_LOGO}));"""
     args = ["node", "--input-type=module", "-e", code, (PLATFORM / "shared/report-identity.js").as_uri()]
     profile = json.loads(subprocess.check_output(args))
-    return profile["lines"], base64.b64decode(profile["logo"].split(",", 1)[1], validate=True)
+    representative = profile["representative"].strip() or "[À COMPLÉTER]"
+    return [*profile["lines"], "Représentant : " + representative], base64.b64decode(profile["logo"].split(",", 1)[1], validate=True)
 
 def prepared_xml(original, lines, logo):
     xml = original.decode("utf-8")
     if xml.count(PROVIDER) != 1:
         raise ValueError("Bloc prestataire du modèle introuvable ou ambigu")
-    company = "</w:t><w:br/><w:t>".join(escape(line) for line in [*lines, "Représentant : [À COMPLÉTER]"])
+    company = "</w:t><w:br/><w:t>".join(escape(line) for line in lines)
     xml = xml.replace(PROVIDER, company, 1)
     width, height = struct.unpack(">II", logo[16:24])
     def resize(match):
