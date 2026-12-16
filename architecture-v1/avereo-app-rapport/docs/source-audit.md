@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-12
+updated: 2026-12-16
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 16 décembre — Essai local Rapport Light pour le Club SLH
+
+La [recherche libre et ses deux exemples](essai-rapport-light.md) documentent les appels publics, les données réduites et les divergences observées. La page de démonstration importe la carte de Rapport sans démarrer l’éditeur ni ouvrir les dossiers. La page reprend le logo officiel AVEREO et ajoute un aperçu visuel facultatif du Club. L’absence de compte et de commandes de sauvegarde est propre à cet essai local. Aucune habilitation CONNECT testée.
 
 ## 12 décembre — Correctif APP11-03 qualifié localement
 

@@ -1,0 +1,82 @@
+body { background:#f2f5f7; color:#152e43; }
+.light { max-width:1200px; margin:auto; padding:0 28px 20px; font-size:15px; }
+.light :is(header,.row,nav,.actions,.switch) { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.light :is(header,.row) { justify-content:space-between; }
+.light { --accent:#1d4ed8; --nav:#0f3b6f; --trim:#1d4ed8; --label:#164ba5; }
+.light[data-appearance="club-slh"] { --nav:#354463; --trim:#a4c863; --label:#0f6f63; }
+.light .masthead { background:white; border-top:4px solid var(--trim); border-bottom:1px solid #d5dfe6; margin:0 -28px; padding:16px 28px; }
+.light :is(.identity,.preview-tools) { display:flex; align-items:center; gap:20px; }
+.light .identity img { width:180px; height:auto; }
+.light .identity span { font-size:21px; font-weight:750; padding-left:20px; border-left:1px solid #c9d6e0; color:#0f3b6f; }
+.light .preview-choice { display:grid; gap:4px; font-size:12px; color:#4b6076; font-weight:650; }
+.light .preview-choice select { border:1px solid #b2c2d0; border-radius:7px; color:#183449; background:white; padding:7px 8px; font:inherit; font-size:14px; cursor:pointer; }
+.light .club-mark { display:flex; align-items:center; border-left:3px solid var(--trim); padding-left:13px; color:#22304a; font-size:14px; font-weight:750; }
+.light .club-mark img { width:118px; height:auto; }
+.light :is(button,input,select,a):focus-visible { outline:3px solid #1d4ed8; outline-offset:3px; }
+.light[data-appearance="club-slh"] nav button[aria-pressed=true] { box-shadow:inset 0 -4px 0 var(--trim); }
+.light[data-appearance="club-slh"] .steps small { background:#a4c863; color:#22304a; border-radius:999px; padding:4px 9px; }
+.light small { color:var(--label); text-transform:uppercase; font-weight:750; font-size:12px; letter-spacing:.09em; }
+.light .intro { margin:24px 0; }
+.light h1 { margin:0; font-size:clamp(26px,3vw,34px); letter-spacing:-.04em; }
+.light h2 { font-size:21px; line-height:1.26; margin:14px 0 6px; letter-spacing:-.02em; }
+.light h3 { font-size:16px; border-top:1px solid #d9e2e8; padding-top:16px; margin:18px 0 10px; }
+.light .columns { display:grid; grid-template-columns:minmax(0,1.72fr) minmax(315px,1fr); gap:18px; align-items:start; }
+.light section, .light aside { background:white; border:1px solid #dce3e9; border-radius:17px; padding:22px; box-shadow:0 4px 14px #14334b05; }
+.light p { color:#44596b; margin:8px 0 14px; line-height:1.5; }
+.light button:not(.leaflet-control *) { display:inline-flex; align-items:center; gap:7px; padding:11px 14px; font-size:14px; font-weight:650; border-radius:9px; border:1px solid #ccd8e2; color:#183449; background:white; }
+.light button:not(:disabled):hover { border-color:var(--accent); color:var(--accent); }
+.light button:is([aria-pressed=true],.primary,.primary:hover) { background:var(--nav); color:white; border-color:var(--nav); }
+.light button.primary { background:var(--accent); border-color:var(--accent); }
+.light button.primary:not(:disabled):hover { background:#1e40af; border-color:#1e40af; color:white; }
+.light .switch button { font-size:13px; padding:8px 11px; }
+.light .property-map-frame { border-radius:12px; overflow:hidden; }
+.light .property-map-canvas { height:clamp(290px,38vh,420px); }
+.light .legend, .light .hint, .light footer { font-size:13px; color:#526577; line-height:1.5; }
+.light .legend { margin:10px 0 16px; }
+.light .legend i { display:inline-block; width:12px; height:10px; border:2px solid #007768; background:#daf2ea; margin-right:4px; }
+.light .hint { margin:2px 0; }
+.light button.jump { border:none; color:var(--label); padding:13px 0 2px; text-align:left; }
+.light .info, .light .caution { padding:13px 15px; border-radius:10px; background:#e9f5f3; color:#104f48; }
+.light .caution { background:#fff3dc; color:#7f4606; }
+.light dl { display:grid; grid-template-columns:auto auto; gap:8px; margin:12px 0; font-size:14px; }
+.light dd { margin:0; text-align:right; font-weight:700; }
+.light .decision { font-size:14px; }
+.light footer { margin-top:18px; }
+.light footer div { display:flex; flex-wrap:wrap; gap:6px 15px; margin-top:6px; }
+.light :is(footer,dd) a { color:var(--label); text-underline-offset:3px; }
+.light .lookup { margin-bottom:18px; }
+.light .lookup label { font-size:17px; font-weight:700; }
+.light .bar, .light .targets, .light .ratings { display:flex; flex-wrap:wrap; gap:9px; margin:9px 0; }
+.light .bar input { min-width:0; flex:1 1 270px; padding:12px; font-size:16px; border:1px solid #879ead; border-radius:8px; color:#152e43; }
+.light .steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+.light .steps p, .light .lookup .hint { margin-bottom:0; }
+.light .suggestions button { width:100%; text-align:left; margin-top:5px; }
+.light .suggestions svg { flex:none; }
+.light .legend .selected { border-color:#094ed2; background:#e1eeff; }
+.light .legend .near { border:1px dashed #475569; background:#eee; }
+.light .findings dl { grid-template-columns:minmax(0,1fr) minmax(0,1fr); overflow-wrap:anywhere; }
+.light .ratings b { background:#e9f5f3; color:#104f48; border-radius:9px; padding:12px 14px; }
+.light button[aria-pressed=true]:hover { color:white; background:#205072; }
+@media (max-width:860px) {
+  .light .masthead { padding:12px 16px; margin:0 -14px; gap:12px; }
+  .light .identity img { width:142px; }
+  .light .identity { gap:12px; }
+  .light .identity span { padding-left:12px; font-size:18px; }
+  .light .preview-tools { flex:auto; gap:8px; justify-content:space-between; }
+  .light .preview-choice { margin-left:auto; }
+  .light .club-mark { padding-left:8px; max-width:110px; }
+  .light .club-mark img { width:100px; }
+  .light .preview-choice select { font-size:13px; }
+  .light .steps { grid-template-columns:1fr; }
+  .light .bar input, .light nav button:first-child { flex-basis:100%; }
+  .light nav button:first-child { justify-content:center; min-height:40px; }
+  .light .bar button { flex:auto; justify-content:center; }
+  .light { padding:0 14px 20px; }
+  .light .columns { grid-template-columns:minmax(0,1fr); }
+  .light :is(aside,section) { padding:15px; }
+  .light .intro { margin:18px 0; }
+  .light nav { width:100%; }
+  .light nav button { flex:1; min-height:61px; font-size:13px; padding:8px; }
+  .light nav svg { flex-shrink:0; }
+  .light h2 { font-size:19px; }
+}

@@ -5,13 +5,17 @@ title: Matrice de migration fonctionnelle
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-12
+updated: 2026-12-16
 owner: jpdandin
 tags:
   - rapport
   - migration
   - fonctionnalites
 ---
+
+## 16 décembre — Essai local Rapport Light pour le Club SLH
+
+[Rapport Light pour SLH](essai-rapport-light.md) réutilise la carte et les fonctions de repérage dans une page locale de recherche libre avec deux exemples distincts. Le choix d’apparence reste limité à la page d’essai, sans préférence persistante. Aucune catégorie ajoutée aux rapports existants, aucune conversion, aucune migration de données ou de droits.
 
 ## 12 décembre — Correctif du brouillon sans migration
 
