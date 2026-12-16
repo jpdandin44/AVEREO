@@ -1,4 +1,4 @@
-body { background:#f2f5f7; color:#152e43; }
+body:has(main.light) { background:#f2f5f7; color:#152e43; }
 .light { max-width:1200px; margin:auto; padding:0 28px 20px; font-size:15px; }
 .light :is(header,.row,nav,.actions,.switch) { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
 .light :is(header,.row) { justify-content:space-between; }

@@ -1,8 +1,8 @@
-import { locationConfirmed } from '../../src/locationMap.js';
+import { locationConfirmed } from '../locationMap.js';
 import {
   buildGeorisquesRiskSummaryUrl, fetchGeorisquesRiskPayload, isRgaRisk,
   normalizeGeorisquesRiskSummary, rgaRisk,
-} from '../../src/georisquesRiskSummary.js';
+} from '../georisquesRiskSummary.js';
 
 async function zoning(lon, lat, signal, request) {
   const url = new URL(buildGeorisquesRiskSummaryUrl(lon, lat));

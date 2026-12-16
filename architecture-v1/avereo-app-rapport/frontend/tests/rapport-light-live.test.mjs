@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diagnostics } from '../preview/light/dpe.js';
-import { inspect } from '../preview/light/sources.mjs';
+import { diagnostics } from '../src/building/dpe.js';
+import { inspect } from '../src/building/sources.mjs';
 
 const options = { ban: '00123_4567_00025', rnb: 'AABBCC112233', today: '2026-12-16', scope: 'maison' };
 const base = {

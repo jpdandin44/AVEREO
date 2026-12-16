@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { appearances, previewAppearance } from './appearance.js';
-import { createRoot } from 'react-dom/client';
 import { Building2, House, MapPin, Move, Check } from 'lucide-react';
 import LightMap from './LightMap.jsx';
-import { moveVisitPoint } from '../../src/visitPoint.js';
-import { confirm, initialReport, match } from './match.js';
-import data from './cases.json';
+import { moveVisitPoint } from '../visitPoint.js';
+import { confirm, initialReport, match } from '../building/match.js';
+import data from '../../preview/light/cases.json';
 import PointRisks from './PointRisks.jsx';
 import FreeSearch from './FreeSearch.jsx';
-import '../../src/styles.css';
 import './light.css';
 
 const [house, block] = data.cases;
@@ -88,7 +86,7 @@ function Visit({ sample }) {
   </div>;
 }
 
-function Masthead({ appearance, choose }) {
+function Masthead({ appearance, choose, onFull }) {
   const [unavailable, setUnavailable] = useState(false);
   return <header className="masthead">
     <div className="identity">
@@ -96,6 +94,7 @@ function Masthead({ appearance, choose }) {
       <span>Rapport Light</span>
     </div>
     <div className="preview-tools">
+      {onFull && <button type="button" onClick={onFull}>Rapport Full</button>}
       {appearance.secondary && <div className="club-mark">
         {__CLUB_MARK_AVAILABLE__ && !unavailable
           ? <img src="/light/club.png" alt={appearance.secondary} onError={() => setUnavailable(true)}/>
@@ -110,7 +109,7 @@ function Masthead({ appearance, choose }) {
   </header>;
 }
 
-function Demo() {
+export default function LightMode({ onFull }) {
   const [appearance, setAppearance] = useState(() => previewAppearance(location.hash));
   useEffect(() => {
     const sync = () => setAppearance(previewAppearance(location.hash));
@@ -125,7 +124,7 @@ function Demo() {
   const [index, select] = useState(-1);
   const sample = data.cases[index];
   return <main className="light" data-appearance={appearance.id}>
-    <Masthead appearance={appearance} choose={choose}/>
+    <Masthead onFull={onFull} appearance={appearance} choose={choose}/>
     <div className="row intro"><h1>Vérifier le bâtiment</h1>
       <nav aria-label="Mode de consultation">
         <button aria-pressed={index < 0} onClick={() => select(-1)}><MapPin size={18}/>Recherche libre</button>
@@ -143,4 +142,3 @@ function Demo() {
     </footer>
   </main>;
 }
-createRoot(document.getElementById('root')).render(<Demo/>);

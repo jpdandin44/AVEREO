@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LocateFixed } from 'lucide-react';
 import L from 'leaflet';
-import { CadastralMap } from '../../src/LocationMap.jsx';
-import { RGA_COLORS } from '../../src/rgaOverlay.js';
+import useRgaAccess from '../useRgaAccess.js';
+import { CadastralMap } from '../LocationMap.jsx';
+import { RGA_COLORS } from '../rgaOverlay.js';
 
 // Only maps in the local preview receive the RNB outlines.
 const maps = new WeakMap();
@@ -13,7 +14,9 @@ L.Map.addInitHook(function () {
 
 export default function LightMap({ lon, lat, mode, editing, onPointChange, shapes, hit, example = false }) {
   const panel = useRef(null);
-  const [visible, setVisible] = useState(true);
+  const allowed = useRgaAccess();
+  const [enabled, setEnabled] = useState(true);
+  const visible = allowed && enabled;
   const [intensity, setIntensity] = useState(40);
   const [revision, setRevision] = useState(0);
   // Keep the viewport and RGA tiles stable while only the draft marker moves.
@@ -40,19 +43,19 @@ export default function LightMap({ lon, lat, mode, editing, onPointChange, shape
 
   return <div ref={panel} data-light-map>
     <div className="property-rga-controls" role="group" aria-label="Zonage RGA">
-      <label><input type="checkbox" checked={visible} onChange={event => setVisible(event.target.checked)}/>Superposer le RGA</label>
+      {allowed && <><label><input type="checkbox" checked={visible} onChange={event => setEnabled(event.target.checked)}/>Superposer le RGA</label>
       <label className="rga-intensity"><span>Intensité des couleurs</span>
         <input type="range" min="0" max="80" step="5" value={intensity} disabled={!visible}
           aria-label="Intensité des couleurs" aria-valuetext={intensity + ' %'}
           onChange={event => setIntensity(Number(event.target.value))}/>
         <output>{intensity} %</output>
-      </label>
+      </label></>}
       <button type="button" onClick={() => { setAnchor({ lon, lat, mode }); setRevision(n => n + 1); }}>
         <LocateFixed size={15}/>Recentrer</button>
-      <span className="rga-level-key" aria-hidden={!visible}>
+      {allowed && <span className="rga-level-key" aria-hidden={!visible}>
         {['Faible', 'Moyen', 'Fort'].map((label, index) =>
           <span key={label}><i style={{ background: RGA_COLORS[index + 1] }}/>{label}</span>)}
-      </span>
+      </span>}
     </div>
     <CadastralMap lon={center.lon} lat={center.lat} mode={mode} revision={revision}
       editing={editing} draft={editing ? { lon, lat } : null} onPointChange={onPointChange}

@@ -46,5 +46,5 @@ test('Aucune carte autonome, route de session ou ressource absente du manifeste'
     assert.equal(result.status, 404, path);
     assert.equal(result.body, undefined);
   }
-  assert.deepEqual(await request('/light/query'), { next: true });
+  assert.deepEqual(await request('/api/building'), { next: true });
 });

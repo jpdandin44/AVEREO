@@ -15,7 +15,7 @@ tags:
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
-[Ouvrir et rejouer la démonstration Light](docs/essai-rapport-light.md) depuis le répertoire frontend. Ouvrir la recherche libre, choisir une adresse et confirmer le point pour consulter la BDNB, les DPE et le bloc Géorisques sous la carte. La commande **Superposer le RGA** permet de comparer les zones pendant le déplacement du point. Deux exemples publics restent disponibles. AVEREO reste le thème principal. [Aperçu du Club](http://127.0.0.1:5196/#club-slh) en complément. La page est locale et indépendante du chargement des dossiers.
+Depuis `frontend/`, avec les dépendances installées et PHP 8.4 en ligne de commande, lancer `node preview/light/serve.mjs`. Dans le même [Rapport local](http://127.0.0.1:5196/), choisir Light ou Full. Le [profil SLH simulé](http://127.0.0.1:5197/#club-slh) ouvre uniquement Light, avec AVEREO en premier. La [procédure d’essai](docs/essai-rapport-light.md) précise la consultation BDNB et DPE dans les deux parcours, la superposition RGA, la reprise et les limites des droits d’essai.
 
 ## 12 décembre — Correctif de brouillon disponible en local
 

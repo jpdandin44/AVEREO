@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { moveVisitPoint } from '../src/visitPoint.js';
-import { confirm, initialReport } from '../preview/light/match.js';
-import { pointRisks } from '../preview/light/risks.js';
+import { confirm, initialReport } from '../src/building/match.js';
+import { pointRisks } from '../src/light/risks.js';
 
 const start = initialReport({ query: 'A', label: 'B', start: [1, 45] });
 const moved = moveVisitPoint(confirm(start), -1.02, 46, new Date().toISOString());

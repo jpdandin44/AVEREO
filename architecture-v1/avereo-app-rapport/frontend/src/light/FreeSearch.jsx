@@ -1,39 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search, Check, Move, MapPin } from 'lucide-react';
 import LightMap from './LightMap.jsx';
-import { moveVisitPoint } from '../../src/visitPoint.js';
-import { locationConfirmed } from '../../src/locationMap.js';
-import { confirm, initialReport, locate } from './match.js';
+import { moveVisitPoint } from '../visitPoint.js';
+import { locationConfirmed } from '../locationMap.js';
+import { confirm, initialReport, locate } from '../building/match.js';
 import PointRisks from './PointRisks.jsx';
-import Findings from './Findings.jsx';
-
-function useQuery() {
-  const active = useRef(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  function reset() {
-    active.current?.abort();
-    active.current = null;
-    setBusy(false);
-    setFailed(false);
-  }
-  useEffect(() => () => active.current?.abort(), []);
-  async function send(input, accept) {
-    reset();
-    const controller = new AbortController();
-    active.current = controller;
-    setBusy(true);
-    try {
-      const response = await fetch('/light/query', { method: 'POST', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), cache: 'no-store' });
-      if (!response.ok) throw new Error();
-      const payload = await response.json();
-      if (!controller.signal.aborted) accept(payload);
-    } catch { if (!controller.signal.aborted) setFailed(true); }
-    finally { if (!controller.signal.aborted) setBusy(false); }
-  }
-  return { send, busy, failed, reset };
-}
+import Findings from '../building/Findings.jsx';
+import { useQuery } from '../building/useQuery.js';
+import { inspectionInput } from '../building/inspection.js';
 
 function MapStep({ choice }) {
   const [report, setReport] = useState(() => initialReport({ ...choice, query: choice.label }));
@@ -61,8 +35,11 @@ function MapStep({ choice }) {
   function verify() {
     setEditing(false);
     setResult(null);
-    setReport(confirm(report));
-    send({ action: 'inspect', ban, point: [lon,lat] }, data => {
+    const next = confirm(report);
+    const input = inspectionInput(next, ban);
+    if (!input) return;
+    setReport(next);
+    send(input, data => {
       setArea(data.area);
       setResult(data);
     });

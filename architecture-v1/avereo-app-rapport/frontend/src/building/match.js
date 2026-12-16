@@ -1,4 +1,4 @@
-import { locationConfirmed, validLocation } from '../../src/locationMap.js';
+import { locationConfirmed, validLocation } from '../locationMap.js';
 
 // Local lon/lat footprints only. Boundaries, including courtyard edges, are ambiguous.
 function ringPosition([x, y], ring) {

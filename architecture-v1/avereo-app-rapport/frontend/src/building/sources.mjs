@@ -93,13 +93,13 @@ export async function inspect({ point, ban }, get, today) {
 }
 
 export function endpoint(req, res, next) {
-  if (req.url !== '/light/query') return next();
+  if (req.url !== '/api/building') return next();
   const reply = (code, payload) => {
     res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(payload));
   };
-  if (req.method !== 'POST' || req.headers.host !== '127.0.0.1:5196'
-    || req.headers.origin !== 'http://127.0.0.1:5196' || req.headers['content-type'] !== 'application/json') {
+  if (req.method !== 'POST' || !['127.0.0.1:5196','127.0.0.1:5197'].includes(req.headers.host)
+    || req.headers.origin !== 'http://' + req.headers.host || req.headers['content-type'] !== 'application/json') {
     return reply(403, {});
   }
   const controller = new AbortController();

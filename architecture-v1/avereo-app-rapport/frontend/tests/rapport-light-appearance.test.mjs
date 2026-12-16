@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appearances, previewAppearance } from '../preview/light/appearance.js';
+import { appearances, previewAppearance } from '../src/light/appearance.js';
 
 test('La variante inconnue ou absente revient à AVEREO sans identité secondaire', () => {
   for (const fragment of ['', undefined, '#avereo', '#inconnu', '#club-slh&role=admin', '#__proto__']) {

@@ -13,7 +13,11 @@ tags:
   - architecture
 ---
 
-## 16 décembre — Géorisques dans Rapport Light
+## 16 décembre — Mode Light dans Rapport
+
+Light est un mode de consultation. Ajouter un type de rapport déclencherait le cycle de création d’un dossier. Le choix du mode intervient donc avant l’éditeur. Pour [l’essai local](docs/essai-rapport-light.md), l’identifiant SLH limite le parcours à Light. Le droit de lecture des dossiers ne suffit jamais à ouvrir Light. L’intégration du droit dans le catalogue CONNECT reste à qualifier.
+
+### Géorisques dans Rapport Light
 
 Dans [l’essai local](docs/essai-rapport-light.md), la synthèse de Full peut associer une adresse voisine au point demandé. Afficher séparément le zonage RGA au repère pour rendre cet écart visible. Pour visualiser les limites pendant le déplacement, retenir en local la couche de Full sans déduire de niveau de sa couleur. La carte territoriale autonome conserve ses accès propres.
 

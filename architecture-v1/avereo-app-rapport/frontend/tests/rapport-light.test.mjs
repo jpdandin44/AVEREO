@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { moveVisitPoint } from '../src/visitPoint.js';
 import { locationConfirmed } from '../src/locationMap.js';
-import { match, initialReport, confirm } from '../preview/light/match.js';
+import { match, initialReport, confirm } from '../src/building/match.js';
 
 const { cases: [house, block], observedAt } = JSON.parse(readFileSync(new URL('../preview/light/cases.json', import.meta.url)));
 const at = (sample, point) => confirm(moveVisitPoint(initialReport(sample), ...point, observedAt));

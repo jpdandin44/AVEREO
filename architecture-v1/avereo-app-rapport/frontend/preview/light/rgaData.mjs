@@ -9,7 +9,7 @@ export async function rgaData(req, res, next) {
   if (!req.url.startsWith('/rga/')) return next();
   const file = contourPath.exec(req.url)?.[1];
   if (!file || req.method !== 'GET' || req.socket.remoteAddress !== '127.0.0.1'
-    || req.headers.host !== '127.0.0.1:5196' || req.headers['sec-fetch-site'] !== 'same-origin'
+    || !['127.0.0.1:5196','127.0.0.1:5197'].includes(req.headers.host) || req.headers['sec-fetch-site'] !== 'same-origin'
     || req.headers['sec-fetch-dest'] !== 'script') {
     res.writeHead(404).end();
     return;

@@ -15,7 +15,7 @@ tags:
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
-[Rapport Light pour SLH](essai-rapport-light.md) réutilise la carte et les fonctions de repérage dans une page locale de recherche libre avec deux exemples distincts. La synthèse Géorisques de Full est réutilisée en mémoire avec un complément de zonage RGA. Le composant de repérage superpose les contours locaux de Full. La carte autonome protégée reste hors du parcours. Le choix d’apparence reste limité à la page d’essai, sans préférence persistante. Aucune catégorie ajoutée aux rapports existants, aucune conversion, aucune migration de données ou de droits.
+[Rapport Light pour SLH](essai-rapport-light.md) réutilise la carte et les fonctions de repérage dans le générateur. L’ancienne page locale est retirée. Le mode Light intègre la recherche libre et les exemples. En Full, l’étape Site réutilise le service BDNB et DPE. La synthèse Géorisques de Full est réutilisée en mémoire avec un complément de zonage RGA. Le composant de repérage superpose les contours locaux de Full. La carte autonome protégée reste hors du parcours. Le choix d’apparence reste limité à la page d’essai, sans préférence persistante. Aucune catégorie ajoutée aux rapports existants, aucune conversion, aucune migration de données ou de droits.
 
 ## 12 décembre — Correctif du brouillon sans migration
 
