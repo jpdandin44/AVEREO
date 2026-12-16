@@ -25,6 +25,9 @@ patch(bootstrap, r'function api_pdo\(array \$config\): PDO\s*\{.*?\n\}',
       "function api_pdo(array $config): PDO\n{\n    $pdo = new PDO('sqlite:' . $config['test_sqlite_file'], null, null, [\n"
       "        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);\n"
       "    $pdo->sqliteCreateFunction('NOW', static fn (...$args) => gmdate('Y-m-d H:i:s'), -1);\n    return $pdo;\n}")
+# IF() n'existe qu'à partir de SQLite 3.48 : écriture équivalente pour les runners plus anciens.
+patch(root / 'api/reports.php', r'IF\(owner_email = "", :owner_email, owner_email\)',
+      "CASE WHEN owner_email = '''' THEN :owner_email ELSE owner_email END".replace("''''", "\\'\\'"))
 
 db = scratch / 'rapport.sqlite'
 with closing(sqlite3.connect(db)) as cx, cx:
