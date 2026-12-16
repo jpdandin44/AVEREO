@@ -326,7 +326,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mariadb:
-        image: mariadb:11.4
+        image: public.ecr.aws/docker/library/mariadb:11.4
         env:
           MARIADB_DATABASE: avereo_connect_ci
           MARIADB_ROOT_PASSWORD: root-ci-only

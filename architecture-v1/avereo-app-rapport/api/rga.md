@@ -5,10 +5,14 @@ title: Recherche RGA dans CONNECT et Rapport
 status: active
 version: git
 created: 2026-11-02
-updated: 2026-11-06
+updated: 2026-12-16
 owner: jpdandin
 tags: [rga, connect, risques, cartographie]
 ---
+
+## Superposition dans l’aperçu local Light du 16 décembre
+
+[Light](../docs/essai-rapport-light.md) utilise le même composant de carte, le même dessin sur tuiles et les mêmes données que Full. Le serveur de développement vérifie les modes via PHP en ligne de commande. Il réserve les contours sur le poste aux profils simulés. La lecture d’une session Rapport ne confère aucun droit RGA. Aucun changement de la carte autonome ou des règles d’accès de Full décrites ci-dessous. La [consultation en ligne au point](georisques.md) reste indépendante du dessin.
 
 ## Administration et initialisation des droits
 

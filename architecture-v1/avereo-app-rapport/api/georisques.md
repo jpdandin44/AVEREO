@@ -5,7 +5,7 @@ title: Integration de la synthese Georisques
 status: active
 version: git
 created: 2026-09-12
-updated: 2026-11-02
+updated: 2026-12-16
 owner: jpdandin
 tags:
   - rapport
@@ -15,6 +15,17 @@ tags:
 ---
 
 # Integration de la synthese Georisques
+
+## Rapport Light — essai local du 16 décembre 2026
+
+Le [client Light](../frontend/src/light/risks.js) consulte directement depuis le navigateur deux opérations de l’[API publique V1](https://www.georisques.gouv.fr/api/v3/api-docs/georisques-api-v1). Après confirmation, leur seul paramètre est `latlon=<longitude>,<latitude>` au repère courant. Aucun envoi de texte d’adresse, d’identifiant de bâtiment ou de dossier à ces opérations. Les requêtes excluent les cookies, le référent, les redirections et le cache HTTP.
+
+- `GET /api/v1/resultats_rapport_risque` réutilise le [client de Full](../frontend/src/georisquesRiskSummary.js), ses reprises, sa normalisation et son extraction du RGA. Les autres listes excluent le doublon RGA. L’adresse associée par le fournisseur peut différer du lieu saisi.
+- `GET /api/v1/rga` complète la synthèse par le champ texte `exposition` du zonage au point. Un seul essai de huit secondes au maximum. Aucun niveau déduit du code seul ni d’un autre périmètre.
+
+Light espace les départs d’au moins 1,1 seconde par opération dans un même onglet. Aucun plafond partagé entre onglets ou postes. Le résultat de chaque appel reste en mémoire pour la consultation courante, sans copie dans un dossier ou dans les exemples. Une nouvelle consultation de risques remplace les deux résultats, y compris si une source échoue. La date affichée correspond au lancement de la consultation, le millésime des données reste inconnu. La carte RGA protégée garde ses propres contrôles. [Essais et limites](../docs/essai-rapport-light.md).
+
+Les sections suivantes décrivent le fonctionnement et les constats historiques de Full. Les essais locaux de Light ne qualifient pas la disponibilité sur un hébergement.
 
 ## RGA — évolution locale du 24 octobre
 
