@@ -5,26 +5,34 @@
     "connectSshPreproduction": {
       "application": "connect",
       "cible": "preproduction",
-      "sourceSha": "08bddc1fb65e966f421d72a04743c65267476815",
-      "artifactSha256": "e312b6096629716e014218aa7a575c29f662e4a7c21b6492d841e1c82782fd63",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50019318537",
-      "observedAt": "2026-12-17T09:21:37Z"
+      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
+      "artifactSha256": "41695f5a72bb98a45c8506799c0c3caa9aadd083f3ed958534b5f6dbf2dbf808",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50157783776",
+      "observedAt": "2026-12-17T21:10:10Z"
     },
     "coupePreproduction": {
       "application": "coupe",
       "cible": "preproduction",
-      "sourceSha": "45e8df39128529a9ae56501a362d66037aad3275",
-      "artifactSha256": "6b060d90c34e01fd3935bbda550082542c0e9d481e9784dac30359abf3d52e9f",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/49916724350",
-      "observedAt": "2026-12-16T22:08:05Z"
+      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
+      "artifactSha256": "915c64497ea6380b8b519959044b0cbcdecba252c92c3c643d51530407af2971",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50157783776",
+      "observedAt": "2026-12-17T21:34:11Z"
     },
     "rapportPreproduction": {
       "application": "rapport",
       "cible": "preproduction",
-      "sourceSha": "08bddc1fb65e966f421d72a04743c65267476815",
-      "artifactSha256": "7cf94f935c2b35279f64e8b543e9ed8814115940f193c2418d6017d61c442a80",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50019348702",
-      "observedAt": "2026-12-17T09:21:39Z"
+      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
+      "artifactSha256": "48d0b2d3081e9fab48a8c0667722d5730a8c71142a120c4e397d5cd39af8e5a6",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50157783776",
+      "observedAt": "2026-12-17T21:37:01Z"
+    },
+    "passeportImmoPreproduction": {
+      "application": "passeport-immo",
+      "cible": "preproduction",
+      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
+      "artifactSha256": "77191022a4106896cafb19fad1abaeaf416a6a709ee6bcd453b828b181dc0e3f",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50157783776",
+      "observedAt": "2026-12-17T21:35:40Z"
     }
   }
 }
