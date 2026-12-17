@@ -10,9 +10,19 @@ cd -- "$paquet"
 
 # Refuser aussi les liens, même vers le bon fichier, et les fichiers spéciaux.
 # Le chemin est relatif à la racine du paquet, sans motif fourni par l'appelant.
-chargeur='racine/api/lib/config.php'
+chargeur=''
+case "$application" in
+  connect)
+    chargeur='src/Config.php'
+    source_git='architecture-v1/avereo-app-connect/backend/src/Config.php'
+    ;;
+  vision)
+    chargeur='racine/api/lib/config.php'
+    source_git='architecture-v1/avereo-app-vision/frontend/public/api/lib/config.php'
+    ;;
+esac
 exception=()
-if [ "$application" = vision ]; then
+if [[ -n "$chargeur" ]]; then
   exception=(! -path "./$chargeur")
 fi
 interdits="$(find . \( ! -type d ! -type f \) -o \( -type f \
@@ -23,14 +33,24 @@ if [ -n "$interdits" ]; then
   exit 1
 fi
 
-if [ "$application" = vision ]; then
+if [[ -n "$chargeur" ]]; then
   # Comparer au commit, jamais à une copie de travail modifiable pendant le build.
-  source_vision='architecture-v1/avereo-app-vision/frontend/public/api/lib/config.php'
   revision="${GITHUB_SHA:-HEAD}"
-  entree="$(git -C "$depot" ls-tree "$revision" -- "$source_vision")"
+  entree="$(git -C "$depot" ls-tree "$revision" -- "$source_git")"
   if [[ ! -f "$chargeur" || ! -s "$chargeur" || "$entree" != "100644 blob "* ]] ||
-     ! git -C "$depot" cat-file blob "$revision:$source_vision" | cmp -s - "$chargeur"; then
-    echo 'Vision : chargeur de configuration absent ou différent du commit' >&2
+     ! git -C "$depot" cat-file blob "$revision:$source_git" | cmp -s - "$chargeur"; then
+    echo "$application : $chargeur absent ou différent du commit" >&2
+    exit 1
+  fi
+fi
+
+if [[ "$application" = uni ]]; then
+  # Le paquet de CI doit provenir du build générique, sans injection du poste privé.
+  [[ -f index.html && -s index.html ]] || { echo 'UNI : index.html absent ou vide' >&2; exit 1; }
+  code=0
+  grep -F -e 'window.__AVEREO_UNI_TEMPLATES__=' -e 'window.__AVEREO_UNI_LOCAL__=' index.html >/dev/null || code=$?
+  if [[ "$code" != 1 ]]; then
+    echo 'UNI : impossible de confirmer le caractère générique du paquet' >&2
     exit 1
   fi
 fi

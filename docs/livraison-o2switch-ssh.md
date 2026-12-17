@@ -70,6 +70,21 @@ Ouvrir **Actions → Livraison AVEREO Global**, choisir la branche revue et coch
 
 Une exception pour une suppression ou un remplacement se décide après examen de la simulation, application par application. La production reste individuelle. Le workflow UNI est limité à la préproduction.
 
+#### Contrôle des dix paquets en CI
+
+Le [workflow de contrôle](../.github/workflows/ci-paquets.yml) construit les dix applications sur chaque PR et à chaque mise à jour de `main`. Les travaux sont indépendants. Une erreur laisse les neuf autres contrôles se terminer. Le [test de la matrice](../.github/scripts/tests/o2switch-global.test.mjs) compare les applications à l’ordre du [sélecteur de livraison](../.github/scripts/o2switch/global.mjs).
+
+Chaque travail exécute [la construction de livraison](../.github/scripts/o2switch/construire.sh) sur un poste GitHub temporaire. Vision utilise MySQL jetable. Le dépôt est accessible en lecture seule. La CI ne reçoit aucun secret de livraison, ne cible aucun environnement et ne conserve aucune archive. Le résumé indique la révision et l’empreinte des neuf paquets publics. Pour UNI, seul le fichier générique est construit et contrôlé. Il est refusé si des modèles ou des réglages privés y sont injectés. Préparer séparément [le candidat privé UNI](#avereo-uni) pour le commit de livraison.
+
+Le [filtre commun](../.github/scripts/o2switch/verifier-paquet.sh) refuse les liens et les fichiers spéciaux. Il recherche les fichiers d’environnement, les clés, les certificats et les fichiers `config.php` sans distinction de casse. Deux fichiers de code sont obligatoires chacun dans son application, uniquement au chemin indiqué.
+
+| Application | Chemin exact dans le paquet | Source du commit |
+| --- | --- | --- |
+| CONNECT | `src/Config.php` | [Classe de lecture de l’environnement](../architecture-v1/avereo-app-connect/backend/src/Config.php) |
+| Vision | `racine/api/lib/config.php` | [Chargeur des paramètres privés](../architecture-v1/avereo-app-vision/frontend/public/api/lib/config.php) |
+
+Chaque fichier doit être ordinaire, non vide et identique octet par octet au fichier Git de la révision contrôlée (`GITHUB_SHA`, ou `HEAD` en local). Une référence introuvable, un changement de casse ou un autre emplacement bloque le paquet. Relire le code source lors de toute modification de ces fichiers. Pour reproduire le contrôle localement, conserver les fins de ligne du commit. Les contrôles et les approbations de la livraison réelle restent distincts de cette CI.
+
 #### Rapport et RGA
 
 Le répertoire `/rga/` est construit et sauvegardé avec Rapport. Une seule case fournit une seule version et un seul retour arrière. Les contrôles vérifient les fichiers protégés à la construction et le refus des entrées directes Light et RGA en préproduction. Vérifier ensuite les lancements par les tuiles avec les comptes autorisés. Le [droit RGA](../architecture-v1/avereo-app-rapport/api/rga.md) reste distinct de Full et Light.
@@ -80,9 +95,7 @@ Cocher Recherche ne crée aucune tuile. Avant une première livraison, suivre le
 
 #### AVEREO Vision
 
-Le [contrôle commun des paquets](../.github/scripts/o2switch/verifier-paquet.sh) autorise un seul chargeur de configuration pour Vision, à l’emplacement `racine/api/lib/config.php`. Ce fichier lit les paramètres privés conservés hors du site. Il doit être ordinaire, non vide et identique octet par octet au [fichier versionné](../architecture-v1/avereo-app-vision/frontend/public/api/lib/config.php) du commit de l’exécution (`GITHUB_SHA`, ou `HEAD` en local). Une référence introuvable, un chargeur modifié, un autre `config.php`, un lien symbolique ou un fichier spécial bloque la préparation avant l’envoi à GitHub. Les règles sur les fichiers d’environnement, les clés et les certificats restent applicables aux autres fichiers.
-
-La [CI Vision](../.github/workflows/ci-vision.yml) lance la même construction que la livraison, y compris les tests sur base temporaire et le contrôle final du paquet. Elle ne publie rien. Le test de livraison vérifie également le refus du même chemin pour une autre application. Pour les essais locaux, utiliser un dépôt Git avec des fins de ligne identiques au commit.
+La [CI Vision](../.github/workflows/ci-vision.yml) vérifie aussi le paquet avec les [règles communes](#contrôle-des-dix-paquets-en-ci) et les tests sur base temporaire.
 
 Le workflow individuel `deploy-vision-o2switch.yml` et le lancement global appellent le même modèle. Le candidat conserve les tests PHP, MySQL jetable et Node, les contrôles du dossier privé de médias et les tests HTTPS propres à Vision. Les sauvegardes demeurent sur le serveur. Les migrations sont exclues du lancement global et désactivées par défaut en individuel. Avant une migration autorisée, vérifier la sauvegarde de la base et les accès dédiés. Un retour de fichiers ne restaure aucune donnée métier. Pour Vision, la production exige le commit exact de préproduction, y compris si seuls les suivis ont évolué.
 

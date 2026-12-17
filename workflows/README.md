@@ -5,12 +5,14 @@ title: Index workflows AVEREO
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-10-14
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, documentation, local]
 ---
 
 # Index workflows AVEREO
+
+Le [guide de livraison](../docs/livraison-o2switch-ssh.md#contrôle-des-dix-paquets-en-ci) décrit le contrôle des dix paquets sur les PR et sur `main`, la préparation privée d’UNI et le lancement manuel en préproduction.
 
 Les sources propres aux applications restent dans leurs sous-projets.
 Le chantier local actuel est [Passeport Immo](../architecture-v1/avereo-app-passeport-immo/workflows/README.md).

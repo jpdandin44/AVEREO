@@ -157,6 +157,22 @@ test('dix cases alignées sur les versions, avec RGA intégré et UNI privé', (
   assert.throws(() => selectionner({ ...choix, uni: false }), /UNI/);
 });
 
+test('CI : toutes les applications de la livraison globale, sans publication', () => {
+  const ci = lire('ci-paquets.yml');
+  assert.match(ci, /^  pull_request:$/m);
+  assert.match(ci, /^  push:\n    branches: \[main\]$/m);
+  assert.match(ci, /^permissions:\n  contents: read$/m);
+  assert.doesNotMatch(ci, /paths:|paths-ignore:|pull_request_target|secrets\b|environment:|upload-artifact|_livraison-o2switch|continue-on-error|: write\b/);
+  const paquets = bloc(ci, 'paquets');
+  assert.match(paquets, /fail-fast: false/);
+  const applications = JSON.parse(paquets.match(/application: (\[.*\])/)[1]);
+  assert.deepEqual(applications, ORDRE);
+  const construire = 'bash .github/scripts/o2switch/construire.sh "$APPLICATION" "$RUNNER_TEMP/livraison"';
+  for (const job of [paquets, bloc(modele, 'paquet')]) assert.ok(job.includes(construire));
+  assert.match(paquets, /APPLICATION: \$\{\{ matrix\.application \}\}/);
+  assert.match(paquets, /persist-credentials: false/);
+});
+
 test('les dix workflows individuels passent par le modèle, sans archive serveur publique', () => {
   const journal = lire('journal-livraisons.yml');
   for (const app of ORDRE) {
