@@ -89,3 +89,8 @@ test('refuse un code renommé en suivi, un historique divergent et une liste tro
 test('signale une erreur de l\'API GitHub', async () => {
   await assert.rejects(trouverPreproduction('o/r', SHA, 'rapport', 't', api({})), /HTTP 404/);
 });
+
+test('Vision refuse un autre commit même pour un simple changement de suivi', async () => {
+  const request = api({ 'deployments?environment=vision-preprod&sha=': [] });
+  await assert.rejects(trouverPreproduction('o/r', SHA, 'vision', 'jeton', request), /commit exact/);
+});

@@ -5,10 +5,14 @@ title: Changelog du dépôt AVEREO
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-12-11
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, documentation, local]
 ---
+
+## 2026-12-17 — Livraison des dix applications
+
+Le [lancement commun](docs/livraison-o2switch-ssh.md#livraison-avereo-global-préproduction) ajoute Vision et UNI. RGA est identifié dans le paquet Rapport. Le contrôle préalable de Recherche vérifie HTTPS. Les sauvegardes de Vision et le candidat confidentiel UNI restent sur le serveur. Les accès CONNECT et les installations ne changent pas à la fusion.
 
 ## 2026-12-11 — Thermo, Drone, Recherche et Projet rejoignent la chaîne de livraison
 

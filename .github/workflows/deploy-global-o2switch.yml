@@ -1,9 +1,7 @@
 name: Livraison AVEREO Global
 
-# Un seul lancement pour livrer plusieurs applications en préproduction : tous les paquets sont
-# construits et testés avant la première publication, puis publiés un par un, avec arrêt au premier
-# échec. Aucune production ici : elle reste application par application (deploy-<app>-o2switch.yml),
-# qui reprend le paquet construit par ce lancement.
+# Préproduction uniquement. Tous les contrôles sans secret précèdent les publications en série.
+# UNI est testé sans modèles puis vérifié sur le serveur avant son remplacement, en dernier.
 # Procédure : docs/livraison-o2switch-ssh.md.
 run-name: Livraison globale - preproduction - ${{ github.ref_name }} - ${{ github.actor }}
 
@@ -23,7 +21,7 @@ on:
         type: boolean
         default: false
       rapport:
-        description: Rapport
+        description: Rapport (Full, Light et RGA)
         type: boolean
         default: false
       thermo:
@@ -42,6 +40,19 @@ on:
         description: Projet
         type: boolean
         default: false
+      vision:
+        description: AVEREO Vision (sans migration)
+        type: boolean
+        default: false
+      uni:
+        description: AVEREO UNI (candidat privé préparé sur le serveur)
+        type: boolean
+        default: false
+      uni_sha256:
+        description: Empreinte SHA-256 du fichier privé UNI, uniquement si UNI est cochée
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -82,6 +93,7 @@ jobs:
       application: ${{ matrix.application }}
       cible: preproduction
       etape: paquet
+      uni_sha256: ${{ matrix.application == 'uni' && inputs.uni_sha256 || '' }}
 
   # Publications une par une, dans l'ordre. Chacune n'a lieu que si les précédentes ont réussi ou
   # n'étaient pas dans le lot : un échec arrête toute la suite.
@@ -119,7 +131,7 @@ jobs:
     secrets: inherit
 
   publier-rapport:
-    name: Publier Rapport
+    name: Publier Rapport (Full, Light et RGA)
     needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo]
     if: ${{ !cancelled() && inputs.rapport && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) }}
     uses: ./.github/workflows/_livraison-o2switch.yml
@@ -173,9 +185,32 @@ jobs:
       etape: livraison
     secrets: inherit
 
+  publier-vision:
+    name: Publier AVEREO Vision
+    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche, publier-projet]
+    if: ${{ !cancelled() && inputs.vision && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-drone.result) && contains(fromJSON('["success","skipped"]'), needs.publier-recherche.result) && contains(fromJSON('["success","skipped"]'), needs.publier-projet.result) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: vision
+      cible: preproduction
+      etape: livraison
+    secrets: inherit
+
+  publier-uni:
+    name: Publier AVEREO UNI
+    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche, publier-projet, publier-vision]
+    if: ${{ !cancelled() && inputs.uni && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-drone.result) && contains(fromJSON('["success","skipped"]'), needs.publier-recherche.result) && contains(fromJSON('["success","skipped"]'), needs.publier-projet.result) && contains(fromJSON('["success","skipped"]'), needs.publier-vision.result) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: uni
+      cible: preproduction
+      etape: livraison
+      uni_sha256: ${{ inputs.uni_sha256 }}
+    secrets: inherit
+
   bilan:
     name: Bilan du lot
-    needs: [plan, paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche, publier-projet]
+    needs: [plan, paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche, publier-projet, publier-vision, publier-uni]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

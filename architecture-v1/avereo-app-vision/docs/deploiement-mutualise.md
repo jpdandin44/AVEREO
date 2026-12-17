@@ -5,7 +5,7 @@ title: Déploiement mutualisé de Vision
 status: active
 version: git
 created: 2026-11-26
-updated: 2026-11-28
+updated: 2026-12-17
 owner: jpdandin
 tags: [vision, deploiement]
 ---
@@ -95,13 +95,13 @@ Règles :
 ## 3. Base de données : migrations [responsable]
 ### Déploiement automatisé
 
-Le workflow couvre les étapes 3, 4 et 6 : tests PHP 8.3/MySQL 8.4 et Node 20.19, build, validation du paquet, migrations privées SSH, sauvegarde et publication par SSH (rsync) et contrôles publics HTTPS. L'étape 5 CONNECT reste séparée.
+Le [circuit commun de livraison](../../../docs/livraison-o2switch-ssh.md#avereo-vision) couvre les étapes 3, 4 et 6. Les contrôles spécifiques de Vision restent obligatoires, notamment PHP 8.3, MySQL 8.4 jetable, Node 20.19, le dossier privé des médias et les contrôles HTTPS. L’étape 5 CONNECT reste séparée.
 
 Préparation unique par le responsable :
 
-- Créer les environnements GitHub `vision-preprod` et `vision`, vérifier leurs protections et branches autorisées. Leur existence n'a pas été contrôlée par T-08.
+- Préparer les environnements GitHub `vision-preprod` et `vision` avec relecteur obligatoire, interdiction d’auto-approbation et restrictions de branche. Utiliser les [réglages communs](../../../docs/livraison-o2switch-ssh.md#3-réglages-à-faire-par-le-responsable-une-fois).
 - Saisir `VISION_DB_MIGRATION_USER` et `VISION_DB_MIGRATION_PASSWORD` dans chaque environnement (compte propre à la base cible). Commandes : `gh secret set VISION_DB_MIGRATION_USER --env vision-preprod` et `gh secret set VISION_DB_MIGRATION_PASSWORD --env vision-preprod`, avec saisie protégée ; refaire avec `--env vision`. Les secrets communs restent ceux du brief T-08, sans valeur dans le dépôt.
-- **Jeton d'API cPanel** (constat du 26/11/2026 : l'authentification à deux facteurs est active sur le compte cPanel, et l'API refuse alors le mot de passe ; premier déploiement arrêté en 401 avant toute action). Le workflow utilise `CPANEL_API_TOKEN` pour les appels à cPanel (racine du domaine, liste blanche SSH) ; le mot de passe `CPANEL_PASSWORD` n'est plus utilisé par ce workflow. Créer le jeton : cPanel → Sécurité → **Gérer les jetons d'API** → Créer, nom `github-vision`, sans expiration ou avec une date notée ; copier la valeur (affichée une seule fois) et l'enregistrer **dans les environnements** `vision-preprod` puis `vision` : `gh secret set CPANEL_API_TOKEN --env vision-preprod --repo jpdandin44/AVEREO`. Il donne un accès complet au compte cPanel : révocable à tout moment depuis la même page. Le module `SshWhitelist` répond au jeton (constaté le 26/11/2026). L'autorisation SSH temporaire du runner passe par `deploiement/autoriser-ssh.sh` : **port 22, connexion entrante** (le script commun du dépôt créait une autorisation sortante sur le port 8888 du secret partagé `O2SWITCH_PORT`, injoignable) ; elle est retirée en fin de job, même en cas d'échec. La liste blanche d'O2Switch est limitée à **5 autorisations** : en garder une libre (le 26/11/2026, une ancienne autorisation de runner GitHub du 29/07 a été supprimée avec l'accord du responsable).
+- Utiliser le jeton d’API cPanel pour résoudre la racine et autoriser temporairement SSH sur le port 22. Le modèle commun utilise la clé d’hôte vérifiée et retire l’autorisation temporaire en fin de job.
 - Compléter la configuration privée de l'étape 2 : environnement exact, permissions 600, `nonces/`, paramètres application et CONNECT. Obtenir un certificat HTTPS valide.
 - Créer manuellement la production : domaine `vision.avereo.fr`, racine dédiée, base `daje3540_vision`, comptes application et migrations, `.avereo/vision/config.php` et `nonces/`. Le workflow ne crée pas ces ressources.
 
@@ -117,11 +117,11 @@ gh run watch <identifiant-run> --exit-status
 gh workflow run deploy-vision-o2switch.yml --ref main -f cible=production -f confirmation="DEPLOYER VISION EN PRODUCTION"
 ```
 
-`migrations` est vrai par défaut ; `-f migrations=false` les omet explicitement. La production exige `refs/heads/main`, la confirmation exacte et un déploiement réussi de l'environnement `vision-preprod` sur ce même SHA, vérifié par l'API GitHub. Un merge qui change le SHA impose de qualifier le commit résultant en préproduction. Le workflow doit exister sur la branche par défaut pour permettre `workflow_dispatch`. Aucun dispatch n'a été exécuté par T-08.
+Les migrations sont désactivées par défaut. Seule une livraison individuelle avec `-f migrations=true` les demande après validation séparée et sauvegarde de la base. Le lancement global et les retours arrière les excluent. La production exige `main`, la confirmation exacte et le paquet du même commit livré avec succès en préproduction.
 
 Les PR exécutent seulement tests et build, sans environnement ni secret, dans un workflow séparé `ci-vision.yml` (depuis le 26/11/2026 : le déploiement n'apparaît plus comme check « ignoré » sur les PR). Le runner Ubuntu utilise une base jetable MySQL 8.4, une configuration locale temporaire et un jeton aléatoire. Le mot de passe MySQL fixe de CI n'est utilisé que dans ce service jetable. Le serveur PHP est lancé via sudo en boucle locale au port 80 attendu par les tests. Les scripts sont sous `deploiement/`. Le jeton est recherché dans tous les fichiers du paquet. L'empreinte déterministe SHA-256 représente les noms triés, tailles et octets des fichiers, pas une archive ZIP.
 
-Retour arrière : télécharger l'artefact `vision-<cible>-before-<run_id>-<run_attempt>` (30 jours), examiner puis restaurer son contenu dans la racine dédiée avec l'accord applicable. Retirer `candidat-livre-sha.txt`, métadonnée du run : elle donne le SHA du candidat livré par ce run, pas celui de la version sauvegardée, et ne doit pas être publiée. Une racine initialement vide ne produit que cette métadonnée. Un commit antérieur peut être redéployé depuis une branche en préproduction ; en production, préparer un revert sur `main`, qualifier son nouveau SHA en préproduction, puis relancer le workflow. Le retour arrière applicatif conserve la configuration privée et les données ; il n'annule pas les migrations. Exporter la base avant toute migration ultérieure.
+Le retour arrière applicatif utilise le paramètre `retour_run_id` du workflow individuel et la sauvegarde privée sur le serveur. Il conserve les médias et la configuration. Les anciennes archives publiques ne font pas partie de cette procédure.
 
 Publication par SSH (rsync) depuis le 26/11/2026 : le serveur FTP d'O2Switch présente un certificat couvrant seulement `*.hevea.o2switch.net`, sans son certificat intermédiaire Let's Encrypt (YR1, racine « ISRG Root YR ») ; le runner ne pouvait pas le valider et la sauvegarde FTPS s'arrêtait. Limites : `--delete` retire les fichiers distants absents du paquet, sauf `.well-known/` (renouvellement Let's Encrypt, qu'une publication FTPS aurait supprimé) et `cgi-bin/`, exclus et protégés ; la publication n'est pas atomique. La racine reste exclusivement consacrée à Vision. `verify-public-spa.sh` n'est pas appelé car son repli TLS non vérifié est incompatible avec ce brief. Les contrôles Vision échouent sur certificat invalide. SSH utilise `StrictHostKeyChecking=yes` et `ssh-keyscan` ; l'empreinte de la clé collectée n'est pas vérifiée par un canal indépendant. Les outils et la configuration temporaire de migration sont supprimés par trap distant, avec nettoyage côté runner également ; une panne SSH complète peut empêcher ce dernier : contrôler les dossiers privés `outils-<run_id>-<run_attempt>` après incident.
 
@@ -272,7 +272,7 @@ curl.exe -sI https://vision-preprod.avereo.fr/ | findstr /i "nosniff referrer x-
 À consigner dans `data/suivi-vision.json` (preuve « recette préproduction »), **jamais** l'accord humain dans le champ `approvals`.
 
 ## 8. Retour arrière
-1. **Application** : restaurer l'archive de `DOCROOT` de l'étape 4.2 (ou vider `DOCROOT` en gardant le dossier). L'application redevient inaccessible ou revient à l'état précédent.
+1. **Fichiers**. Utiliser le [retour individuel](../../../docs/livraison-o2switch-ssh.md#2-fonctionnement) sous approbation. Vérifier la version restaurée. Les actions sur le catalogue, les données et les secrets ci-dessous sont distinctes et ne sont jamais automatiques.
 2. **Carte CONNECT** : `manage-catalog.php … --code=vision --status=suspended` (sans `--organization-slug`) : la carte disparaît et les lancements sont bloqués, sans supprimer l'historique. Retirer ensuite `APP_LAUNCH_VISION_URL` et `…_SECRET` de la configuration privée de CONNECT.
 3. **Base** : ne jamais supprimer la base ni ses comptes pour un retour arrière applicatif. En cas de besoin, restaurer la sauvegarde exportée avant migration (cPanel → phpMyAdmin → Exporter, à faire avant l'étape 3).
 4. **Configuration privée** : conserver une copie protégée de `config.php` ; un retour arrière du code ne la publie ni ne la remplace.

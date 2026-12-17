@@ -16,6 +16,8 @@ on:
       - Deploy Drone to O2Switch
       - Deploy Recherche to O2Switch
       - Deploy Projet to O2Switch
+      - Deploy Vision to O2Switch
+      - Deploy UNI to O2Switch
       - Livraison AVEREO Global
     types: [completed]
 

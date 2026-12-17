@@ -15,6 +15,7 @@ on:
       - 'architecture-v1/avereo-platform/tests/ordre-mission.browser.mjs'
       - '.github/scripts/build-mission-script.mjs'
       - '.github/workflows/ci-saisie-unique.yml'
+      - .github/workflows/deploy-uni-o2switch.yml
   pull_request:
     paths:
       - 'architecture-v1/avereo-app-saisie-unique/**'
@@ -29,6 +30,7 @@ on:
       - 'architecture-v1/avereo-platform/tests/ordre-mission.browser.mjs'
       - '.github/scripts/build-mission-script.mjs'
       - '.github/workflows/ci-saisie-unique.yml'
+      - .github/workflows/deploy-uni-o2switch.yml
 
 permissions:
   contents: read

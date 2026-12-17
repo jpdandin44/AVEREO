@@ -2,12 +2,13 @@ name: Livraison O2Switch (modèle commun)
 
 # Workflow réutilisable appelé par deploy-connect-o2switch.yml, deploy-rapport-o2switch.yml,
 # deploy-coupe-o2switch.yml, deploy-passeport-immo-o2switch.yml, ceux de Thermo, Drone, Recherche et
-# Projet et, pour plusieurs applications en un lancement, deploy-global-o2switch.yml. Modèle éprouvé par Vision : jeton
+# Projet, Vision, UNI et, pour le lot de préproduction, deploy-global-o2switch.yml. Accès par jeton
 # d'API cPanel (la double authentification refuse le mot de passe), SSH sur le port 22 avec clé d'hôte
 # épinglée, rsync avec exclusions.
 #
 # Préproduction : construction et tests sans secret, paquet conservé avec son empreinte, publication.
-# Production    : aucun reconstruction ; le paquet exact du lancement de préproduction réussi sur le
+# UNI : tests génériques sur GitHub, fichier et sauvegarde uniquement sur le serveur privé.
+# Production    : aucune reconstruction ; le paquet exact du lancement de préproduction réussi sur le
 #                 même commit (ou antérieur, si seuls les suivis de livraison ont changé) est promu,
 #                 après contrôle de son empreinte.
 # Reçu          : après une livraison réussie, recu.mjs le rédige à partir de valeurs contrôlées, sans
@@ -41,6 +42,14 @@ on:
         type: string
         required: false
         default: ''
+      uni_sha256:
+        type: string
+        required: false
+        default: ''
+      migrations:
+        type: boolean
+        required: false
+        default: false
       # Livraison globale : « paquet » construit sans publier, « livraison » publie le paquet déjà
       # construit dans le même lancement. « complet » fait les deux (workflows par application).
       etape:
@@ -67,11 +76,32 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Exiger un relecteur obligatoire
-        if: contains(fromJSON('["passeport-immo","thermo","drone","recherche","projet"]'), inputs.application)
         env:
           GH_TOKEN: ${{ github.token }}
           NOM: ${{ inputs.cible == 'production' && inputs.application || format('{0}-preprod', inputs.application) }}
         run: bash .github/scripts/o2switch/verifier-environnement.sh "$NOM"
+
+      - name: Vérifier les options avant toute approbation
+        env:
+          APPLICATION: ${{ inputs.application }}
+          CIBLE: ${{ inputs.cible }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          RETOUR_RUN_ID: ${{ inputs.retour_run_id }}
+          UNI_SHA256: ${{ inputs.uni_sha256 }}
+          MIGRATIONS: ${{ inputs.migrations }}
+        run: bash .github/scripts/o2switch/controler-entrees.sh
+
+      - name: Vérifier le domaine de Recherche avant les publications
+        if: inputs.application == 'recherche' && inputs.retour_run_id == ''
+        env:
+          CIBLE: ${{ inputs.cible }}
+        run: |
+          site=recherche-preprod.avereo.fr
+          if [ "$CIBLE" = production ]; then site=recherche.avereo.fr; fi
+          curl --silent --show-error --max-time 20 --proto '=https' --tlsv1.2 --output /dev/null "https://$site/" || {
+            echo 'Recherche nécessite un domaine et un certificat HTTPS valides avant la livraison.' >&2
+            exit 1
+          }
 
   paquet:
     name: Paquet ${{ inputs.application }} (${{ inputs.cible }})
@@ -79,16 +109,27 @@ jobs:
     if: ${{ !cancelled() && needs.environnement.result == 'success' && inputs.retour_run_id == '' && inputs.etape != 'livraison' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      mysql:
+        image: ${{ inputs.application == 'vision' && inputs.cible == 'preproduction' && 'public.ecr.aws/docker/library/mysql:8.4' || '' }}
+        env:
+          MYSQL_DATABASE: vision
+          MYSQL_ROOT_PASSWORD: vision-ci-only
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1 --silent" --health-interval=5s --health-timeout=5s --health-retries=30
     env:
       APPLICATION: ${{ inputs.application }}
       CIBLE: ${{ inputs.cible }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Contrôler les entrées
+      - name: Afficher la référence du candidat privé UNI pour la revue
+        if: inputs.application == 'uni'
         env:
-          CONFIRMATION: ${{ inputs.confirmation }}
-        run: bash .github/scripts/o2switch/controler-entrees.sh
+          EMPREINTE: ${{ inputs.uni_sha256 }}
+        run: |
+          echo "UNI — commit $GITHUB_SHA — SHA-256 attendu $EMPREINTE" >> "$GITHUB_STEP_SUMMARY"
+          echo "La vérification du fichier sur le serveur aura lieu après approbation." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Retrouver la préproduction qualifiée
         id: promotion
@@ -109,13 +150,14 @@ jobs:
       - uses: actions/setup-node@v4
         if: inputs.cible == 'preproduction' && inputs.application != 'connect'
         with:
-          # Passeport Immo est construit et testé par sa CI avec Node 22.
-          node-version: ${{ inputs.application == 'passeport-immo' && '22' || '20.19.0' }}
+          # Passeport Immo et UNI sont testés par leur CI avec Node 22.
+          node-version: ${{ contains(fromJSON('["passeport-immo","uni"]'), inputs.application) && '22' || '20.19.0' }}
 
       - uses: shivammathur/setup-php@v2
         if: inputs.cible == 'preproduction'
         with:
           php-version: '8.3'
+          extensions: pdo_mysql
           coverage: none
 
       - name: Construire et tester
@@ -123,6 +165,7 @@ jobs:
         run: bash .github/scripts/o2switch/construire.sh "$APPLICATION" "$RUNNER_TEMP/livraison"
 
       - name: Empreinte du paquet
+        if: inputs.application != 'uni'
         run: |
           set -euo pipefail
           valeur="$(bash .github/scripts/o2switch/publier.sh empreinte "$RUNNER_TEMP/livraison/paquet")"
@@ -135,11 +178,13 @@ jobs:
           echo "Empreinte du paquet : $valeur" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Noter le commit du paquet
+        if: inputs.application != 'uni'
         env:
           SOURCE_SHA: ${{ inputs.cible == 'production' && steps.promotion.outputs.source_sha || github.sha }}
         run: printf '%s\n' "$SOURCE_SHA" > "$RUNNER_TEMP/livraison/source.txt"
 
       - name: Conserver le paquet
+        if: inputs.application != 'uni'
         uses: actions/upload-artifact@v4
         with:
           name: paquet-${{ inputs.application }}
@@ -166,6 +211,7 @@ jobs:
       APPLICATION: ${{ inputs.application }}
       CIBLE: ${{ inputs.cible }}
       DOMAINE: ${{ inputs.cible == 'production' && format('{0}.avereo.fr', inputs.application) || format('{0}-preprod.avereo.fr', inputs.application) }}
+      UNI_SHA256: ${{ inputs.uni_sha256 }}
       O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
       O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
       # O2Switch reçoit le SSH sur le port 22 (le secret partagé O2SWITCH_PORT vaut 8888, faux ici).
@@ -173,21 +219,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Contrôler les entrées
-        env:
-          CONFIRMATION: ${{ inputs.confirmation }}
-          RETOUR_RUN_ID: ${{ inputs.retour_run_id }}
-        run: bash .github/scripts/o2switch/controler-entrees.sh
-
       - name: Récupérer le paquet
-        if: inputs.retour_run_id == ''
+        if: inputs.retour_run_id == '' && inputs.application != 'uni'
         uses: actions/download-artifact@v4
         with:
           name: paquet-${{ inputs.application }}
           path: ${{ runner.temp }}/livraison
 
       - name: Vérifier l'empreinte du paquet
-        if: inputs.retour_run_id == ''
+        if: inputs.retour_run_id == '' && inputs.application != 'uni'
         run: |
           set -euo pipefail
           valeur="$(bash .github/scripts/o2switch/publier.sh empreinte "$RUNNER_TEMP/livraison/paquet")"
@@ -207,7 +247,7 @@ jobs:
           racine="${racine#/}"; racine="${racine%/}"
           # La racine attendue est fixée par application : toute autre valeur arrête la livraison.
           case "$APPLICATION" in
-            connect|passeport-immo) attendu="$DOMAINE/public" ;;
+            connect|passeport-immo|uni) attendu="$DOMAINE/public" ;;
             *) attendu="$DOMAINE" ;;
           esac
           [ "$racine" = "$attendu" ] || { echo "Racine web inattendue : $racine (attendu : $attendu)." >&2; exit 1; }
@@ -266,11 +306,48 @@ jobs:
             *) echo "Connexion SSH refusée ou impossible (code $code) : vérifier que la clé O2SWITCH_SSH_KEY de cet environnement est autorisée sur le compte (empreinte ci-dessus)." >&2; exit 1 ;;
           esac
 
+      - name: Contrôler les répertoires privés de Vision
+        if: inputs.application == 'vision'
+        run: |
+          set -euo pipefail
+          prive=.avereo/vision-preprod
+          if [ "$CIBLE" = production ]; then prive=.avereo/vision; fi
+          echo "PRIVATE_DIR=$prive" >> "$GITHUB_ENV"
+          $RSYNC_RSH "$O2SWITCH_USER@$O2SWITCH_HOST" \
+            "php /dev/stdin \"\$HOME/$prive\" '$CIBLE' \"\$HOME/$DOMAINE\"" \
+            < architecture-v1/avereo-app-vision/deploiement/verifier-prive.php
+
+      - name: Remplacer ou restaurer uniquement le fichier UNI en zone privée
+        if: inputs.application == 'uni'
+        env:
+          RETOUR_RUN_ID: ${{ inputs.retour_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$CIBLE" == preproduction && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [ -n "$RETOUR_RUN_ID" ]; then
+            [[ "$RETOUR_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+            action=restaurer; valeur="$RETOUR_RUN_ID"
+          else
+            [[ "$UNI_SHA256" =~ ^[a-f0-9]{64}$ ]]
+            action=publier; valeur="$UNI_SHA256"
+          fi
+          version="$(node -p "require('./architecture-v1/avereo-platform/data/versions.json')['saisie-unique']")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          $RSYNC_RSH "$O2SWITCH_USER@$O2SWITCH_HOST" \
+            "bash -s -- $action $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT $GITHUB_SHA $valeur $version" \
+            < .github/scripts/o2switch/publier-uni.sh
+          if [ "$action" = publier ]; then
+            mkdir -p "$RUNNER_TEMP/livraison"
+            printf '%s\n' "$UNI_SHA256" > "$RUNNER_TEMP/livraison/empreinte.txt"
+            printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/livraison/source.txt"
+          fi
+
       - name: Sauvegarder l'état en ligne (sur le serveur)
+        if: inputs.application != 'uni'
         run: bash .github/scripts/o2switch/publier.sh sauvegarder "$APPLICATION" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$DISTANT"
 
       - name: Simuler la publication (suppressions et .htaccess)
-        if: inputs.retour_run_id == ''
+        if: inputs.retour_run_id == '' && inputs.application != 'uni'
         env:
           AUTORISER_SUPPRESSIONS: ${{ inputs.autoriser_suppressions && 'true' || 'false' }}
           AUTORISER_REMPLACEMENTS: ${{ inputs.autoriser_remplacements && 'true' || 'false' }}
@@ -282,12 +359,19 @@ jobs:
           { echo '### Simulation'; echo '```'; cat "$RUNNER_TEMP/simulation.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
 
+      - name: Appliquer les migrations Vision demandées séparément
+        if: inputs.application == 'vision' && inputs.migrations && inputs.etape == 'complet' && inputs.retour_run_id == ''
+        env:
+          VISION_DB_MIGRATION_USER: ${{ secrets.VISION_DB_MIGRATION_USER }}
+          VISION_DB_MIGRATION_PASSWORD: ${{ secrets.VISION_DB_MIGRATION_PASSWORD }}
+        run: bash architecture-v1/avereo-app-vision/deploiement/transmettre-migrations.sh
+
       - name: Publier
-        if: inputs.retour_run_id == ''
+        if: inputs.retour_run_id == '' && inputs.application != 'uni'
         run: bash .github/scripts/o2switch/publier.sh publier "$APPLICATION" "$RUNNER_TEMP/livraison/paquet" "$DISTANT"
 
       - name: Retour arrière (republier une sauvegarde du serveur)
-        if: inputs.retour_run_id != ''
+        if: inputs.retour_run_id != '' && inputs.application != 'uni'
         env:
           RETOUR_RUN_ID: ${{ inputs.retour_run_id }}
         run: bash .github/scripts/o2switch/publier.sh restaurer "$APPLICATION" "$RETOUR_RUN_ID" "$DISTANT"

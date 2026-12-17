@@ -55,6 +55,8 @@ export async function trouverPreproduction(repository, sha, application, token, 
     if (runId) return { runId, sha };
   }
 
+  // Vision exige historiquement une préproduction au même commit, suivis compris.
+  if (application === 'vision') throw new Error('Vision exige une préproduction réussie sur ce commit exact.');
   const examines = new Set([sha]);
   let motif = '';
   for (const deploiement of await liste(`${filtre}&per_page=100`)) {

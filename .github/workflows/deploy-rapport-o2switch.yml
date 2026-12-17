@@ -3,7 +3,7 @@ name: Deploy Rapport to O2Switch
 # Livraison de Rapport en préproduction puis en production, par le modèle commun
 # _livraison-o2switch.yml (SSH/rsync, jeton cPanel, clé d'hôte épinglée, sauvegarde et retour arrière).
 # Procédure et réglages : docs/livraison-o2switch-ssh.md.
-run-name: Livraison rapport - ${{ inputs.cible }} - ${{ github.ref_name }} - ${{ github.actor }}
+run-name: Livraison Rapport (Full, Light et RGA) - ${{ inputs.cible }} - ${{ github.ref_name }} - ${{ github.actor }}
 
 on:
   workflow_dispatch:

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Construit et teste le paquet d'une application, sans aucun secret.
-# Usage : construire.sh <connect|rapport|coupe|passeport-immo|thermo|drone|recherche|projet> <dossier-sortie>
+# Usage : construire.sh <connect|rapport|coupe|passeport-immo|thermo|drone|recherche|projet|vision|uni> <dossier-sortie>
 # Sortie : <dossier-sortie>/paquet/<dossier>/… selon le plan de publier.sh (public, src, bin,
 # database pour CONNECT ; racine pour Rapport, Coupe, Thermo, Drone, Recherche et Projet ; public et outils pour Passeport Immo).
 set -euo pipefail
@@ -25,6 +25,21 @@ case "$application" in
       test -s "$paquet/$f" || { echo "Paquet CONNECT incomplet : $f" >&2; exit 1; }
     done
     ;;
+  vision)
+    # La vérification complète inclut la base jetable, les médias et la validation du paquet.
+    bash "$A/avereo-app-vision/deploiement/verifier-candidat.sh"
+    cp -a "$A/avereo-app-vision/frontend/dist" "$paquet/racine"
+    ;;
+  uni)
+    # Aucun modèle privé sur GitHub. Vérifier la construction générique uniquement.
+    ( cd "$A/avereo-app-saisie-unique/frontend"
+      if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      npm test
+      npm run build )
+    node "$depot/.github/scripts/check-account-menu.mjs" saisie-unique
+    echo 'UNI : tests génériques réussis. Le fichier privé sera vérifié sur le serveur.'
+    exit 0
+    ;;
   rapport|coupe)
     front="$A/avereo-app-$application/frontend"
     ( cd "$front"
@@ -36,7 +51,14 @@ case "$application" in
       test -s "$front/dist/$f" || { echo "Construction $application incomplète : $f" >&2; exit 1; }
     done
     if [ "$application" = rapport ]; then
-      lint_php "$front/dist/light"
+      lint_php "$front/dist/light" "$front/dist/rga"
+      for f in index.php carte.php entry.php gate.php guard.php connect-gate.php logout.php; do
+        test -s "$front/dist/rga/$f" || { echo "Construction RGA incomplète : $f" >&2; exit 1; }
+      done
+      for f in index.php carte.php; do
+        grep -Fq "require __DIR__ . '/guard.php'" "$front/dist/rga/$f" || { echo "Protection RGA absente : $f" >&2; exit 1; }
+      done
+      php "$A/avereo-app-rapport/tests/trial-access.php" rga
       for f in light/index.php light/entry.php light/session.php light/building.php light/connect-gate.php light/guard.php light/exit.php api/building.php api/building-service.php; do
         test -s "$front/dist/$f" || { echo "Construction Rapport Light incomplète : $f" >&2; exit 1; }
       done

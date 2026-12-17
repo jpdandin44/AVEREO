@@ -140,3 +140,35 @@ test('bilan : un lot partiel n’est jamais annoncé comme réussi', () => {
   assert.match(bilan(['connect'], versions, { paquets: { result: 'success' }, 'publier-connect': { result: 'success' } }, contexte), /Lot livré en entier/);
   assert.match(bilan(['connect'], versions, { paquets: { result: 'failure' } }, contexte), /tous les paquets n’étaient pas prêts/);
 });
+
+test('dix cases alignées sur les versions, avec RGA intégré et UNI privé', () => {
+  const versions = JSON.parse(readFileSync(new URL('../../../architecture-v1/avereo-platform/data/versions.json', import.meta.url)));
+  assert.deepEqual(ORDRE.map(a => a === 'uni' ? 'saisie-unique' : a).sort(), Object.keys(versions).sort());
+  assert.equal(ORDRE.length, 10);
+  assert.match(global, /description: Rapport .*Light.*RGA/);
+  const choix = { uni: true, uni_sha256: 'b'.repeat(64), rapport: true, vision: true };
+  const selection = selectionner(choix);
+  assert.deepEqual(selection, ['rapport', 'vision', 'uni']);
+  const resume = bilan(selection, versions, { paquets: { result: 'success' } }, { sha: 'a'.repeat(40), run: '1' });
+  assert.ok(resume.includes('| AVEREO UNI | ' + versions['saisie-unique'] + ' |'));
+  assert.match(resume, /RGA/);
+  assert.throws(() => selectionner({ uni: true }), /empreinte/i);
+  assert.throws(() => selectionner({ ...choix, uni_sha256: 'x'.repeat(64) }), /empreinte/i);
+  assert.throws(() => selectionner({ ...choix, uni: false }), /UNI/);
+});
+
+test('les dix workflows individuels passent par le modèle, sans archive serveur publique', () => {
+  const journal = lire('journal-livraisons.yml');
+  for (const app of ORDRE) {
+    const texte = lire('deploy-' + app + '-o2switch.yml');
+    assert.match(texte, /uses: \.\/\.github\/workflows\/_livraison-o2switch\.yml/);
+    assert.ok(texte.includes('application: ' + app + '\n'));
+    const nom = texte.match(/^name: (.*)$/m)[1];
+    assert.ok(journal.includes('      - ' + nom + '\n'), nom);
+    assert.doesNotMatch(texte, /upload-artifact|ssh-keyscan|vision-backup/);
+  }
+  assert.match(bloc(modele, 'paquet'), /Conserver le paquet\n +if: inputs.application != 'uni'/);
+  assert.match(bloc(modele, 'livrer'), /publier-uni\.sh/);
+  assert.match(modele, /verifier-prive\.php/);
+  assert.doesNotMatch(global, /migrations:/);
+});

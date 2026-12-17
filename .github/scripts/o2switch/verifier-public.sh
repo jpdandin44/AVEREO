@@ -26,7 +26,10 @@ case "$application" in
     grep -q '"status":"ok"' <<<"$sante" || echec "CONNECT n'est pas en état ok : $sante"
     ok "sonde de santé : status ok"
     ;;
-  rapport|coupe|thermo|drone|recherche|projet)
+  vision)
+    node "$(dirname "$0")/../../../architecture-v1/avereo-app-vision/deploiement/verifier-public.mjs" "${site#https://}"
+    ;;
+  rapport|coupe|thermo|drone|recherche|projet|uni)
     entetes="$(mktemp)"; trap 'rm -f "$entetes"' EXIT
     code="$("${curl_strict[@]}" -D "$entetes" -o /dev/null -w '%{http_code}' "$site/")" || echec "$site/ injoignable"
     [ "$code" = 303 ] || echec "$site/ répond $code au lieu de 303 vers CONNECT"
@@ -35,6 +38,13 @@ case "$application" in
     code="$("${curl_strict[@]}" -o /dev/null -w '%{http_code}' "$site/connect/entry.php")" || echec "entrée injoignable"
     [ "$code" = 403 ] || echec "$site/connect/entry.php répond $code sans ticket (403 attendu)"
     ok "entrée sans ticket refusée (403)"
+    if [ "$application" = rapport ] && [ "$cible" = preproduction ]; then
+      for route in light/ light/entry.php rga/ rga/carte.php rga/entry.php; do
+        code="$("${curl_strict[@]}" -o /dev/null -w '%{http_code}' "$site/$route")" || echec "entrée $route injoignable"
+        [ "$code" = 403 ] || echec "$route répond $code sans session (403 attendu)"
+      done
+      ok "Light et RGA refusent les accès directs sans session"
+    fi
     # Thermo, Drone, Recherche et Projet n'ont pas de sonde de santé : le secret de lancement ne se
     # vérifie qu'en ouvrant l'application depuis CONNECT, pendant la recette.
     case "$application" in rapport|coupe) ;; *) exit 0 ;; esac

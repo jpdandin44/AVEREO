@@ -1,0 +1,40 @@
+name: Deploy UNI to O2Switch
+
+# Préproduction uniquement. Le fichier privé reste sur le serveur.
+# Procédure et réglages : docs/livraison-o2switch-ssh.md.
+run-name: Livraison uni - preproduction - ${{ github.ref_name }} - ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      uni_sha256:
+        description: Empreinte SHA-256 du fichier privé préparé sur le serveur (vide pour un retour arrière)
+        type: string
+        required: false
+        default: ''
+      retour_run_id:
+        description: Retour arrière - numéro du lancement dont la sauvegarde doit être republiée (sinon vide)
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+
+concurrency:
+  group: livraison-uni-preproduction
+  cancel-in-progress: false
+
+jobs:
+  livraison:
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: uni
+      cible: preproduction
+      uni_sha256: ${{ inputs.uni_sha256 }}
+      retour_run_id: ${{ inputs.retour_run_id }}
+    # Sans transmission explicite, le modèle réutilisable ne voit aucun secret, pas même ceux
+    # de son environnement GitHub. Les secrets d'environnement restent prioritaires.
+    secrets: inherit
