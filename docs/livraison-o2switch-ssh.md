@@ -80,6 +80,10 @@ Cocher Recherche ne crée aucune tuile. Avant une première livraison, suivre le
 
 #### AVEREO Vision
 
+Le [contrôle commun des paquets](../.github/scripts/o2switch/verifier-paquet.sh) autorise un seul chargeur de configuration pour Vision, à l’emplacement `racine/api/lib/config.php`. Ce fichier lit les paramètres privés conservés hors du site. Il doit être ordinaire, non vide et identique octet par octet au [fichier versionné](../architecture-v1/avereo-app-vision/frontend/public/api/lib/config.php) du commit de l’exécution (`GITHUB_SHA`, ou `HEAD` en local). Une référence introuvable, un chargeur modifié, un autre `config.php`, un lien symbolique ou un fichier spécial bloque la préparation avant l’envoi à GitHub. Les règles sur les fichiers d’environnement, les clés et les certificats restent applicables aux autres fichiers.
+
+La [CI Vision](../.github/workflows/ci-vision.yml) lance la même construction que la livraison, y compris les tests sur base temporaire et le contrôle final du paquet. Elle ne publie rien. Le test de livraison vérifie également le refus du même chemin pour une autre application. Pour les essais locaux, utiliser un dépôt Git avec des fins de ligne identiques au commit.
+
 Le workflow individuel `deploy-vision-o2switch.yml` et le lancement global appellent le même modèle. Le candidat conserve les tests PHP, MySQL jetable et Node, les contrôles du dossier privé de médias et les tests HTTPS propres à Vision. Les sauvegardes demeurent sur le serveur. Les migrations sont exclues du lancement global et désactivées par défaut en individuel. Avant une migration autorisée, vérifier la sauvegarde de la base et les accès dédiés. Un retour de fichiers ne restaure aucune donnée métier. Pour Vision, la production exige le commit exact de préproduction, y compris si seuls les suivis ont évolué.
 
 #### AVEREO UNI

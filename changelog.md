@@ -10,6 +10,10 @@ owner: jpdandin
 tags: [avereo, documentation, local]
 ---
 
+## 2026-12-17 — Vérification du paquet Vision
+
+La [chaîne de livraison](docs/livraison-o2switch-ssh.md#avereo-vision) vérifie le chargeur public de Vision contre le commit avant d’accepter le paquet. La CI Vision exécute désormais cette étape. Les tests couvrent les fichiers modifiés, absents, liés ou placés hors du chemin autorisé.
+
 ## 2026-12-17 — Livraison des dix applications
 
 Le [lancement commun](docs/livraison-o2switch-ssh.md#livraison-avereo-global-préproduction) ajoute Vision et UNI. RGA est identifié dans le paquet Rapport. Le contrôle préalable de Recherche vérifie HTTPS. Les sauvegardes de Vision et le candidat confidentiel UNI restent sur le serveur. Les accès CONNECT et les installations ne changent pas à la fusion.
