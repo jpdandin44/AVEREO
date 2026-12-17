@@ -5,10 +5,10 @@
     "connectSshPreproduction": {
       "application": "connect",
       "cible": "preproduction",
-      "sourceSha": "33c1edaa06e78d08e353dab072dd330e9b9f59fa",
-      "artifactSha256": "a5040f3fb1aa2e366dd2d8239c2eb4ef0e2840fed6aeb677b3704760aa041117",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/49505693312",
-      "observedAt": "2026-12-15T09:24:24Z"
+      "sourceSha": "787af6460a4263a78d246d0fe39e160ce6afccfe",
+      "artifactSha256": "f43237a9789c8a9855d9ed7ab7eb28e2277abc8856cf19c9635c5e39552ea239",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/49905363864",
+      "observedAt": "2026-12-17T08:58:38Z"
     },
     "coupePreproduction": {
       "application": "coupe",
