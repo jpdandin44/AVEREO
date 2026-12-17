@@ -5,10 +5,14 @@ title: Audit source CONNECT
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, audit, preproduction]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Les contrôles du [paquet](../backend/tests/light_package.py) exercent le lancement et le retrait avec des comptes fictifs. Le [test SQL](../backend/tests/light-mysql.php) couvre le périmètre et l’échéance. L’hébergement et les permissions des fichiers privés restent à vérifier.
 
 ## 2026-12-16 — Rapport Light dans les accès aux applications
 

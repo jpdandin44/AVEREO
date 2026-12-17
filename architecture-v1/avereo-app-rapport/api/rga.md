@@ -5,10 +5,14 @@ title: Recherche RGA dans CONNECT et Rapport
 status: active
 version: git
 created: 2026-11-02
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags: [rga, connect, risques, cartographie]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Dans la livraison, la superposition au repère relève de la session Light. Le [contrôle de session](../frontend/public/light/guard.php) ne délivre aucun ticket pour la carte autonome. La [procédure de recette](../docs/essai-rapport-light.md#préproduction) inclut ce refus.
 
 ## Superposition dans l’aperçu local Light du 16 décembre
 

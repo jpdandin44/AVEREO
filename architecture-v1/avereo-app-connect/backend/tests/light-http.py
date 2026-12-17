@@ -15,13 +15,14 @@ from urllib.parse import urlsplit
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--serve', action='store_true')
+parser.add_argument('--package', action='store_true')
 args = parser.parse_args()
 backend = Path(__file__).resolve().parents[1]
 rapport = backend.parent.parent / 'avereo-app-rapport' / 'frontend'
 php = shutil.which('php')
 assert php
 with socket.socket() as check_port:
-    check_port.bind(('127.0.0.1', 5202 if args.serve else 0))
+    check_port.bind(('127.0.0.1', (5203 if args.package else 5202) if args.serve else 0))
     port = check_port.getsockname()[1]
 origin = f'http://127.0.0.1:{port}'
 root = '/api/v1/admin/organizations/7/users/2/applications/'
@@ -65,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix='connect-light-') as scratch:
     marker = "const AVEREO_GATE_APP = 'rapport';"
     assert gate.count(marker) == 1
     (private / 'light-gate.php').write_text(gate.replace(marker, "const AVEREO_GATE_APP = 'rapport-light';"), encoding='utf-8')
-    env = dict({k: v for k, v in os.environ.items() if not k.startswith('APP_LAUNCH_')},
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith('APP_LAUNCH_') and k != 'RAPPORT_LIGHT_ORGANIZATION_ID'},
                APP_ENV='local', ACCOUNT_UI_FIXTURE='true', PROFILES_UI_FIXTURE='true',
                LIGHT_UI_FIXTURE='true', ACCOUNT_UI_DB=str(db), ACCOUNT_ADMIN_MYSQL_TEMPORARY='false',
                APP_LAUNCH_RAPPORT_LIGHT_URL=origin + '/fixture/light-entry',
@@ -73,6 +74,14 @@ with tempfile.TemporaryDirectory(prefix='connect-light-') as scratch:
     if not args.serve:
         # Only the test requests the second signed redirect. It never follows it.
         env.update(APP_LAUNCH_COUPE_URL=origin + '/fixture/coupe', APP_LAUNCH_COUPE_SECRET=secrets.token_hex(40))
+    if args.package:
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 5199 if args.serve else 0))
+            site = f'http://127.0.0.1:{sock.getsockname()[1]}'
+        env.update(FIXTURE_ORIGIN=origin, RAPPORT_LIGHT_ORGANIZATION_ID='7',
+                   APP_LAUNCH_RAPPORT_LIGHT_URL=site + '/light/entry.php',
+                   APP_LAUNCH_RAPPORT_URL=site + '/connect/entry.php',
+                   APP_LAUNCH_RAPPORT_SECRET=secrets.token_hex(40))
     command = [php]
     if os.name == 'nt':
         command += ['-d', f'extension_dir={Path(php).parent / "ext"}', '-d', 'extension=pdo_sqlite', '-d', 'extension=sqlite3']
@@ -125,6 +134,10 @@ with tempfile.TemporaryDirectory(prefix='connect-light-') as scratch:
         check('Light alone', catalog() == {'rapport-light'})
         check('Full launch refused', call('/api/v1/apps/rapport/launch')[0] == 403)
         check('No independent RGA', call('/api/v1/apps/rga/launch')[0] == 403)
+        if args.package:
+            from light_package import verify_package
+            verify_package(backend, rapport / 'dist', env, php, db, sql, call, check, grant, catalog, args.serve, checks)
+            raise SystemExit(0)
         status, _, headers = call(launch)
         check('Signed launch', status in (302, 303) and headers['Location'].startswith(origin + '/fixture/light-entry?ticket='))
         location = urlsplit(headers['Location'])

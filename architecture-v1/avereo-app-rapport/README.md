@@ -5,13 +5,17 @@ title: Rapport AVEREO Pro
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
   - application
   - connect
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Le [guide de recette](docs/essai-rapport-light.md) décrit le lancement du paquet local et les conditions du test privé depuis CONNECT. Le générateur contient une entrée de consultation protégée. Elle reste fermée sans configuration et droit dédiés.
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 

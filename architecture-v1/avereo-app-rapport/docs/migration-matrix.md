@@ -5,13 +5,17 @@ title: Matrice de migration fonctionnelle
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
   - migration
   - fonctionnalites
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Le paquet ajoute une entrée au générateur existant et réutilise le catalogue CONNECT sans migration des dossiers ou du schéma. Les [réglages et le retour arrière](essai-rapport-light.md#préproduction) restent des opérations privées.
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 

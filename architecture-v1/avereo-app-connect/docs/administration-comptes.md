@@ -5,10 +5,14 @@ title: Administration des comptes CONNECT
 status: active
 version: git
 created: 2026-11-02
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, comptes, essai]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Pour le paquet commun, suivre [la procédure de recette](../../avereo-app-rapport/docs/essai-rapport-light.md#préproduction) avant toute attribution. Le nouveau test en boucle locale utilise [le port 5203](http://127.0.0.1:5203/fixture/profiles-account?actor=2). L’essai du 16 décembre sur le port 5202 reste distinct.
 
 ## 16 décembre — Droit applicatif Rapport Light
 

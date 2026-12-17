@@ -17,6 +17,7 @@ case "$application" in
   connect)
     lint_php "$A/avereo-app-connect/backend"
     php "$A/avereo-app-connect/backend/tests/run.php"
+    test -s "$A/avereo-app-connect/backend/src/Security/LightAccess.php"
     for d in public src bin; do cp -a "$A/avereo-app-connect/backend/$d" "$paquet/$d"; done
     cp -a "$A/avereo-app-connect/database" "$paquet/database"
     node "$depot/.github/scripts/prepare-version.mjs" connect "$paquet/public"
@@ -34,6 +35,14 @@ case "$application" in
     for f in index.html index.php .htaccess connect/entry.php connect/gate.php api/health.php; do
       test -s "$front/dist/$f" || { echo "Construction $application incomplète : $f" >&2; exit 1; }
     done
+    if [ "$application" = rapport ]; then
+      lint_php "$front/dist/light"
+      for f in light/index.php light/entry.php light/session.php light/building.php light/connect-gate.php light/guard.php light/exit.php api/building.php api/building-service.php; do
+        test -s "$front/dist/$f" || { echo "Construction Rapport Light incomplète : $f" >&2; exit 1; }
+      done
+      test ! -e "$front/dist/light.html"
+      php "$A/avereo-app-rapport/tests/light-building.php"
+    fi
     cp -a "$front/dist" "$paquet/racine"
     ;;
   thermo|drone|recherche|projet)

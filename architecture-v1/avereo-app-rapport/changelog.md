@@ -5,12 +5,16 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Ajout de l’entrée protégée, du service PHP de rapprochement à partir du repère, du contrôle de session et des tests croisés avec le portail. Livraison privée à qualifier.
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 

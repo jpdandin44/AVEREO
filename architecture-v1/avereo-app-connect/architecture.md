@@ -5,10 +5,14 @@ title: Architecture CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Le portail vérifie l’organisation configurée pour `rapport-light`. Le ticket signé la précise. Le [contrôle partagé](backend/src/Security/LightAccess.php) relit le droit nominatif dans cette organisation depuis le serveur Rapport. Ce raccordement suppose un hébergement de confiance commun. L’accès aux autres applications conserve son propre contrôle.
 
 ## 2026-12-16 — Rapport Light dans les accès aux applications
 

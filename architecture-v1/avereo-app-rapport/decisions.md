@@ -5,13 +5,17 @@ title: Decisions structurantes de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
   - decisions
   - architecture
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Pour réutiliser le générateur en séparant ses droits, construire deux entrées dans le même paquet. Écarter le sélecteur de simulation de la livraison. Conserver l’activation du panneau bâtiment Full indépendante de la recette Light.
 
 ## 16 décembre — Mode Light dans Rapport
 

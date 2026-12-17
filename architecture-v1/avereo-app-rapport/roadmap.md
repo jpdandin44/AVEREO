@@ -5,7 +5,7 @@ title: Feuille de route Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
@@ -13,6 +13,10 @@ tags:
   - dette-technique
   - fonctionnalites
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Le paquet commun est testé localement. Après accord, contrôler la [recette privée](docs/essai-rapport-light.md#préproduction) sur les deux applications, notamment la perte de droit, l’absence d’accès aux dossiers et les résultats partiels des fournisseurs.
 
 ## 16 décembre — Modes de Rapport en revue locale
 

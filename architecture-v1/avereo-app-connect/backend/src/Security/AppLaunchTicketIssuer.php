@@ -15,9 +15,15 @@ final class AppLaunchTicketIssuer
 
     public function isConfigured(string $applicationCode): bool
     {
-        if ($applicationCode === 'rapport-light'
-            && hash_equals($this->config->appLaunchSecret('rapport'), $this->config->appLaunchSecret('rapport-light'))) {
-            return false;
+        if ($applicationCode === 'rapport-light') {
+            if ($this->config->environment !== 'local' && (
+                !in_array($this->config->environment, ['preprod', 'preproduction'], true)
+                || $this->config->lightOrganizationId < 1
+                || $this->config->appLaunchEntryUrl($applicationCode) !== 'https://rapport-preprod.avereo.fr/light/entry.php'
+            )) return false;
+            foreach ($this->config->appLaunchSecrets as $other => $key) {
+                if ($other !== $applicationCode && hash_equals(trim($key), $this->config->appLaunchSecret($applicationCode))) return false;
+            }
         }
         return strlen($this->config->appLaunchSecret($applicationCode)) >= 32
             && $this->isAllowedEntryUrl($this->config->appLaunchEntryUrl($applicationCode));
@@ -44,6 +50,7 @@ final class AppLaunchTicketIssuer
         $payload = json_encode([
             'v' => 1,
             'app' => $applicationCode,
+            ...($applicationCode === 'rapport-light' ? ['organization' => $this->config->lightOrganizationId] : []),
             'iat' => $issuedAt,
             'exp' => $issuedAt + $this->config->appLaunchTtlSeconds,
             'nonce' => self::base64UrlEncode(random_bytes(24)),

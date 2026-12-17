@@ -5,10 +5,14 @@ title: Contrats CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Le [contrat de lancement](../backend/api/openapi.yaml) reste commun. Pour `rapport-light`, le serveur choisit l’organisation de recette et signe le ticket pour l’entrée dédiée. Aucune organisation transmise par le navigateur ne peut la remplacer.
 
 ## 2026-12-16 — Rapport Light dans les accès aux applications
 

@@ -5,7 +5,7 @@ title: Deploiement Rapport sur O2Switch
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-11-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
@@ -13,6 +13,10 @@ tags:
   - o2switch
   - mysql
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Suivre le [guide commun](essai-rapport-light.md#préproduction) pour la préproduction privée. Livrer la même révision de Rapport puis de CONNECT après accord. Le paquet seul n’active ni la consultation Light ni le panneau bâtiment de Full.
 
 ## Candidat Profils et CONNECT — non livré
 

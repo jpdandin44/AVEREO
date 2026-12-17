@@ -5,7 +5,7 @@ import useRgaAccess from '../useRgaAccess.js';
 import { CadastralMap } from '../LocationMap.jsx';
 import { RGA_COLORS } from '../rgaOverlay.js';
 
-// Only maps in the local preview receive the RNB outlines.
+// Only maps in Light receive the RNB outlines.
 const maps = new WeakMap();
 L.Map.addInitHook(function () {
   const panel = this.getContainer().closest('[data-light-map]');
@@ -14,7 +14,7 @@ L.Map.addInitHook(function () {
 
 export default function LightMap({ lon, lat, mode, editing, onPointChange, shapes, hit, example = false }) {
   const panel = useRef(null);
-  const allowed = useRgaAccess();
+  const allowed = useRgaAccess(import.meta.env.MODE !== 'rapport-local' ? '/light/session.php' : undefined);
   const [enabled, setEnabled] = useState(true);
   const visible = allowed && enabled;
   const [intensity, setIntensity] = useState(40);

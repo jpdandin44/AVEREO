@@ -5,10 +5,14 @@ title: Décisions techniques CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Pour tester la révocation sans créer un profil métier ni copier les identifiants de base, limiter la première recette à une organisation et relire le droit côté serveur. L’accès privé entre les deux sites doit être accepté et vérifié avant activation. La sélection multi-organisation reste ouverte.
 
 ## 2026-12-16 — Rapport Light dans les accès aux applications
 

@@ -137,7 +137,8 @@ import { etatSession, lienReconnexion, lireIdentite, memoriserIdentite, oublierI
 
 const LOCAL_MODES = import.meta.env.MODE === 'rapport-local';
 const ReportModes = LOCAL_MODES ? React.lazy(() => import('./ReportModes.jsx')) : null;
-const BuildingPanel = LOCAL_MODES ? React.lazy(() => import('./building/BuildingPanel.jsx')) : null;
+const BUILDING_ENABLED = LOCAL_MODES || Boolean(globalThis.document?.querySelector('meta[name="avereo-building"]'));
+const BuildingPanel = BUILDING_ENABLED ? React.lazy(() => import('./building/BuildingPanel.jsx')) : null;
 const ONLINE_SYNC_ENABLED = !LOCAL_MODES && import.meta.env.VITE_ENABLE_ONLINE_SYNC === 'true';
 
 const emptyObservation = () => ({
@@ -1069,7 +1070,7 @@ function SiteStep({ report, setReport, onCorrectAddress }) {
       const [lon, lat] = feature.geometry.coordinates;
       if (!validLocation(lon, lat)) throw new Error('Coordonnees invalides');
       if (!isCurrent()) return;
-      if (LOCAL_MODES && !manual) {
+      if (BUILDING_ENABLED && !manual) {
         setResolved({ address: report.adresse_logement, ban: feature.properties.id, label: feature.properties.label });
       }
       // Display the location immediately: cadastral enrichment must not block client review.
@@ -1191,14 +1192,14 @@ function SiteStep({ report, setReport, onCorrectAddress }) {
       {hasCoordinates && <>
         <nav className="site-views" aria-label="Informations sur le bien">
           {[['cadastre', 'Cadastre / valider le bien'],
-            ...(LOCAL_MODES ? [['building', 'Bâtiment et DPE']] : []), ['risques', 'Rapport des risques'],
+            ...(BUILDING_ENABLED ? [['building', 'Bâtiment et DPE']] : []), ['risques', 'Rapport des risques'],
             ['urbanisme', 'Carte PLU / règles'], ['terrain', 'Relief / orientation']].map(([key, label]) =>
             <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>)}
         </nav>
         {view !== 'cadastre' && <p className="site-location-status">{locationConfirmed(report) ? 'Lieu confirmé avec le client' : 'Lieu à confirmer dans Cadastre'} · {report.localisation.adresse_trouvee || report.adresse_logement}</p>}
         {view === 'cadastre' && <LocationMap report={report} setReport={setReport} onCorrectAddress={onCorrectAddress}
           onMovePoint={(lon, lat) => lookupCadastre({ lon, lat })} />}
-        {LOCAL_MODES && view === 'building' && <React.Suspense fallback={<p>Ouverture…</p>}>
+        {BUILDING_ENABLED && view === 'building' && <React.Suspense fallback={<p>Ouverture…</p>}>
           <BuildingPanel report={report} resolved={resolved} onLocate={() => setView('cadastre')} />
         </React.Suspense>}
         {view === 'risques' && <RiskSummary summary={report.risques} fallbackReportUrl={georisquesReportUrl}

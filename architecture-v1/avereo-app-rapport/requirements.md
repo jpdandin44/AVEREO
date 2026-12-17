@@ -5,13 +5,17 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
   - exigences
   - habitologie
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Réserver l’entrée Light à une session CONNECT autorisée dans l’organisation de recette. Fermer en cas de perte du droit. La consultation ne doit initialiser ni éditeur, ni sauvegarde, ni accès aux dossiers Full. L’accès à la carte RGA autonome reste indépendant.
 
 ## 16 décembre — Rapport Light et Full en local
 

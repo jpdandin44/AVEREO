@@ -36,6 +36,7 @@ final class Config
         public readonly string $identityAccountActivationUrl = '',
         public readonly string $identityAccountActivationSecret = '',
         public readonly string $supportEmail = 'contact@avereo.fr',
+        public readonly int $lightOrganizationId = 0,
     ) {
         if ($sessionIdleSeconds < 60 || $sessionAbsoluteSeconds < $sessionIdleSeconds) {
             throw new \InvalidArgumentException('Durées de session invalides.');
@@ -127,6 +128,7 @@ final class Config
             self::env('IDENTITY_ACCOUNT_ACTIVATION_URL'),
             self::env('IDENTITY_ACCOUNT_ACTIVATION_SECRET'),
             self::env('SUPPORT_EMAIL', 'contact@avereo.fr'),
+            self::envInt('RAPPORT_LIGHT_ORGANIZATION_ID', 0),
         );
     }
 
