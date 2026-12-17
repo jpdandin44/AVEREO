@@ -10,6 +10,10 @@ owner: jpdandin
 tags: [avereo, documentation, local]
 ---
 
+## 2026-12-17 — CONNECT et contrôle des dix paquets
+
+La [CI des paquets](docs/livraison-o2switch-ssh.md#contrôle-des-dix-paquets-en-ci) construit les dix applications, dont UNI en version générique. Le filtre vérifie `src/Config.php` de CONNECT au chemin exact et compare son contenu au commit. Les tests couvrent les variantes de casse, les altérations et la séparation des fichiers privés.
+
 ## 2026-12-17 — Vérification du paquet Vision
 
 La [chaîne de livraison](docs/livraison-o2switch-ssh.md#avereo-vision) vérifie le chargeur public de Vision contre le commit avant d’accepter le paquet. La CI Vision exécute désormais cette étape. Les tests couvrent les fichiers modifiés, absents, liés ou placés hors du chemin autorisé.

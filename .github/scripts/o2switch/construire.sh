@@ -37,8 +37,8 @@ case "$application" in
       npm test
       npm run build )
     node "$depot/.github/scripts/check-account-menu.mjs" saisie-unique
+    cp -a "$A/avereo-app-saisie-unique/frontend/dist/index.html" "$paquet/index.html"
     echo 'UNI : tests génériques réussis. Le fichier privé sera vérifié sur le serveur.'
-    exit 0
     ;;
   rapport|coupe)
     front="$A/avereo-app-$application/frontend"

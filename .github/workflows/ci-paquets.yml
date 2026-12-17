@@ -1,0 +1,57 @@
+name: CI des paquets AVEREO
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-paquets-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paquets:
+    name: Construire ${{ matrix.application }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # La parité avec ORDRE dans global.mjs est vérifiée par o2switch-global.test.mjs.
+        application: ["connect", "coupe", "passeport-immo", "rapport", "thermo", "drone", "recherche", "projet", "vision", "uni"]
+    services:
+      mysql:
+        image: ${{ matrix.application == 'vision' && 'public.ecr.aws/docker/library/mysql:8.4' || '' }}
+        env:
+          MYSQL_DATABASE: vision
+          MYSQL_ROOT_PASSWORD: vision-ci-only
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1 --silent" --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      APPLICATION: ${{ matrix.application }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: matrix.application != 'connect'
+        with:
+          node-version: ${{ contains(fromJSON('["passeport-immo","uni"]'), matrix.application) && '22' || '20.19.0' }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Construire et vérifier sans publication
+        run: |
+          set -euo pipefail
+          bash .github/scripts/o2switch/construire.sh "$APPLICATION" "$RUNNER_TEMP/livraison"
+          empreinte="$(bash .github/scripts/o2switch/publier.sh empreinte "$RUNNER_TEMP/livraison/paquet")"
+          if [[ "$APPLICATION" == uni ]]; then
+            echo "UNI générique uniquement. L’empreinte privée reste à préparer hors GitHub." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Paquet $APPLICATION — $GITHUB_SHA — SHA-256 $empreinte" >> "$GITHUB_STEP_SUMMARY"
+          fi

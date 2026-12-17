@@ -185,6 +185,50 @@ rm "$lot/racine/lien"
 touch "$lot/racine/.env"
 verifier "Autre application : fichier d’environnement refusé" '! controler_paquet rapport'
 
+# CONNECT embarque une classe publique dont la casse et le contenu sont imposés.
+lot="$T/paquet connect"
+classe="$lot/src/Config.php"
+source_connect="$racine_depot/architecture-v1/avereo-app-connect/backend/src/Config.php"
+mkdir -p "$lot/src" "$lot/public"
+verifier "CONNECT : classe absente refusée" '! controler_paquet connect'
+cp "$source_connect" "$classe"
+verifier "CONNECT : classe versionnée acceptée" 'controler_paquet connect'
+verifier "Autre application : classe CONNECT refusée" '! controler_paquet rapport'
+verifier "CONNECT : référence Git absente refusée" '! GITHUB_SHA=0000000000000000000000000000000000000000 controler_paquet connect'
+echo 'valeur-fictive-a-ne-pas-afficher' >> "$classe"
+verifier "CONNECT : classe modifiée refusée sans afficher son contenu" \
+  '! controler_paquet connect && ! grep -Fq valeur-fictive-a-ne-pas-afficher "$T/filtre.log"'
+rm "$classe"
+ln -s "$source_connect" "$classe"
+verifier "CONNECT : lien vers la classe refusé" '! controler_paquet connect'
+rm "$classe"
+cp "$source_connect" "$classe"
+for nom in src/config.php public/Config.php public/CONFIG.PHP .env .env.local cle.key certificat.pem; do
+  cp "$source_connect" "$lot/$nom"
+  verifier "CONNECT : fichier supplémentaire $nom refusé" '! controler_paquet connect'
+  rm "$lot/$nom"
+done
+cp "$source_vision" "$classe"
+verifier "CONNECT : chargeur Vision à la place de la classe refusé" '! controler_paquet connect'
+cp "$source_connect" "$classe"
+verifier "CONNECT : paquet intact accepté après les refus" 'controler_paquet connect'
+mkfifo "$lot/src/tube"
+verifier "CONNECT : fichier spécial refusé" '! controler_paquet connect'
+rm "$lot/src/tube"
+: > "$classe"
+verifier "CONNECT : classe vide refusée" '! controler_paquet connect'
+
+# Le fichier UNI privé n'entre jamais dans la CI.
+lot="$T/paquet uni"
+mkdir -p "$lot"
+verifier "UNI : fichier absent refusé" '! controler_paquet uni'
+echo '<html>Version générique</html>' > "$lot/index.html"
+verifier "UNI : fichier générique accepté" 'controler_paquet uni'
+for marqueur in TEMPLATES LOCAL; do
+  echo "<script>window.__AVEREO_UNI_${marqueur}__={};</script>" > "$lot/index.html"
+  verifier "UNI : injection $marqueur refusée" '! controler_paquet uni'
+done
+
 # Vision reprend les protections de la chaîne, y compris au retour arrière.
 vision="$T/vision-preprod.avereo.fr"
 mkdir -p "$vision/api"
