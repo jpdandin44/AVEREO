@@ -223,6 +223,8 @@ jobs:
           CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
           CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
           RUNNER_IPV4: ${{ steps.runner.outputs.ipv4 }}
+          # Liste pleine : repérer les autres livraisons en cours avant d'attendre ou de nettoyer.
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo 'AUTORISATION_DEMANDEE=1' >> "$GITHUB_ENV"
           bash .github/scripts/o2switch/autoriser-ssh.sh add
