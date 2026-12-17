@@ -5,7 +5,7 @@ title: Règle des fonctionnalités communes AVEREO
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-11-12
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, interface, fonctions-communes]
 ---
@@ -19,6 +19,20 @@ implémentation commune dans les applications AVEREO. Avant de créer un équiva
 réutiliser le socle ; chaque application fournit uniquement ses actions métier.
 Tout écart nécessaire est décrit dans son audit source, avec sa raison et sa portée.
 Une fonction annoncée doit exister : un menu ne crée ni droit ni stockage en ligne.
+
+## Vérifier chaque entrée
+
+Suivre les [contrôles du processus commun](../../../outillage/protocole-developpement/skills/developpement-github-cockpit/references/protocole.md#applications-avereo) pour chaque interface concernée. Les accès secondaires et modes distincts comptent même lorsqu’ils partagent le même point de démarrage.
+
+Le [manifeste](../data/account-menu-applications.json) associe chaque application à ses entrées. L’identifiant de preuve est composé de l’application et de l’entrée séparées par une barre oblique, par exemple `rapport/light`. Déclarer la source, le composant de menu s’il est distinct, le fichier construit et les capacités du module. Pour un cadre intégré, déclarer l’éditeur qui fournit le menu. L’application autonome embarque le composant. Réserver `technicalPages` aux retours de connexion, documents et pages de transition ou de consultation technique, avec justification à examiner en revue.
+
+Depuis la racine du dépôt, effectuer les contrôles suivants.
+
+1. Exécuter `node .github/scripts/check-account-menu.mjs` puis `node --test .github/scripts/tests/application-entries.test.mjs`. Le [contrôle](../../../.github/scripts/check-application-entries.mjs) compare les applications et leurs versions, inventorie les entrées HTML et les pages PHP contenant du HTML dans les répertoires vérifiés, puis examine le chargement du composant, les capacités et les indices de présence des informations d’usage.
+2. Construire chaque application concernée selon ses instructions. Lancer `node .github/scripts/check-account-menu.mjs APPLICATION` pour contrôler son paquet. La CI commune couvre les sources et huit paquets. Les workflows de Vision et de Saisie unique contrôlent leurs paquets séparément.
+3. Vérifier le rendu et les destinations en ouvrant chaque parcours concerné. Le contrôle statique ne sait pas découvrir tous les modes conditionnels d’un même composant, exécuter des droits réels ni valider un texte. Vérifier aussi les pages introduites par un générateur et les pages techniques déclarées. Rattacher les preuves au [contrat du cockpit](../../../outillage/protocole-developpement/skills/developpement-github-cockpit/references/cockpit.md#entrées-avereo).
+
+`pendingReview` liste les écarts de détection initiaux. `account` indique un menu ou un chargement introuvable, `privacy` et `terms` une politique de confidentialité ou des conditions non repérées dans le composant. Ce relevé ne prouve pas l’absence du contenu dans tout le parcours. La CI affiche les réserves et refuse tout ajout à cette liste dès qu’une base de comparaison est disponible. Lors d’une correction, retirer uniquement l’écart résolu et en vérifier le comportement. Ces réserves ne valent pas dérogation au contrôle de passage.
 
 ## Mon compte
 

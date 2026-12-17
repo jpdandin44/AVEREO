@@ -23,7 +23,8 @@ def realign_link(match):
     relative = os.path.relpath((source_folder/path).resolve(), folder).replace('\\', '/')
     return '](' + relative + (marker+anchor if marker else '') + ')'
 body = re.sub(r'\]\(([^)]+)\)', realign_link, body)
-front = '---\nproject: protocole-developpement\ndocument_type: generated-cockpit-document\ntitle: Protocole et preuves locales\nstatus: active\nversion: git\ncreated: 2026-10-03\nupdated: 2026-10-04\nowner: jpdandin\ntags: [cockpit, derive]\n---\n\n'
+source_updated = re.search(r'^updated: (\d{4}-\d{2}-\d{2})$', protocol.split('---', 2)[1], re.M).group(1)
+front = f'---\nproject: protocole-developpement\ndocument_type: generated-cockpit-document\ntitle: Protocole et preuves locales\nstatus: active\nversion: git\ncreated: 2026-10-03\nupdated: {source_updated}\nowner: jpdandin\ntags: [cockpit, derive]\n---\n\n'
 proof_path = ROOT/'data/verification.json'
 proof = json.loads(proof_path.read_text(encoding='utf-8')) if proof_path.exists() else {'status':'Contrôles en cours'}
 local = front + '# Revue locale du protocole\n\nDocument dérivé automatiquement de la source du skill. Les accords et livraisons réels restent distincts.\n\n## Contrôles historiques de création\n\n' + '\n'.join('- '+str(v) for v in proof.get('checks',['Contrôles en cours.'])) + '\n\n## Protocole de référence\n\n'+body
@@ -45,6 +46,14 @@ view_front=front.replace('generated-cockpit-document','generated-dashboard').rep
 lines=[view_front+'# Pilotage des quatre phases','', '| Étape | État | Prochaine action |', '| --- | --- | --- |']
 for p in state['phases']:
     lines.append('| '+p['shortTitle']+' | '+state['statusLabels'][p['status']]+' | '+p['nextAction']+' |')
+iteration = state.get('controlesApplications20261217')
+if iteration:
+    current = ['# Contrôles communs AVEREO', '', '| Étape | Contrôle |', '| --- | --- |']
+    current += ['| ' + item['label'] + ' | ' + item['status'] + ' |' for item in iteration['phases']]
+    current += ['', *['- ' + check for check in iteration.get('checks', [])], '', iteration['nextAction']]
+    if iteration.get('prUrl'):
+        current += ['', iteration['prUrl']]
+    lines = [view_front, *current, '', '## Historique du socle initial', *lines[1:]]
 lines += ['', 'Aucune décision humaine ni livraison de ce socle n’est créée par la génération.']
 (folder/'tableau-de-bord.md').write_text('\n'.join(lines)+'\n',encoding='utf-8',newline='\n')
 (folder/'tableau-de-bord.html').write_text('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Pilotage</title><body><pre>'+html.escape('\n'.join(lines))+'</pre></body></html>',encoding='utf-8',newline='\n')

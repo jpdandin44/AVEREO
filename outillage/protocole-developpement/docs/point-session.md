@@ -5,12 +5,16 @@ title: Point de session — création du protocole commun
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-10-04
+updated: 2026-12-17
 owner: jpdandin
 tags: [developpement, reprise, cockpit]
 ---
 
-# Point de session — reprise du 4 octobre 2026
+# Point de session — protocole commun
+
+## 17 décembre 2026 — Contrôles communs AVEREO
+
+La recette de Rapport Light a révélé une entrée secondaire dépourvue du menu commun. Le [protocole](../skills/developpement-github-cockpit/references/protocole.md#applications-avereo) impose désormais un inventaire et des vérifications par entrée. Le [suivi](pilotage/suivi-chantier.json#controlesApplications20261217) distingue cette itération du chantier initial. Contrôler la PR dédiée et les réserves de chaque application avant tout passage. Aucune livraison applicative dans ce lot.
 
 Le [protocole](../skills/developpement-github-cockpit/references/protocole.md) et le [skill](../skills/developpement-github-cockpit/SKILL.md) sont créés et installés pour l'utilisateur. Le cycle présente quatre phases : Cadrage, Développement local, Préproduction et Mise en production. La règle commune et ses modèles sont actualisés à la demande du responsable. Les trois anciennes étapes sont conservées en instantané avec leur mapping ; aucun accord humain n’est renuméroté. Les contrôles et les accords humains sont distincts. La règle 23 des consignes globales demande l'utilisation du skill pour les lots de développement et leurs reprises.
 

@@ -5,7 +5,7 @@ title: Contrat de pilotage d'une itération
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-10-04
+updated: 2026-12-17
 owner: jpdandin
 tags: [developpement, github, cockpit]
 ---
@@ -35,6 +35,16 @@ Les quatre phases affichent un état parmi en cours, à contrôler, à valider, 
 - `blockers` et `nextIteration` : blocages actuels et éléments de suite. Une liste vide de blocages doit résulter du contrôle, pas d'une suppression pour faire passer la commande.
 
 L'identité déclarée et les dates ne rendent pas le fichier inviolable. Les sources originales et mécanismes de revue du cockpit restent nécessaires.
+
+## Entrées AVEREO
+
+Renseigner `avereoEntries` dans la fiche avec les identifiants de toutes les entrées concernées, par exemple `["rapport/main", "rapport/light"]`. Utiliser l’inventaire du dépôt lorsqu’il existe. La présence de cette clé ou du nom AVEREO dans `project` ou `github.repository` active la vérification. Hors de ce périmètre, le contrat existant est inchangé. Pour un lot sans impact sur les interfaces, fournir une liste vide et motiver `noInterfaceReason`.
+
+Ajouter dans `checks` une preuve par entrée et environnement avec les champs habituels du candidat, `kind` égal à `avereo-ui`, `entry` correspondant à l’identifiant et `environment` égal à `local`, `preproduction` ou `production`. Utiliser comme `target` la valeur `local` ou l’identifiant de la cible réelle. La date, la source de preuve, le SHA et l’empreinte sont obligatoires. Ne jamais y déposer d’identifiants personnels ou de liens de session.
+
+Le champ `results` renseigne `account`, `logout`, `legal`, `privacy`, `terms`, `rights`, `revocation`, `data`, `desktop` et `mobile` selon les [contrôles du protocole](protocole.md#applications-avereo). Utiliser `passed` pour une vérification réussie sur la cible demandée. Utiliser `not_applicable` uniquement pour une fonction réellement sans objet, avec sa justification dans `reasons` sous la même clé. Une anomalie ou une vérification non exécutée reste un échec ou un point en attente.
+
+Le contrôleur exige les preuves locales avant préproduction, ajoute celles de préproduction avant production et celles de production avant clôture. Il retient le dernier constat daté par entrée, environnement, cible et candidat. Il ne consulte pas le produit ni les textes à la place du responsable.
 
 ## Préconditions vérifiées
 

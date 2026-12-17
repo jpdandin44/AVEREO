@@ -5,12 +5,16 @@ title: Évolutions du protocole commun
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-10-04
+updated: 2026-12-17
 owner: jpdandin
 tags: [developpement, github, cockpit]
 ---
 
 # Changelog
+
+## 2026-12-17
+
+Contrôle des accès et de l’information des utilisateurs pour chaque entrée des applications AVEREO. Vérification des preuves par environnement, avec conservation du comportement des autres projets.
 
 ## 2026-10-03
 

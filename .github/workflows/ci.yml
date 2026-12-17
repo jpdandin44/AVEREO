@@ -31,8 +31,12 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
-      - name: Check common account menu source parity
-        run: node .github/scripts/check-account-menu.mjs
+      - name: Check AVEREO application entries and account menu source parity
+        env:
+          AVEREO_MENU_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node --test .github/scripts/tests/application-entries.test.mjs
+          node .github/scripts/check-account-menu.mjs
 
       - name: Validate CONNECT Docker Compose
         run: docker compose -f architecture-v1/avereo-app-connect/compose.c7.yaml config --quiet

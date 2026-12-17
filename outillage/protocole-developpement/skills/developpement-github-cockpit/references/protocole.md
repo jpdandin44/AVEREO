@@ -5,7 +5,7 @@ title: Protocole commun en quatre phases
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-10-04
+updated: 2026-12-17
 owner: jpdandin
 tags: [developpement, github, cockpit]
 ---
@@ -87,6 +87,17 @@ Aucun service de surveillance n'est installé par ce protocole. Rafraîchir GitH
 | Agent | Évaluations reproductibles, outils et permissions, données, effets externes, limites d'exécution, version prompts/configuration/modèle et retour à la version précédente. |
 
 Ces exemples ne remplacent pas les règles locales. Un champ non applicable doit être motivé ; un contrôle manquant reste un blocage du passage qui en dépend.
+
+## Applications AVEREO
+
+Cette règle couvre chaque application AVEREO, y compris les nouveaux modes, modules et accès secondaires. Elle s’applique aussi lors d’une reprise ou d’une évolution du composant commun. Elle ne modifie aucun droit.
+
+- **Cadrage** — Inventorier les entrées concernées, les profils autorisés et refusés, les droits cumulés, la sortie attendue et les données à préserver. Pour une évolution commune, inclure toutes les applications consommatrices. Pour un parcours intégré ou hors ligne, préciser qui fournit les commandes.
+- **Développement local** — Vérifier chaque entrée sur le paquet construit, avec un compte fictif limité puis des droits cumulés lorsque cela s’applique. Ouvrir réellement **Mon compte**, le profil et les applications du même environnement. Tester le clavier, la déconnexion, le refus direct, le retrait du droit et le maintien des autres accès et dossiers. Contrôler les mentions légales, la confidentialité et les conditions d’utilisation depuis le menu ou un accès visible. Examiner les destinations, les droits requis et le contenu. Une notice provisoire doit indiquer sa portée et rester une réserve distincte des CGU validées. Tester bureau et mobile. Exécuter les contrôles du dépôt et consigner les résultats et les écarts dans la PR.
+- **Préproduction** — Rejouer ces contrôles sur la version installée avec les droits réels de recette. Vérifier en particulier l’accès au contenu juridique avec les seuls droits de l’entrée. Un lien protégé, un texte incomplet ou des CGU absentes restent à traiter avant toute ouverture qui en dépend. Vérifier la préservation des données et des autres droits après sortie ou retrait autorisé.
+- **Mise en production** — Après livraison autorisée, vérifier sur la cible réelle les parcours et liens avec des données adaptées, sans retirer de droits réels pour simuler un incident. Rattacher les preuves et les réserves à la version livrée. Une simulation locale ne couvre pas ce contrôle.
+
+Appliquer le [contrat des preuves par entrée](cockpit.md#entrées-avereo). Tout contrôle manquant, en échec ou sans justification bloque le passage concerné. Vérifier la couverture de l’inventaire par rapport au produit réel, y compris les vues sans page HTML distincte. Un rapport automatique ne constitue ni une recette humaine ni une validation juridique.
 
 ## Références de mise en œuvre
 

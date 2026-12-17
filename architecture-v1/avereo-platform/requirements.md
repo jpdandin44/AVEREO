@@ -5,12 +5,14 @@ title: Exigences
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-11-12
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
 
 # Exigences
+
+Chaque entrée doit figurer dans le [contrôle commun des interfaces](docs/fonctionnalites-communes.md#vérifier-chaque-entrée), avec ses capacités et ses preuves par environnement.
 
 Les accès applicatifs exigent un ticket CONNECT signé, lié à l’application, court et à usage unique. La session conserve l’identité. Une politique privée configurée contrôle compte, dates et application à chaque requête protégée ; une politique indisponible refuse l’accès. Le cas sans politique reste compatible avec les anciennes installations.
 

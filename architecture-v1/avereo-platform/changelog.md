@@ -5,10 +5,14 @@ title: Historique des changements
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-12-10
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
+
+## 17 décembre 2026 — Contrôles communs de développement
+
+Ajout du [contrôle des entrées](docs/fonctionnalites-communes.md#vérifier-chaque-entrée) et des tests de non-régression des menus et informations d’usage. Aucune nouvelle version applicative.
 
 ## 10 décembre 2026 — Immatriculation dans l’identité des livrables
 

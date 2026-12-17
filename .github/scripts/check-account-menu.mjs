@@ -1,3 +1,4 @@
+import { checkSources, checkPackage } from './check-application-entries.mjs';
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -13,10 +14,12 @@ assert.deepEqual(await readFile(resolve(root, 'architecture-v1/avereo-app-connec
 const logo = Buffer.from(AVEREO_LOGO.split(',')[1], 'base64');
 assert.deepEqual(await readFile(resolve(root, 'architecture-v1/avereo-app-connect/backend/public/assets/avereo-logo.png')), logo);
 const name = process.argv[2];
+if (!name) checkSources(manifest);
 if (name) {
   const app = manifest.applications.find(item => item.id === name);
   assert.ok(app, 'Application inconnue : ' + name);
   const dist = resolve(root, `architecture-v1/avereo-app-${name}/frontend/dist`);
+  checkPackage(app, dist, manifest.technicalPages);
   if (name === 'saisie-unique') {
     const html = await readFile(resolve(dist, 'index.html'), 'utf8');
     assert.match(html, /avereo-account-menu/);

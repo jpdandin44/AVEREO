@@ -3,6 +3,9 @@
   "applications": [
     {
       "id": "vision",
+      "entries": [
+        {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.jsx", "output": "index.html"}
+      ],
       "publicDirectories": [
         "architecture-v1/avereo-app-vision/frontend/public"
       ],
@@ -17,6 +20,10 @@
     },
     {
       "id": "connect",
+      "entries": [
+        {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.jsx", "output": "index.html"},
+        {"id": "portal", "source": "backend/public/index.html"}
+      ],
       "publicDirectories": [
         "architecture-v1/avereo-app-connect/backend/public",
         "architecture-v1/avereo-app-connect/frontend/public"
@@ -34,6 +41,11 @@
     },
     {
       "id": "projet",
+      "entries": [
+        {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.jsx", "output": "index.html", "frame": "legacy-app.html"},
+        {"id": "editor", "source": "frontend/public/legacy-app.html", "output": "legacy-app.html"},
+        {"id": "developments", "source": "frontend/developments.html", "component": "frontend/src/developments/DevelopmentWorkspace.jsx"}
+      ],
       "publicDirectories": [
         "architecture-v1/avereo-app-projet/frontend/public"
       ],
@@ -50,10 +62,16 @@
     },
     {
       "id": "rapport",
+      "entries": [
+        {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.jsx", "output": "index.html"},
+        {"id": "light", "source": "frontend/light.html", "component": "frontend/src/light/LightAccount.jsx", "output": "light/index.php", "module": "light"},
+        {"id": "rga", "source": "frontend/public/rga/index.php", "output": "rga/index.php", "module": "rga"},
+        {"id": "map", "source": "data/rga/interactive/carte.html", "output": "rga/carte.php", "module": "rga"}
+      ],
       "publicDirectories": [
         "architecture-v1/avereo-app-rapport/frontend/public"
       ],
-      "surface": "Bandeau Rapport et RGA, carte imbriquée sans deuxième bandeau",
+      "surface": "Bandeau Rapport, Light et RGA, carte imbriquée sans deuxième bandeau",
       "capabilities": [
         "projects",
         "preferences",
@@ -64,15 +82,21 @@
         "missions"
       ],
       "modules": [
-        "rga"
+        "rga",
+        "light"
       ],
       "moduleCapabilities": {
+        "light": ["account", "applications", "logout"],
         "rga": ["projects", "preferences", "account", "applications", "logout"]
       },
       "workspaceScope": "Rapports natifs ; préférences du navigateur. RGA : liste de points et préférences distinctes"
     },
     {
       "id": "coupe",
+      "entries": [
+        {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.jsx", "output": "index.html", "frame": "legacy-app.html"},
+        {"id": "editor", "source": "frontend/public/legacy-app.html", "output": "legacy-app.html"}
+      ],
       "publicDirectories": [
         "architecture-v1/avereo-app-coupe/frontend/public"
       ],
@@ -88,6 +112,9 @@
     },
     {
       "id": "thermo",
+      "entries": [
+        {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.jsx", "output": "index.html"}
+      ],
       "publicDirectories": [
         "architecture-v1/avereo-app-thermo/frontend/public"
       ],
@@ -104,6 +131,9 @@
     },
     {
       "id": "drone",
+      "entries": [
+        {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.tsx", "output": "index.html"}
+      ],
       "publicDirectories": [
         "architecture-v1/avereo-app-drone/frontend/public"
       ],
@@ -120,6 +150,9 @@
     },
     {
       "id": "recherche",
+      "entries": [
+        {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.jsx", "output": "index.html"}
+      ],
       "publicDirectories": [
         "architecture-v1/avereo-app-recherche/frontend/public"
       ],
@@ -134,6 +167,9 @@
     },
     {
       "id": "passeport-immo",
+      "entries": [
+        {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.jsx", "output": "index.html"}
+      ],
       "publicDirectories": [
         "architecture-v1/avereo-app-passeport-immo/frontend/public"
       ],
@@ -151,6 +187,9 @@
     },
     {
       "id": "saisie-unique",
+      "entries": [
+        {"id": "offline", "source": "frontend/src/main.jsx", "component": "frontend/src/ui/App.jsx", "output": "index.html"}
+      ],
       "publicDirectories": [],
       "sourceBundled": true,
       "surface": "Modèle embarqué dans le fichier HTML autonome",
@@ -161,6 +200,32 @@
       ]
     }
   ],
+  "technicalPages": {
+    "connect/backend/public/hors-ligne.html": "Message d’indisponibilité du portail",
+    "connect/backend/public/mentions-legales.html": "Document public de référence",
+    "coupe/frontend/public/auth/callback/index.html": "Retour de connexion",
+    "rapport/frontend/public/auth/callback/index.html": "Retour de connexion",
+    "rapport/frontend/public/rga/guard.php": "Page de refus du sas RGA",
+    "rapport/frontend/public/rga/resume.php": "Transition vers la carte protégée",
+    "rapport/data/rga/france.html": "Fond de carte de consultation RGA",
+    "rapport/data/rga/haute-garonne.html": "Fond de carte de consultation RGA"
+  },
+  "pendingReview": {
+    "vision/main": ["privacy", "terms"],
+    "connect/main": ["privacy", "terms"],
+    "connect/portal": ["terms"],
+    "projet/editor": ["privacy", "terms"],
+    "projet/developments": ["account", "privacy", "terms"],
+    "rapport/main": ["privacy", "terms"],
+    "rapport/rga": ["privacy", "terms"],
+    "rapport/map": ["privacy", "terms"],
+    "coupe/editor": ["privacy", "terms"],
+    "thermo/main": ["privacy", "terms"],
+    "drone/main": ["privacy", "terms"],
+    "recherche/main": ["privacy", "terms"],
+    "passeport-immo/main": ["privacy", "terms"],
+    "saisie-unique/offline": ["privacy", "terms"]
+  },
   "deferred": [],
   "commonDestinations": {
     "account": "CONNECT /#profile",
