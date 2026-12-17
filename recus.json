@@ -21,10 +21,10 @@
     "rapportPreproduction": {
       "application": "rapport",
       "cible": "preproduction",
-      "sourceSha": "45e8df39128529a9ae56501a362d66037aad3275",
-      "artifactSha256": "62cdc32e59809804e952dc5c26fbb8a263ac579ae452a090f5bea999df9a388a",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/49916724350",
-      "observedAt": "2026-12-16T22:09:18Z"
+      "sourceSha": "08bddc1fb65e966f421d72a04743c65267476815",
+      "artifactSha256": "7cf94f935c2b35279f64e8b543e9ed8814115940f193c2418d6017d61c442a80",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50019348702",
+      "observedAt": "2026-12-17T09:21:39Z"
     }
   }
 }
