@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 17 décembre — Entrée de consultation
+
+L’entrée Light de Rapport 2.4.0 omettait le menu partagé. Le [correctif](essai-rapport-light.md#compte-et-informations-de-light) contrôle le composant livré et vérifie le portail retourné par la session. Le [menu commun](../../avereo-platform/docs/fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte) gère désormais le masquage des sauvegardes par son attribut `no-save`. Light lui fournit sa propre notice. Rejouer le test navigateur à chaque évolution de ce composant. Les textes légaux du portail restent à vérifier séparément.
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 

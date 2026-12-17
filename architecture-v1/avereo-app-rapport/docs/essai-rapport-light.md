@@ -38,6 +38,20 @@ Ouvrir le [portail membre](http://127.0.0.1:5203/fixture/profiles-account?actor=
 
 Le 17 décembre, les contrôles locaux couvrent le lancement, les refus et le retrait sur le paquet, et la vérification d’organisation sur MariaDB. À Martres-Tolosane, le repère a permis de rapprocher le bâtiment RNB et la BDNB, sans DPE retourné. À Marseille, le point initial hors contour a laissé 57 DPE à l’adresse sans attribution au bâtiment. Ces observations dépendent de la date, de la position et des fournisseurs. Ne pas imposer ces nombres comme résultats attendus.
 
+### Compte et informations de Light
+
+Sur le candidat commun 2.5.0, ouvrir **Mon compte** en bas à gauche, puis **Mon compte** pour afficher le profil ou **Mes applications** pour le catalogue. Le portail provient de la session PHP. Les deux ports du test local utilisent les emplacements de liens du composant commun. **Se déconnecter de Light** demande confirmation, quitte la consultation et revient à CONNECT. La session du portail reste ouverte. Pour terminer aussi cette session, se déconnecter dans CONNECT.
+
+Les mentions légales et la politique de confidentialité renvoient aux pages de préproduction utilisées par CONNECT. Le [menu partagé](../../avereo-platform/docs/fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte) et le pied de page ouvrent la même notice **Conditions d’utilisation**. Elle précise la portée de l’adresse, du repère et des DPE ainsi que les échanges avec les fournisseurs. **CGU à publier** reste visible en attendant un texte validé. La notice ne recueille aucun consentement.
+
+À rejouer sur chaque évolution du démarrage, du menu ou des droits de Rapport :
+
+1. Lancer `npm test` et `npm run build` dans `frontend/`. Le [test automatique](../frontend/tests/rapport-light-account.test.mjs) parcourt les entrées HTML déclarées à Vite et contrôle les destinations autorisées. Le paquet doit contenir le script commun à l’identique. La CI Rapport exécute aussi les contrôles HTTP du paquet.
+2. Depuis le répertoire de Rapport, exécuter `node --test tests/rapport-light-account.browser.mjs` après compilation avec Playwright Core et Chromium disponibles comme pour les autres tests navigateur. Au besoin, préciser le chemin de Chromium dans `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Ce [scénario sur ordinateur et mobile](../tests/rapport-light-account.browser.mjs) simule le portail et le retrait dans un navigateur sans contacter la préproduction.
+3. Sur le paquet PHP local avec le membre fictif, ouvrir le profil, fermer la notice par Échap et par son bouton, annuler puis confirmer la sortie. Vérifier la fermeture de Light, la continuité de CONNECT et l’absence de sauvegarde, de Missions et d’accès aux dossiers Full. Les informations restent accessibles si la session expire dans un onglet ouvert.
+
+Le 17 décembre, contrôles locaux réussis sur le paquet et dans Chrome, avec largeurs simulées de 360 et 1 280 pixels. La vérification du profil utilise le portail fictif. La vérification des liens ne valide pas les textes juridiques.
+
 ### Vérifier les deux parcours
 
 **Avec CONNECT local** — À partir du candidat Rapport 2.3.0, suivre la [procédure du portail](../../avereo-app-connect/docs/administration-comptes.md). Le membre fictif démarre avec la seule application Rapport Light. Le même générateur s’ouvre sur le port 5198. La consultation ne dépend ni d’un métier, ni du choix d’habillage. Modifier le droit ne change pas les informations techniques affichées.
@@ -74,7 +88,7 @@ Vérifications locales du 16 décembre avec [les tests du catalogue](../frontend
 
 ### Sécurité et données
 
-La consultation est réservée au poste local. Le serveur écoute sur la boucle locale aux ports 5196 et 5197 en démonstration. Les demandes de recherche d’adresse et de bâtiment utilisent un chemin fixe, le corps JSON de la requête et des fournisseurs prédéfinis. Ne pas exposer ce serveur de démonstration sur un réseau. Aucune mise en production ni mise à disposition du Club n’est prévue par cette branche. Les deux exemples conservent leur relevé bâtiment et DPE. Dans les exemples et la recherche libre de Light, la confirmation transmet en direct les coordonnées précises à Géorisques depuis le navigateur. Les règles de traitement et de journalisation du fournisseur s’appliquent. Light ne conserve pas les résultats de risques après changement du lieu. Les détails d’appartements et l’historique des recherches ne sont pas conservés. Une qualification du service hébergé, des habilitations, de la conservation des traces et des limites des fournisseurs reste nécessaire.
+Dans la démonstration, la consultation est réservée au poste local. Le serveur écoute sur la boucle locale aux ports 5196 et 5197 en démonstration. Les demandes de recherche d’adresse et de bâtiment utilisent un chemin fixe, le corps JSON de la requête et des fournisseurs prédéfinis. Ne pas exposer ce serveur de démonstration sur un réseau. Aucune mise en production ni mise à disposition du Club n’est prévue par cette branche. Les deux exemples conservent leur relevé bâtiment et DPE. Dans les exemples et la recherche libre de Light, la confirmation transmet en direct les coordonnées précises à Géorisques depuis le navigateur. Les règles de traitement et de journalisation du fournisseur s’appliquent. Light ne conserve pas les résultats de risques après changement du lieu. Les détails d’appartements et l’historique des recherches ne sont pas conservés. Une qualification du service hébergé, des habilitations, de la conservation des traces et des limites des fournisseurs reste nécessaire.
 
 Le [service de contours](../frontend/preview/light/rgaData.mjs) accepte seulement des requêtes locales de scripts de même origine pour les fichiers de dessin prévus dans le [manifeste](../data/rga/interactive/provenance.json). Il relit et vérifie leur empreinte avant envoi. Aucun dossier de données n’est copié dans la compilation locale. Les contrôles de requête de l’aperçu ne constituent pas une habilitation. La carte autonome, ses transferts et ses routes de session restent hors de l’essai. Toute extension à un service hébergé nécessitera de qualifier les droits RGA et la distribution des données.
 
@@ -171,7 +185,7 @@ Le mode distinct `connect` exige une configuration PHP privée hors dépôt indi
 
 ## Préproduction
 
-Candidat préparé le 17 décembre. Aucune installation ni recette hébergée attestée. Les deux livraisons manuelles de la même révision et la configuration privée sont nécessaires. Aucun changement de schéma pour Light.
+La première installation conjointe de CONNECT 2.2.0 et Rapport 2.4.0 a permis un essai privé le 17 décembre. La tuile et le parcours de consultation ont été essayés, avec une réserve sur le compte et les informations légales. La [PR commune nº 259](https://github.com/jpdandin44/AVEREO/pull/259) intègre le correctif 2.4.1 à Rapport 2.5.0. Aucune livraison intermédiaire de 2.4.1 n’est prévue. Le [catalogue](../../avereo-platform/data/versions.json) donne les versions candidates pour chaque application. Conserver les réglages existants. La procédure d’installation conjointe ci-dessous concerne une première mise en place.
 
 ### Conditions et sécurité des données
 
@@ -208,6 +222,8 @@ php bin/manage-catalog.php --config="$CONFIG" --code=rapport-light \
 5. Relire la prévisualisation. L’option `--confirm` écrit en base et nécessite l’accord pour cette opération. Si le code existe, vérifier le rattachement et les échéances avant tout changement. Une réinscription peut les écraser. Vérifier le refus sur le compte sans droit, puis [attribuer uniquement Rapport Light](../../avereo-app-connect/docs/administration-comptes.md) au compte fictif de recette.
 
 ### Recette depuis CONNECT
+
+Pour le correctif, rejouer les [contrôles du compte](#compte-et-informations-de-light) dans le même environnement. Vérifier le profil effectif, les liens depuis le menu et le pied de page et la disponibilité des contenus avec le seul droit Light. Au relevé du 17 décembre, les mentions du portail contiennent encore des champs à compléter et le site de confidentialité demande une authentification. Faire vérifier les textes et leur accessibilité avant toute ouverture élargie.
 
 1. Ouvrir [CONNECT de préproduction](https://connect-preprod.avereo.fr/) dans une nouvelle fenêtre privée, en évitant les anciennes sessions Full et les caches installés. Vérifier l’entrée **Rapport Light**, l’identité AVEREO, l’absence d’éditeur et le refus des dossiers Full, des API privées et de la carte RGA autonome. Vérifier le refus depuis une autre organisation et sans session.
 2. Rechercher une adresse publique et choisir la proposition. Déplacer le point dans puis hors de l’emprise, activer les contours RGA et valider le repère. Contrôler références, dates, parcelle, BDNB, DPE, Géorisques et limites de confiance. Tout déplacement doit invalider les résultats. En immeuble, aucune attribution de DPE à un appartement sur la seule adresse.

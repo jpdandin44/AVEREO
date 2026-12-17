@@ -17,6 +17,8 @@ tags:
 
 Le [guide de recette](docs/essai-rapport-light.md) décrit le lancement du paquet local et les conditions du test privé depuis CONNECT. Le générateur contient une entrée de consultation protégée. Elle reste fermée sans configuration et droit dédiés.
 
+Sur le candidat commun 2.5.0, **Mon compte** ouvre le profil CONNECT. Les [informations d’usage](docs/essai-rapport-light.md#compte-et-informations-de-light) sont aussi accessibles en pied de page.
+
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
 Pour ouvrir Rapport Light avec un droit applicatif, suivre [l’essai CONNECT avec comptes fictifs](../avereo-app-connect/docs/administration-comptes.md). Pour une simulation sans portail, depuis `frontend/`, avec les dépendances installées et PHP 8.4 en ligne de commande, lancer `node preview/light/serve.mjs`. Dans le même [Rapport local](http://127.0.0.1:5196/), choisir Light ou Full. Le [droit SLH simulé](http://127.0.0.1:5197/#club-slh) ouvre uniquement Light, avec AVEREO en premier. La [procédure d’essai](docs/essai-rapport-light.md) précise la consultation BDNB et DPE dans les deux parcours, la superposition RGA, la reprise et les limites des droits d’essai.

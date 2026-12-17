@@ -5,12 +5,14 @@ title: Exigences du protocole commun
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-10-04
+updated: 2026-12-17
 owner: jpdandin
 tags: [developpement, github, cockpit]
 ---
 
 # Exigences
+
+- Le contrôleur exige pour AVEREO les [preuves de chaque entrée concernée](skills/developpement-github-cockpit/references/cockpit.md#entrées-avereo) ou la justification du périmètre sans interface.
 
 - Quatre phases communes : Cadrage, Développement local, Préproduction, Mise en production ; tâches détaillées à l’intérieur des phases, puis nouvelle itération. Préserver les décisions historiques et les libellés obligatoires lors du regroupement.
 - Un lot et une PR par périmètre cohérent ; préserver les autres applications et les travaux existants.

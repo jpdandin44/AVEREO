@@ -9,7 +9,7 @@ foreach(['Failure','SessionAuthorization','SnapshotReader','Runtime'] as $n)requ
 use Avereo\Projet\Developments\{Failure,SessionAuthorization,SnapshotReader,Runtime};
 use Avereo\Connect\Developments\SignedMessage;
 $c=json_decode((string)file_get_contents((string)getenv('PROJET_SESSION_FIXTURE_CONFIG')),true,16,JSON_THROW_ON_ERROR);
-$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$origin='http://127.0.0.1:'.$c['port'];$gate=['connect_launch_secret'=>str_repeat('G',48),'connect_gate_cookie'=>'AVEREO_PROJET_FIXTURE','connect_gate_session_seconds'=>1800,'connect_trial_access_file'=>''];
+$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$origin='http://127.0.0.1:'.$c['port'];$gate=['connect_portal_url'=>$origin,'connect_launch_secret'=>str_repeat('G',48),'connect_gate_cookie'=>'AVEREO_PROJET_FIXTURE','connect_gate_session_seconds'=>1800,'connect_trial_access_file'=>''];
 header('Cache-Control: no-store, private');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: no-referrer');
 if($path==='/fixture-login'){
  $p=avereo_gate_base64url_encode(json_encode(['v'=>1,'app'=>'projet','kind'=>'gate','iat'=>time(),'exp'=>time()+1800,'nonce'=>str_repeat('n',32),'identity'=>['provider'=>'avereo_connect','id'=>'101']],JSON_THROW_ON_ERROR));

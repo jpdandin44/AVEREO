@@ -5,10 +5,18 @@ title: Historique des changements
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-12-10
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
+
+## 17 décembre 2026 — Menu partagé des dix applications
+
+Ajout des [accès aux informations d’utilisation](docs/fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte), intégration privée dans Projet et harmonisation du retour CONNECT de Recherche. Light conserve sa notice dédiée. Les [versions des candidats](data/versions.json) progressent d’une version mineure pour cette nouvelle fonction du menu. Aucune livraison hébergée dans ce lot.
+
+## 17 décembre 2026 — Contrôles communs de développement
+
+Ajout du [contrôle des entrées](docs/fonctionnalites-communes.md#vérifier-chaque-entrée) et des tests de non-régression des menus et informations d’usage. Aucune nouvelle version applicative.
 
 ## 10 décembre 2026 — Immatriculation dans l’identité des livrables
 

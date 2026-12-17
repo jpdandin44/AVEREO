@@ -4,7 +4,7 @@
   "title": "Protocole commun — local, préproduction, production",
   "version": "git",
   "created": "2026-10-03",
-  "updated": "2026-10-04",
+  "updated": "2026-12-17",
   "owner": "jpdandin",
   "scope": "Création locale du protocole et du skill ; aucune livraison des sites, applications ou agents.",
   "currentPhase": 1,
@@ -456,5 +456,37 @@
         "2": 3
       }
     }
-  ]
+  ],
+  "controlesApplications20261217": {
+    "stage": "local",
+    "status": "awaiting_review",
+    "branch": "feat/menu-commun-avereo-p1",
+    "base": "08bddc1fb65e966f421d72a04743c65267476815",
+    "phases": [
+      {
+        "label": "Cadrage",
+        "status": "Toutes les applications AVEREO et leurs entrées secondaires."
+      },
+      {
+        "label": "Développement local",
+        "status": "Rapport Light, contrôles et menu commun regroupés. Revue humaine en attente."
+      },
+      {
+        "label": "Préproduction",
+        "status": "Non engagée"
+      },
+      {
+        "label": "Mise en production",
+        "status": "Non engagée"
+      }
+    ],
+    "nextAction": "Revoir la PR unique nº 259 vers main et contrôler les conditions de recette avant toute livraison. Les CGU restent à publier. La disponibilité des pages, les autorisations et la révocation restent à vérifier en situation réelle.",
+    "checks": [
+      "10 applications construites et 17 entrées inventoriées, dont des écrans secondaires et intégrés.",
+      "Le contrôle initial signalait 14 entrées. Après intégration du menu, aucune réserve de détection ne subsiste. Les tests de navigation utilisent une identité fictive.",
+      "43 tests du menu et des entrées, 21 tests du protocole et de son suivi réussis."
+    ],
+    "baseBranch": "main",
+    "prUrl": "https://github.com/jpdandin44/AVEREO/pull/259"
+  }
 }

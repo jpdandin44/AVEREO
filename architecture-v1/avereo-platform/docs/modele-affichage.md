@@ -5,7 +5,7 @@ title: Modèle d’affichage commun des applications
 status: active
 version: git
 created: 2026-11-08
-updated: 2026-11-12
+updated: 2026-12-17
 owner: jpdandin
 tags: [interface, administration, recette]
 ---
@@ -15,6 +15,8 @@ tags: [interface, administration, recette]
 Le logo horizontal officiel et le nom de l’application occupent le haut gauche. À droite, les commandes restent dans l’ordre **Enregistrer en ligne**, **Enregistrer en local**, **Se déconnecter**. Le bouton clair **Mon compte**, en bas à gauche, ouvre vers le haut le menu de profil, projets, préférences et missions. **Mes projets** continue d’ouvrir l’espace métier. Les commandes restent accessibles au clavier et disparaissent à l’impression. Un clic sur une action indisponible explique son état.
 
 [Aperçu sur ordinateur](illustrations/modele-bureau.png) · [Aperçu sur mobile](illustrations/modele-mobile.png). Dans l’éditeur Rapport, Mon compte se trouve à gauche et Précédent et Suivant à droite, sur la même ligne. Les captures montrent ce pied de page avec le menu ouvert.
+
+Les vues de consultation Light et Développements masquent les deux commandes de sauvegarde. Les [informations d’utilisation](fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte) suivent les actions de compte. Elles restent disponibles dans le menu déconnecté.
 
 ## Administration CONNECT
 

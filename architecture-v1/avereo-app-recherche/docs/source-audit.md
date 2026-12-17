@@ -5,12 +5,16 @@ title: source-audit
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-12-10
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, interface, fonctions-communes]
 ---
 
 # Audit source - AVEREO Collector Recherche
+
+## 17 décembre — Retour au portail
+
+Le raccourci **← CONNECT** utilisait par défaut le portail de production, même en préproduction. Il reprend maintenant la destination validée par [Mon compte](../../avereo-platform/docs/fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte). Le sas fournit `connect_portal_url`. Sans portail valide, le raccourci reste masqué. `VITE_CONNECT_URL` ne sert qu’en local pour une adresse de boucle locale. Le corpus, les sauvegardes et les onglets ne changent pas.
 
 ## Source
 

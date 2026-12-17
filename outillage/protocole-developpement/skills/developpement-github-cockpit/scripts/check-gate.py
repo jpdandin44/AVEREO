@@ -5,6 +5,48 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+UI_CONTROLS = ('account', 'logout', 'legal', 'privacy', 'terms', 'rights', 'revocation', 'data', 'desktop', 'mobile')
+
+
+def is_avereo(data):
+    repository = str((data.get('github') or {}).get('repository') or '')
+    project = str(data.get('project') or '')
+    return ('avereoEntries' in data or
+            any(re.search(r'(^|[^a-z0-9])avereo([^a-z0-9]|$)', name, re.I) for name in (repository, project)))
+
+
+def check_interfaces(data, environments, matches, evidence, need):
+    entries = data.get('avereoEntries')
+    if not isinstance(entries, list):
+        need(False, 'Inventaire des entrées AVEREO manquant.')
+        return
+    if not entries:
+        reason = data.get('noInterfaceReason')
+        need(isinstance(reason, str) and bool(reason.strip()), 'Justifier le lot sans interface AVEREO.')
+        return
+    if not all(isinstance(e, str) and e.strip() for e in entries) or len(set(entries)) != len(entries):
+        need(False, 'Entrée AVEREO vide ou en double.')
+        return
+    for entry in entries:
+        for environment, target in environments:
+            label = f'AVEREO {entry} ({environment})'
+            records = [item for item in (data.get('checks') or []) if matches(item) and item.get('kind') == 'avereo-ui'
+                       and item.get('entry') == entry and item.get('environment') == environment
+                       and item.get('target') == target]
+            if not records or not all(evidence(item) for item in records):
+                need(False, label + ' : preuve datée absente ou incomplète.')
+                continue
+            latest = max(records, key=lambda item: datetime.fromisoformat(
+                item.get('observedAt', item.get('recordedAt')).replace('Z', '+00:00')))
+            need(latest.get('status') == 'passed', label + ' : contrôle en échec ou en attente.')
+            results = latest.get('results') or {}
+            reasons = latest.get('reasons') or {}
+            for key in UI_CONTROLS:
+                reason = reasons.get(key)
+                exempt = results.get(key) == 'not_applicable' and isinstance(reason, str) and reason.strip()
+                need(results.get(key) == 'passed' or exempt, label + ' : vérifier ou justifier ' + key + '.')
+
+
 def evaluate(raw, gate):
     data = raw.get('developmentWorkflow', raw)
     errors = []
@@ -52,6 +94,13 @@ def evaluate(raw, gate):
     preprod = targets.get('preproduction') or {}
     need(bool(preprod.get('id')) and preprod.get('ready') is True and preprod.get('isolated') is True and evidence(preprod),
          'Préproduction prête et isolée non prouvée.')
+    if is_avereo(data) or is_avereo(raw):
+        environments = [('local', 'local')]
+        if gate in ('production', 'close'):
+            environments.append(('preproduction', preprod.get('id')))
+        if gate == 'close':
+            environments.append(('production', (targets.get('production') or {}).get('id')))
+        check_interfaces(data, environments, matches, evidence, need)
     if gate == 'preproduction':
         approval('preproduction', preprod.get('id'))
         recovery(preprod, True)

@@ -25,17 +25,34 @@
     return loadingMissions;
   }
 
+  function isPreprod() {
+    return /(?:^|-)preprod\.avereo\.fr$/.test(location.hostname);
+  }
+
   function portalFor(element) {
     let value = element.getAttribute('portal');
-    if (!value) {
+    if (!value && !element.hasAttribute('connect-only')) {
       try { value = window.parent.document.querySelector('meta[name="avereo-connect-portal"]')?.content; } catch (_) { /* Isolated iframe. */ }
-      value ||= document.querySelector('meta[name="avereo-connect-portal"]')?.content;
     }
+    value ||= document.querySelector('meta[name="avereo-connect-portal"]')?.content;
+    // Only the local Recherche fixture may point to a separate loopback port.
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    if (!value && loopback && element.hasAttribute('connect-only')) value = element.getAttribute('local-portal');
     if (!value) return null;
     try {
-      const url = new URL(value, location.href);
-      const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && url.origin === location.origin;
-      if (url.username || url.password || !(url.protocol === 'https:' && (url.hostname === 'avereo.fr' || url.hostname.endsWith('.avereo.fr')) || local)) return null;
+      const url = element.hasAttribute('connect-only') ? new URL(value) : new URL(value, location.href);
+      const local = loopback && url.origin === location.origin;
+      if (url.username || url.password) return null;
+      if (element.hasAttribute('connect-only')) {
+        if (url.pathname !== '/' || url.search || url.hash) return null;
+        if (loopback) {
+          if (!['http:', 'https:'].includes(url.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return null;
+          return url.origin;
+        }
+        const expected = isPreprod() ? 'https://connect-preprod.avereo.fr' : 'https://connect.avereo.fr';
+        return url.origin === expected ? expected : null;
+      }
+      if (!(url.protocol === 'https:' && (url.hostname === 'avereo.fr' || url.hostname.endsWith('.avereo.fr')) || local)) return null;
       url.search = ''; url.hash = '';
       return url.href.replace(/\/$/, '');
     } catch (_) { return null; }
@@ -43,7 +60,7 @@
 
   // Each app marks its existing save controls. Their original handlers own data and permissions.
   function nativeAction(menu, kind) {
-    if (menu.hasAttribute('signed-out')) return null;
+    if (menu.hasAttribute('signed-out') || (kind !== 'logout' && menu.hasAttribute('no-save'))) return null;
     if (kind === 'logout') {
       const slotted = menu.querySelector('[slot="logout"]');
       const target = slotted || menu.shadowRoot.querySelector('a.logout');
@@ -104,8 +121,17 @@
   }
   document.addEventListener('avereo-appearance', event => applyAppearance(event.detail));
 
-  function reserveSpace() {
-    if (document.getElementById('avereo-shell-layout')) return;
+  // The private workspace disallows inline <style> and remote preferences.
+  // Build its two static sheets locally, without relaxing the page policy.
+  function adoptStyle(root, style) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(style.textContent);
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    style.remove();
+  }
+  let layoutInstalled = false;
+  function reserveSpace(strict) {
+    if (layoutInstalled || document.getElementById('avereo-shell-layout')) return;
     const style = document.createElement('style');
     style.id = 'avereo-shell-layout';
     style.textContent = `@media screen {
@@ -113,7 +139,9 @@
       html[data-avereo-shell] { scroll-padding-top:var(--av-header-used,68px); scroll-padding-bottom:52px; }
       html[data-avereo-shell] .h-screen:not(body) { height:calc(100dvh - var(--av-header-used,68px) - 52px); }
     }`;
-    document.head.append(style);
+    if (strict) adoptStyle(document, style);
+    else document.head.append(style);
+    layoutInstalled = true;
   }
 
   class AvereoAccountMenu extends HTMLElement {
@@ -128,7 +156,8 @@
     }
     constructor() {
       super();
-      this.attachShadow({ mode: 'open' }).innerHTML = `
+      const template = document.createElement('template');
+      template.innerHTML = `
         <style>
           :host { display:block; flex-shrink:0; font:14px/1.4 system-ui,sans-serif; color:#f1f5f9; }
           :host([hidden]), [hidden] { display:none!important; }
@@ -156,7 +185,7 @@
           :focus-visible,::slotted(:focus-visible) { outline:3px solid #93c5fd; outline-offset:2px; }
           .logout { border-top:1px solid #334155; margin-top:6px; }
           .local { padding:8px 10px; color:#cbd5e1; font-size:12px; }
-          .preferences { width:100%; padding:11px 12px; border:0; border-radius:7px; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+          .preferences, .terms-button { width:100%; padding:11px 12px; border:0; border-radius:7px; background:transparent; color:inherit; text-align:left; cursor:pointer; }
           .preferences:hover { background:#334155; }
           dialog { position:fixed; inset:0; margin:auto; width:min(480px,calc(100vw - 24px)); max-height:calc(100dvh - 32px); overflow:auto; padding:24px; border:1px solid #cbd5e1; border-radius:14px; background:#fff; color:#142033; box-shadow:0 20px 70px #0005; }
           dialog::backdrop { background:#0f172a88; }
@@ -190,11 +219,11 @@
           nav {background:var(--av-account,#eef3f6);color:#002b45;border-color:#bacbd5}
           nav p,.local {color:#405b6c}
           nav a, ::slotted(a), ::slotted(button) {color:#002b45!important}
-          nav a:hover,.preferences:hover,::slotted(a:hover),::slotted(button:hover) {background:#d6e3ea!important}
+          nav a:hover,.preferences:hover,.terms-button:hover,::slotted(a:hover),::slotted(button:hover) {background:#d6e3ea!important}
           .shell {margin:0;width:100%;border:0;border-bottom:1px solid #c8d6dd}
           .trigger {position:fixed;inset:auto auto max(4px,env(safe-area-inset-bottom)) 8px;margin:0}
           .signed-out {display:none}
-          :host([signed-out]) nav > :not(.signed-out,.version,.legal) {display:none!important}
+          :host([signed-out]) nav > :not(.signed-out,.version,.legal,.privacy,.terms,.network) {display:none!important}
           :host([signed-out]) nav > .signed-out {display:block}
           .shell[popover]:not(:popover-open), .trigger[popover]:not(:popover-open) {display:none}
           .notice:empty {display:none}
@@ -221,6 +250,9 @@
           <slot name="logout"><a class="logout" target="_top">Se déconnecter</a></slot>
           <p class="local">Les fonctions de compte en ligne ne sont pas disponibles ici.</p>
           <a class="legal" href="https://connect.avereo.fr/mentions-legales" target="_blank" rel="noopener noreferrer">Mentions légales</a>
+          <a class="privacy" href="https://www.avereo.fr/politique-de-confidentialite" target="_blank" rel="noopener noreferrer">Politique de confidentialité</a>
+          <slot name="terms" class="terms"><button type="button" class="terms-button" aria-haspopup="dialog">Conditions d’utilisation</button></slot>
+          <p class="network" hidden>Les mentions légales et la politique de confidentialité nécessitent une connexion Internet.</p>
           <p class="version" hidden></p>
         </nav>
         <dialog aria-labelledby="settings-title"><form>
@@ -232,11 +264,28 @@
             <p class="account-preferences-status" role="status"></p>
           </fieldset><div class="settings-fields"></div><p class="settings-error" role="alert"></p>
           <footer><button type="button" class="settings-cancel">Annuler</button><button type="submit">Enregistrer</button></footer>
-        </form></dialog>`;
+        </form></dialog>
+        <dialog class="terms-dialog" aria-labelledby="terms-title">
+          <h2 id="terms-title">Conditions d’utilisation</h2>
+          <p><strong>CGU à publier.</strong> Ces repères d’usage sont provisoires.</p>
+          <p>Utilisez uniquement les données que vous êtes autorisé à consulter ou à partager. Vérifiez les informations et leurs sources avant toute décision.</p>
+          <p>L’accès aux applications et aux dossiers dépend des droits accordés à votre compte. Les fonctions locales restent propres à votre appareil.</p>
+          <footer><button type="button">Fermer</button></footer>
+        </dialog>`;
+      this.localShell = document.querySelector('meta[name="avereo-local-shell"]') !== null;
+      const root = this.attachShadow({ mode: 'open' });
+      if (this.localShell) adoptStyle(root, template.content.querySelector('style'));
+      root.append(template.content);
       this.trigger = this.shadowRoot.querySelector('.trigger');
       this.panel = this.shadowRoot.querySelector('nav');
-      // La préproduction renvoie à sa propre page, publiée avec le même CONNECT.
-      if (/-preprod\.avereo\.fr$/.test(location.hostname)) this.panel.querySelector('.legal').href = 'https://connect-preprod.avereo.fr/mentions-legales';
+      const terms = root.querySelector('.terms-dialog');
+      this.panel.querySelector('.terms-button').addEventListener('click', () => {
+        this.open = false;
+        terms.showModal();
+        terms.scrollTop = 0;
+      });
+      terms.querySelector('button').addEventListener('click', () => terms.close());
+      terms.addEventListener('close', () => this.trigger.focus());
       this.trigger.addEventListener('click', () => { this.open = !this.open; });
       this.header = this.shadowRoot.querySelector('.shell');
       this.notice = this.header.querySelector('.notice');
@@ -245,6 +294,7 @@
       this.updateActions = () => {
         for (const button of this.header.querySelectorAll('[data-action]')) {
           const kind = button.dataset.action;
+          if (kind !== 'logout') button.hidden = this.hasAttribute('no-save');
           const available = !!nativeAction(this, kind);
           button.setAttribute('aria-disabled', String(!available));
           button.title = available ? '' : reasons[kind];
@@ -331,7 +381,7 @@
         ++preferenceGeneration;
         showPersonalBadge('MOI');
         this.closePreferences();
-        if (this.isConnected && !this.hasAttribute('signed-out')) refreshPersonalBadge(this);
+        if (this.isConnected && !this.localShell && !this.hasAttribute('signed-out')) refreshPersonalBadge(this);
       }
       const disabled = this.hasAttribute('no-missions');
       this.missionsButton.hidden = disabled;
@@ -350,7 +400,7 @@
         this.trigger.hidden = true;
       }
       this.shadowRoot.querySelector('.avatar').textContent = personalBadge;
-      reserveSpace();
+      reserveSpace(this.localShell);
       this.header.querySelector('.brand img').src = document.querySelector('meta[name="avereo-shell-logo"]')?.content || '/assets/avereo-logo.png';
       this.header.querySelector('.brand strong').textContent = this.getAttribute('app-name') || this.getAttribute('preferences-label') || document.title;
       const measure = () => {
@@ -387,8 +437,8 @@
       const offlineModel = document.querySelector('meta[name="avereo-offline-appearance"]');
       if (offlineModel) {
         try { applyAppearance(JSON.parse(offlineModel.content)); } catch { /* Default model. */ }
-      } else { appearance(this); refreshPersonalBadge(this); }
-      this.refreshPersonal = () => { if (!document.hidden) { this.closePreferences(); refreshPersonalBadge(this); } };
+      } else if (!this.localShell) { appearance(this); refreshPersonalBadge(this); }
+      this.refreshPersonal = () => { if (!document.hidden && !this.localShell) { this.closePreferences(); refreshPersonalBadge(this); } };
       window.addEventListener('focus', this.refreshPersonal);
       window.addEventListener('pageshow', this.refreshPersonal);
       document.addEventListener('visibilitychange', this.refreshPersonal);
@@ -411,7 +461,13 @@
       document.removeEventListener('scroll', this.reposition, true);
     }
     refreshLinks() {
+      // Keep public information accessible before sign-in, independently of the session.
       const portal = portalFor(this);
+      if (isPreprod() || (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && this.hasAttribute('preprod-links'))) {
+        this.panel.querySelector('.legal').href = 'https://connect-preprod.avereo.fr/mentions-legales';
+        this.panel.querySelector('.privacy').href = 'https://preprod.avereo.fr/politique-de-confidentialite';
+      }
+      this.panel.querySelector('.network').hidden = location.protocol !== 'file:';
       for (const [selector, suffix] of [['.account', '/#profile'], ['.applications', '/']]) {
         const link = this.shadowRoot.querySelector(selector);
         link.hidden = !portal;

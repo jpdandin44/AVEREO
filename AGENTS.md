@@ -5,7 +5,7 @@ title: Règles de développement du monorepo AVEREO
 status: active
 version: git
 created: 2026-09-15
-updated: 2026-11-06
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, developpement, github]
 ---
@@ -150,6 +150,8 @@ source. L'installateur rend les skills disponibles au niveau utilisateur pour le
 dépôts ; les commandes, cibles et accords restent qualifiés projet par projet.
 
 ## 12. Fonctionnalités communes AVEREO
+
+Pour toute évolution applicative, appliquer les [contrôles par entrée](outillage/protocole-developpement/skills/developpement-github-cockpit/references/protocole.md#applications-avereo) et la [vérification de l’inventaire](architecture-v1/avereo-platform/docs/fonctionnalites-communes.md#vérifier-chaque-entrée). Dans Validation et Risks de la PR, indiquer les entrées, les droits et les cibles testés, les preuves, les réserves et les cas sans objet justifiés.
 
 Pour une fonction partagée entre applications, appliquer la [règle commune](architecture-v1/avereo-platform/docs/fonctionnalites-communes.md). Réutiliser le composant existant et ses libellés ; conserver les actions métier, documenter les écarts et tester chaque intégration concernée. La généralisation ne vaut pas autorisation de modifier les droits, de migrer les données ou de déployer. Mon espace est le premier composant appliquant cette règle.
 

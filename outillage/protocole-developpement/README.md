@@ -5,7 +5,7 @@ title: Protocole commun de développement
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-10-04
+updated: 2026-12-17
 owner: jpdandin
 tags: [developpement, github, cockpit]
 ---
@@ -17,6 +17,8 @@ Un cycle pour les sites, applications et agents : **Cadrage → Développement l
 La source du processus est le [protocole du skill](skills/developpement-github-cockpit/references/protocole.md). Le [skill](skills/developpement-github-cockpit/SKILL.md) rend ce processus réutilisable par Codex. Les consignes globales le référencent ; aucune installation de workflow distant ni autorisation de production n'en découle.
 
 ## Utiliser
+
+Pour les applications AVEREO, appliquer les [contrôles par entrée](skills/developpement-github-cockpit/references/protocole.md#applications-avereo) et documenter leur résultat dans le cockpit.
 
 Prérequis : Git et Python 3.10+ pour le contrôleur local. Le cockpit de revue AVEREO nécessite son runtime Node.js et ses dépendances existantes. Les commandes de tests et de livraison restent propres à chaque dépôt.
 

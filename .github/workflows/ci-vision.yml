@@ -7,6 +7,10 @@ on:
   pull_request:
     paths:
       - architecture-v1/avereo-app-vision/**
+      - architecture-v1/avereo-platform/data/account-menu-applications.json
+      - .github/scripts/check-account-menu.mjs
+      - .github/scripts/check-application-entries.mjs
+      - architecture-v1/avereo-platform/shared/account-menu.js
       - .github/workflows/ci-vision.yml
       - .github/workflows/deploy-vision-o2switch.yml
 

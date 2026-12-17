@@ -57,4 +57,74 @@ class GateTests(unittest.TestCase):
         before=copy.deepcopy(raw)
         self.assertTrue(module.evaluate(raw,'production')['declaredEvidenceConsistent'])
         self.assertEqual(raw,before)
+    def test_latest_failure_for_the_same_candidate_wins(self):
+        data = self.avereo()
+        failed = dict(data['checks'][-2], status='failed', observedAt='2026-10-04T08:00:00Z')
+        data['checks'].insert(0, failed)
+        self.assert_blocked(data, 'production')
+
+    def test_empty_names_and_duplicates_do_not_count_as_an_inventory(self):
+        for entries in [[''], ['rapport/light', 'rapport/light']]:
+            data = self.avereo()
+            data['avereoEntries'] = entries
+            self.assert_blocked(data)
+
+    def avereo(self):
+        data = self.fixture()
+        data['github']['repository'] = 'jpdandin44/AVEREO'
+        data['avereoEntries'] = ['rapport/full', 'rapport/light']
+        for entry in data['avereoEntries']:
+            for env, target in [('local', 'local'), ('preproduction', 'preprod'), ('production', 'prod')]:
+                data['checks'].append(dict(data['checks'][0], kind='avereo-ui', entry=entry,
+                                           environment=env, target=target,
+                                           results={key: 'passed' for key in module.UI_CONTROLS}))
+        return data
+
+    def test_avereo_inventory_is_required_even_without_an_explicit_project_name(self):
+        data = self.fixture()
+        data['github']['repository'] = 'jpdandin44/AVEREO'
+        self.assert_blocked(data, 'preproduction')
+        data['avereoEntries'] = []
+        self.assert_blocked(data)
+        data['noInterfaceReason'] = 'Maintenance du calcul sans interface'
+        self.assertTrue(module.evaluate(data, 'production')['declaredEvidenceConsistent'])
+
+    def test_each_avereo_entry_needs_evidence_for_the_current_stage(self):
+        for gate, index in [('preproduction', -3), ('production', -2), ('close', -1)]:
+            data = self.avereo()
+            self.assertTrue(module.evaluate(data, gate)['declaredEvidenceConsistent'])
+            data['checks'].pop(index)
+            self.assert_blocked(data, gate)
+        data = self.avereo()
+        data['checks'] = data['checks'][:-1]
+        self.assertTrue(module.evaluate(data, 'production')['declaredEvidenceConsistent'])
+
+    def test_missing_legal_checks_and_stale_or_wrong_target_are_rejected(self):
+        for key in ('account', 'logout', 'legal', 'privacy', 'terms', 'rights', 'revocation', 'data', 'desktop', 'mobile'):
+            data = self.avereo()
+            del data['checks'][-2]['results'][key]
+            self.assert_blocked(data)
+        for key in ('sourceSha', 'artifactSha256', 'evidence', 'observedAt', 'target', 'environment'):
+            data = self.avereo()
+            data['checks'][-2][key] = None
+            self.assert_blocked(data)
+
+    def test_offline_exception_must_be_explained_and_cannot_hide_a_failed_control(self):
+        data = self.avereo()
+        check = data['checks'][-2]
+        check['results']['logout'] = 'not_applicable'
+        self.assert_blocked(data)
+        check['reasons'] = {'logout': 'Fichier autonome sans session'}
+        self.assertTrue(module.evaluate(data, 'production')['declaredEvidenceConsistent'])
+        check['results']['logout'] = 'failed'
+        self.assert_blocked(data)
+
+    def test_a_different_avereo_repository_is_covered_and_other_projects_keep_their_rules(self):
+        data = self.fixture()
+        data['project'] = 'AVEREO Vision'
+        self.assert_blocked(data)
+        data['project'] = 'Un autre produit'
+        wrapper = {'project': 'AVEREO', 'developmentWorkflow': data}
+        self.assert_blocked(wrapper)
+        self.assertTrue(module.evaluate(data, 'production')['declaredEvidenceConsistent'])
 if __name__=='__main__': unittest.main()

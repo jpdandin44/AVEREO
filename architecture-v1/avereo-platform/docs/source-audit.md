@@ -5,10 +5,18 @@ title: Audit source du socle
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-11-21
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
+
+## 17 décembre 2026 — Menu commun
+
+Les quatorze réserves initiales de détection sont levées dans les sources du candidat. Le contrôle porte sur les entrées, les liens et la notice. Les essais locaux sur deux tailles d’écran complètent l’inventaire. La disponibilité des documents hébergés, leur validation et les droits en situation réelle restent à vérifier. [Périmètre et tests](fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte).
+
+## 17 décembre 2026 — Inventaire des entrées
+
+Le contrôle antérieur portait surtout sur les fichiers communs et les pages principales. Le [contrôle par entrée](fonctionnalites-communes.md#vérifier-chaque-entrée) inclut désormais Rapport Light, les deux accès RGA, les éditeurs intégrés, le portail CONNECT, Vision et le fichier autonome. Lors du relevé initial, le module Développements de Projet ne montre pas de menu commun dans les sources examinées. Examiner son contexte d’ouverture et les réserves d’information du manifeste en recette. Aucune modification du comportement des applications dans ce lot.
 
 ## 21 novembre — Contrat commun de volumes
 

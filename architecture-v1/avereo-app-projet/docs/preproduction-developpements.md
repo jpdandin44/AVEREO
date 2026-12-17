@@ -5,10 +5,16 @@ title: Module Développements — session Projet et préparation de préproducti
 status: active
 version: git
 created: 2026-11-07
-updated: 2026-11-09
+updated: 2026-12-17
 owner: jpdandin
 tags: [projet, developpements, session, preproduction, prive]
 ---
+
+## 17 décembre — Menu du module privé
+
+Le candidat local intègre [Mon compte](../../avereo-platform/docs/fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte) dans le script privé construit par Vite. La livraison du planning seul ne met pas à jour ce module. Le serveur insère l’adresse du portail configuré pour Projet dans la page après autorisation et vérification de son empreinte. Les fichiers, les preuves et les réponses de l’API gardent leur contenu.
+
+Le mode `avereo-local-shell` applique les styles du composant localement, sans assouplir la politique de sécurité ni appeler les préférences distantes. Le profil, les applications et la sortie Projet utilisent les destinations de la session lorsque le portail est valide. Aucun outil de sauvegarde ou de mission n’est ajouté. Contrôler le retour au planning et les refus sur données fictives avec `tests/development-hosted-package.test.mjs` et le [test navigateur](../../avereo-platform/tests/menu-entries.browser.mjs).
 
 ## 9 novembre — contrôle global compatible Drupal 11
 

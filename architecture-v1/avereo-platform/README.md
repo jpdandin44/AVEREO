@@ -5,7 +5,7 @@ title: README
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-11-21
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
@@ -17,6 +17,8 @@ tags: [avereo, acces, documentation]
 
 
 ## Références actuelles
+
+[Vérification des entrées applicatives et du menu commun](docs/fonctionnalites-communes.md#vérifier-chaque-entrée).
 
 [Médaillon personnel CONNECT](docs/medaillon-personnel.md) : candidat local, préférences par compte et relecture dans les applications ; aucun déploiement. [Suivi](data/suivi-medaillon-personnel.json).
 

@@ -5,7 +5,7 @@ title: Règle des fonctionnalités communes AVEREO
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-11-12
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, interface, fonctions-communes]
 ---
@@ -19,6 +19,48 @@ implémentation commune dans les applications AVEREO. Avant de créer un équiva
 réutiliser le socle ; chaque application fournit uniquement ses actions métier.
 Tout écart nécessaire est décrit dans son audit source, avec sa raison et sa portée.
 Une fonction annoncée doit exister : un menu ne crée ni droit ni stockage en ligne.
+
+## Vérifier chaque entrée
+
+Suivre les [contrôles du processus commun](../../../outillage/protocole-developpement/skills/developpement-github-cockpit/references/protocole.md#applications-avereo) pour chaque interface concernée. Les accès secondaires et modes distincts comptent même lorsqu’ils partagent le même point de démarrage.
+
+Le [manifeste](../data/account-menu-applications.json) associe chaque application à ses entrées. L’identifiant de preuve est composé de l’application et de l’entrée séparées par une barre oblique, par exemple `rapport/light`. Déclarer la source, le composant de menu s’il est distinct, le fichier construit et les capacités du module. Pour un cadre intégré, déclarer l’éditeur qui fournit le menu. L’application autonome embarque le composant. Réserver `technicalPages` aux retours de connexion, documents et pages de transition ou de consultation technique, avec justification à examiner en revue.
+
+Depuis la racine du dépôt, effectuer les contrôles suivants.
+
+1. Exécuter `node .github/scripts/check-account-menu.mjs` puis `node --test .github/scripts/tests/application-entries.test.mjs`. Le [contrôle](../../../.github/scripts/check-application-entries.mjs) compare les applications et leurs versions, inventorie les entrées HTML et les pages PHP contenant du HTML dans les répertoires vérifiés, puis examine le chargement du composant, les capacités et les indices de présence des informations d’usage.
+2. Construire chaque application concernée selon ses instructions. Lancer `node .github/scripts/check-account-menu.mjs APPLICATION` pour contrôler son paquet. La CI commune couvre les sources et huit paquets. Les workflows de Vision et de Saisie unique contrôlent leurs paquets séparément.
+3. Vérifier le rendu et les destinations en ouvrant chaque parcours concerné. Le contrôle statique ne sait pas découvrir tous les modes conditionnels d’un même composant, exécuter des droits réels ni valider un texte. Vérifier aussi les pages introduites par un générateur et les pages techniques déclarées. Rattacher les preuves au [contrat du cockpit](../../../outillage/protocole-developpement/skills/developpement-github-cockpit/references/cockpit.md#entrées-avereo).
+
+`pendingReview` liste les écarts de détection initiaux. `account` indique un menu ou un chargement introuvable, `privacy` et `terms` une politique de confidentialité ou des conditions non repérées dans le composant ou le menu partagé effectivement chargé. Le pied de page et la notice de Light sont aussi contrôlés séparément. Ce relevé ne prouve pas l’absence du contenu dans tout le parcours. La CI affiche les réserves et refuse tout ajout à cette liste dès qu’une base de comparaison est disponible. Lors d’une correction, retirer uniquement l’écart résolu et en vérifier le comportement. Ces réserves ne valent pas dérogation au contrôle de passage.
+
+## Informations d’utilisation dans Mon compte
+
+Le menu contient un seul accès à chacune des trois rubriques, y compris dans le menu déconnecté de CONNECT. La consultation laisse l’écran courant ouvert. Les mentions et la confidentialité s’ouvrent dans un autre onglet. La notice s’ouvre sur place et se ferme par **Fermer** ou **Échap**. L’affichage **CGU à publier** ne vaut ni validation juridique ni recueil de consentement.
+
+- En préproduction, les liens visent `https://connect-preprod.avereo.fr/mentions-legales` et `https://preprod.avereo.fr/politique-de-confidentialite`. En production, ils visent `https://connect.avereo.fr/mentions-legales` et `https://www.avereo.fr/politique-de-confidentialite`. En local, vérifier les destinations avant tout clic externe. Le test Light utilise les liens de préproduction.
+- Rapport Light fournit sa notice spécialisée par l’emplacement `terms` et conserve son pied de page après perte de session. Le mode complet conserve ses actions propres. Light et Développements déclarent `no-save` et `no-missions`. Ces attributs règlent l’affichage. Les contrôles d’accès restent sur le serveur.
+- Dans [Développements](../../avereo-app-projet/docs/preproduction-developpements.md), le menu est intégré au paquet privé. **Retour à mes projets** reste disponible. Le planning et les données de revue gardent leurs propres autorisations.
+- Le retour **← CONNECT** de [Recherche](../../avereo-app-recherche/docs/source-audit.md) utilise le portail du menu. Les deux entrées utilisent `connect-only` pour limiter les destinations à la racine CONNECT de l’environnement. Un portail absent ou incohérent rend les raccourcis de compte indisponibles. L’aide et les informations d’utilisation restent accessibles.
+- Saisie unique embarque la notice et signale que les deux documents liés demandent Internet. Le portail historique de démonstration conserve son mode local. Les éditeurs intégrés et la carte RGA intégrée doivent présenter un seul menu visible.
+
+### Vérification locale et limites
+
+Après construction des applications, lancer depuis la racine les contrôles ci-dessous. Les tests navigateur utilisent Chromium, les dépendances existantes de Saisie unique et des réponses fictives. Si nécessaire, définir `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` vers un navigateur installé.
+
+```sh
+node .github/scripts/check-account-menu.mjs
+node --test .github/scripts/tests/application-entries.test.mjs architecture-v1/avereo-platform/tests/account-menu.test.mjs
+node --test architecture-v1/avereo-platform/tests/menu-entries.browser.mjs architecture-v1/avereo-app-rapport/tests/rapport-light-account.browser.mjs
+```
+
+Rejouer les dix applications sur ordinateur et mobile. Ouvrir puis fermer la notice, contrôler le retour du focus, les deux destinations et le maintien du contexte. Vérifier la déconnexion propre à chaque application avec un compte fictif. Tester Recherche avec un portail correct, absent et d’un autre environnement. Pour Développements, contrôler le paquet privé séparément, les refus d’accès et la protection des pièces.
+
+### Sécurité et données
+
+Aucun changement des rôles, des habilitations, des dossiers, des cookies ou des schémas. La notice commune est intégrée au composant. Elle ne demande aucune donnée. Les liens externes conservent `noopener noreferrer`. Les essais locaux vérifient les destinations, sans certifier les réponses des sites réels. Avant toute ouverture, contrôler l’accès anonyme aux pages, leur contenu et le statut des CGU. Une liste de réserves techniques vide ne clôt pas ces vérifications.
+
+Pour revenir en arrière, restaurer les paquets antérieurs cohérents avec leur copie du menu et leur version. Traiter le paquet privé Projet séparément. Préserver les données et les configurations existantes.
 
 ## Mon compte
 
@@ -38,8 +80,10 @@ Une fonction annoncée doit exister : un menu ne crée ni droit ni stockage en l
 | Mes applications | Ouvrir le catalogue CONNECT du même environnement, dans un autre onglet pour préserver le travail courant. |
 | Gérer les comptes | Action native CONNECT visible aux administrateurs autorisés ; les autres applications ne dupliquent pas les habilitations. |
 | Administration de l’application | Conserver, si elle existe, l’administration métier et son contrôle de rôle ; la distinguer de la gestion des comptes CONNECT. |
-| Se déconnecter | Dernière action ; réutiliser le mécanisme natif. RGA conserve son propre cookie et sa propre sortie. |
-| Mentions légales | Lien commun vers `https://connect.avereo.fr/mentions-legales`, page publique servie par CONNECT sans session ; visible aussi sans session ouverte. |
+| Se déconnecter | Dernière action liée à la session. Réutiliser le mécanisme natif. RGA conserve son propre cookie et sa propre sortie. |
+| Mentions légales | Lien vers les mentions de CONNECT, disponible dans le menu sans session ouverte. |
+| Politique de confidentialité | Lien direct vers le site du même environnement. |
+| Conditions d’utilisation | [Notice commune ou spécialisée](#informations-dutilisation-dans-mon-compte), consultable sans changer de page. |
 
 Le manifeste [account-menu-applications.json](../data/account-menu-applications.json)
 porte la liste des intégrations et capacités. Saisie unique embarque le même composant

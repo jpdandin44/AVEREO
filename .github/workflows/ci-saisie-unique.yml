@@ -5,6 +5,9 @@ on:
     paths:
       - 'architecture-v1/avereo-app-saisie-unique/**'
       - 'architecture-v1/avereo-platform/shared/account-menu.js'
+      - 'architecture-v1/avereo-platform/data/account-menu-applications.json'
+      - '.github/scripts/check-account-menu.mjs'
+      - '.github/scripts/check-application-entries.mjs'
       - 'architecture-v1/avereo-platform/shared/mission-workspace.js'
       - 'architecture-v1/avereo-platform/shared/mission-dossier.js'
       - 'architecture-v1/avereo-platform/tests/mission-dossier.test.mjs'
@@ -16,6 +19,9 @@ on:
     paths:
       - 'architecture-v1/avereo-app-saisie-unique/**'
       - 'architecture-v1/avereo-platform/shared/account-menu.js'
+      - 'architecture-v1/avereo-platform/data/account-menu-applications.json'
+      - '.github/scripts/check-account-menu.mjs'
+      - '.github/scripts/check-application-entries.mjs'
       - 'architecture-v1/avereo-platform/shared/mission-workspace.js'
       - 'architecture-v1/avereo-platform/shared/mission-dossier.js'
       - 'architecture-v1/avereo-platform/tests/mission-dossier.test.mjs'
@@ -47,6 +53,8 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Check standalone account menu
+        run: node ../../../.github/scripts/check-account-menu.mjs saisie-unique
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Test screens
