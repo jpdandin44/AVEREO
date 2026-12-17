@@ -12,6 +12,10 @@ tags: [avereo, acces, documentation]
 
 # Historique des changements
 
+## 17 décembre 2026 — Supprimer un projet en ligne (2.2.0, candidat local)
+
+Bouton « Supprimer en ligne » : choix du projet dans la liste du compte, puis confirmation définitive. L’API de suppression existait depuis la base de projets en ligne mais l’écran ne l’appelait pas. Les fichiers enregistrés sur l’appareil ne sont pas touchés.
+
 ## 4 novembre 2026
 
 Candidat local : contrôle de la période et des droits par la politique privée CONNECT, y compris pour une session déjà créée. Socle documentaire complété depuis les sources existantes ; aucune livraison hébergée par ce lot. [Qualification](../avereo-app-connect/docs/acces-temporaires-applications.md).

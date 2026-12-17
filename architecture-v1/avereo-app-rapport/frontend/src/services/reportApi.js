@@ -173,6 +173,14 @@ export async function loadOnlineReport(id, token, { signal } = {}) {
   return payload.report;
 }
 
+// Supprime la copie en ligne seulement : le brouillon du navigateur et les JSON téléchargés ne sont pas touchés.
+export async function deleteOnlineReport(id, token, { signal } = {}) {
+  if (!/^[a-f0-9]{32}$/.test(id || '')) throw new Error('Identifiant de dossier invalide.');
+  const payload = await request(`reports.php?id=${encodeURIComponent(id)}`, { method: 'DELETE', token, signal });
+  if (payload.deleted !== true) throw new Error('Ce dossier n’existe plus en ligne ou ne vous appartient pas : rien n’a été supprimé.');
+  return true;
+}
+
 export async function downloadOnlineReport(id, token, { signal } = {}) {
   const headers = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;

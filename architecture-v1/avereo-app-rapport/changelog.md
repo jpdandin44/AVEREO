@@ -12,6 +12,10 @@ tags:
   - changelog
 ---
 
+## 17 décembre — Supprimer un dossier en ligne (2.3.0, candidat local)
+
+Bouton « Supprimer » dans « Rapports sauvegardés en ligne », avec confirmation définitive, grisé si le profil n’a pas l’action « delete ». L’API de suppression existait mais l’écran ne l’appelait pas. Le brouillon lié au dossier supprimé est détaché pour que son enregistrement automatique ne recrée pas la copie. Les originaux de photos privés ne sont pas effacés (procédure à décider).
+
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
 Ajout d’une [démonstration locale de repérage](docs/essai-rapport-light.md) puis de la recherche libre en direct, d’un aperçu secondaire Club SLH et de la consultation Géorisques et RGA après confirmation. Superposition du zonage 2026 pendant le déplacement du point, avec légende et intensité réglable. Le candidat Rapport 2.2.0 remplace ensuite la page séparée par un mode du générateur et ajoute la même consultation BDNB et DPE dans Full. Aperçu du profil SLH limité à Light. Les droits réels restent inchangés.

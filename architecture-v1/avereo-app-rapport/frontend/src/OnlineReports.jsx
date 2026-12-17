@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import OrganizationExports from './OrganizationExports.jsx';
-import { onlineReportPage, loadOnlineReport, downloadOnlineReport } from './services/reportApi.js';
+import { onlineReportPage, loadOnlineReport, downloadOnlineReport, deleteOnlineReport } from './services/reportApi.js';
 import { saveAs } from './saveAs.js';
 
-export default function OnlineReports({ token, draft, onOpen, onBackup }) {
+export default function OnlineReports({ token, draft, onOpen, onBackup, canDelete = true, onDeleted }) {
   const [reports, setReports] = useState([]);
   const [canExport, setCanExport] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -12,8 +12,12 @@ export default function OnlineReports({ token, draft, onOpen, onBackup }) {
   const [opening, setOpening] = useState(false);
   const [downloading, setDownloading] = useState(null);
   const [downloadStatus, setDownloadStatus] = useState('');
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteStatus, setDeleteStatus] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const request = useRef(null);
-  const busy = opening || downloading !== null;
+  const busy = opening || downloading !== null || deleting;
   useEffect(() => () => request.current?.abort(), [token]);
   const [refresh, setRefresh] = useState(0);
 
@@ -28,6 +32,7 @@ export default function OnlineReports({ token, draft, onOpen, onBackup }) {
     setError('');
     setDownloadStatus('');
     setSelected(null);
+    setToDelete(null);
     setReports([]);
     setCanExport(false);
     const timer = setTimeout(async () => {
@@ -47,11 +52,35 @@ export default function OnlineReports({ token, draft, onOpen, onBackup }) {
   }, [token, refresh, query, limit]);
 
   useEffect(() => {
-    if (selected) {
+    if (selected || toDelete) {
       confirmation.current?.focus({ preventScroll: true });
       confirmation.current?.scrollIntoView({ block: 'nearest' });
     }
-  }, [selected]);
+  }, [selected, toDelete]);
+
+  const remove = async item => {
+    const controller = new AbortController();
+    request.current = controller;
+    setDeleting(true);
+    setError(''); setDeleteStatus(''); setDeleteError('');
+    const name = item.reference || item.title || 'Rapport sans titre';
+    try {
+      await deleteOnlineReport(item.id, token, { signal: controller.signal });
+      setDeleteStatus(`Dossier « ${name} » supprimé en ligne. Le brouillon de ce navigateur et les JSON déjà téléchargés sont conservés.`);
+    } catch (failure) {
+      // Message à part : l'actualisation de la liste efface « error ».
+      if (failure.name !== 'AbortError') setDeleteError(failure.message || 'Suppression impossible. Le dossier en ligne est conservé.');
+    } finally {
+      setDeleting(false);
+      setToDelete(null);
+      if (!controller.signal.aborted) {
+        // Même après un échec : la liste affichée doit refléter le serveur. Retire d'abord le brouillon
+        // lié à ce dossier, sinon son prochain enregistrement automatique recréerait la copie supprimée.
+        try { await onDeleted?.(item.id); } catch { /* le brouillon reste tel quel */ }
+        setRefresh(value => value + 1);
+      }
+    }
+  };
 
   const open = async (item) => {
     const controller = new AbortController();
@@ -108,6 +137,20 @@ export default function OnlineReports({ token, draft, onOpen, onBackup }) {
     {loading && <p role="status">Chargement des rapports…</p>}
     {error && <p className="status-line warning" role="alert">{error}</p>}
     {downloadStatus && <p role="status">{downloadStatus}</p>}
+    {deleteStatus && <p role="status">{deleteStatus}</p>}
+    {deleteError && <p className="status-line warning" role="alert">{deleteError}</p>}
+    {toDelete && <div className="preview-notice" role="region" aria-label="Confirmer la suppression" tabIndex={-1} ref={confirmation}>
+      <div>
+        <p><strong>Supprimer {toDelete.reference || toDelete.title || 'Rapport sans titre'} en ligne ?</strong></p>
+        <p>La copie en ligne (textes, photos et plans du dossier) sera supprimée définitivement. Cette action ne peut pas être annulée. Le brouillon de ce navigateur et les JSON déjà téléchargés ne sont pas touchés.</p>
+        <div className="home-actions">
+          <button className="button ghost" type="button" disabled={busy} onClick={() => { setToDelete(null); trigger.current?.focus(); }}>Annuler</button>
+          <button className="button danger" type="button" disabled={busy} onClick={() => remove(toDelete)}>
+            {deleting ? 'Suppression…' : 'Supprimer définitivement'}
+          </button>
+        </div>
+      </div>
+    </div>}
     {selected && <div className="preview-notice" role="region" aria-label="Confirmer la réouverture" tabIndex={-1} ref={confirmation}>
       <div>
         <p><strong>Ouvrir {selected.reference || selected.title || 'Rapport sans titre'} ?</strong></p>
@@ -128,10 +171,13 @@ export default function OnlineReports({ token, draft, onOpen, onBackup }) {
         <p>{item.address || 'Adresse non renseignée'} · dernière sauvegarde : {item.updatedAt}</p></div>
       <div className="online-report-actions">
         <button className="button secondary" type="button" disabled={busy}
-          onClick={event => { trigger.current = event.currentTarget; if (draft) setSelected(item); else open(item); }}>Ouvrir le dossier</button>
+          onClick={event => { trigger.current = event.currentTarget; setToDelete(null); if (draft) setSelected(item); else open(item); }}>Ouvrir le dossier</button>
         <button className="button ghost" type="button" disabled={busy} onClick={() => download(item)}>
           {downloading === item.id ? 'Téléchargement…' : 'Télécharger JSON complet'}
         </button>
+        <button className="button ghost" type="button" disabled={busy || !canDelete}
+          title={canDelete ? undefined : 'Le profil de votre compte ne permet pas de supprimer un dossier.'}
+          onClick={event => { trigger.current = event.currentTarget; setSelected(null); setDeleteStatus(''); setDeleteError(''); setToDelete(item); }}>Supprimer</button>
       </div>
     </li>)}</ul>}
     {canExport && <OrganizationExports />}
