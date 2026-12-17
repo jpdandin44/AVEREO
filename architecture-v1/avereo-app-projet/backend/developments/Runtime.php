@@ -12,7 +12,13 @@ final class Runtime
         if(($server['REQUEST_METHOD']??'')!=='GET')throw new Failure(405);
         $identity=$this->authorization->authorize($server,$cookies,$this->gate);
         if($route==='capability')return $this->json(['available'=>true,'scope'=>'single_global_administrator','identity'=>$identity]);
-        if($route==='index')return ['type'=>'text/html; charset=utf-8','body'=>$this->asset('index.html')['body']];
+        if ($route === 'index') {
+            // Decorate only the authorized HTML, after checking the packaged bytes.
+            $page = $this->asset('index.html')['body'];
+            $portal = rtrim((string) ($this->gate['connect_portal_url'] ?? ''), '/');
+            $meta = '<meta name="avereo-connect-portal" content="' . htmlspecialchars($portal, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+            return ['type' => 'text/html; charset=utf-8', 'body' => str_replace('</head>', $meta . '</head>', $page)];
+        }
         if($route==='asset')return $this->asset($query['name']??'');
         $reader=($this->reader)();
         if($route==='state')return $this->json($reader->state()+['identity'=>$identity,'csrf'=>null]);

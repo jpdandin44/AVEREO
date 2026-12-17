@@ -40,9 +40,9 @@ Le 17 décembre, les contrôles locaux couvrent le lancement, les refus et le re
 
 ### Compte et informations de Light
 
-Sur le paquet protégé 2.4.1, ouvrir **Mon compte** en bas à gauche, puis **Mon compte** pour afficher le profil ou **Mes applications** pour le catalogue. Le portail provient de la session PHP. Les deux ports du test local utilisent les emplacements de liens du composant commun. **Se déconnecter de Light** demande confirmation, quitte la consultation et revient à CONNECT. La session du portail reste ouverte. Pour terminer aussi cette session, se déconnecter dans CONNECT.
+Depuis le correctif du paquet protégé 2.4.1, ouvrir **Mon compte** en bas à gauche, puis **Mon compte** pour afficher le profil ou **Mes applications** pour le catalogue. Le portail provient de la session PHP. Les deux ports du test local utilisent les emplacements de liens du composant commun. **Se déconnecter de Light** demande confirmation, quitte la consultation et revient à CONNECT. La session du portail reste ouverte. Pour terminer aussi cette session, se déconnecter dans CONNECT.
 
-Les mentions légales et la politique de confidentialité renvoient aux pages de préproduction utilisées par CONNECT. Le menu et le pied de page ouvrent la même notice **Conditions d’utilisation**. Elle précise la portée de l’adresse, du repère et des DPE ainsi que les échanges avec les fournisseurs. **CGU à publier** reste visible en attendant un texte validé. La notice ne recueille aucun consentement.
+Les mentions légales et la politique de confidentialité renvoient aux pages de préproduction utilisées par CONNECT. Le [menu partagé](../../avereo-platform/docs/fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte) et le pied de page ouvrent la même notice **Conditions d’utilisation**. Elle précise la portée de l’adresse, du repère et des DPE ainsi que les échanges avec les fournisseurs. **CGU à publier** reste visible en attendant un texte validé. La notice ne recueille aucun consentement.
 
 À rejouer sur chaque évolution du démarrage, du menu ou des droits de Rapport :
 

@@ -49,6 +49,9 @@ test('paquet privé distinct : octets/empreintes, aucun secret/suivi, défaut fe
  const login=await fetch(origin+'/fixture-login',{redirect:'manual'}),cookie=login.headers.get('set-cookie').split(';')[0];assert.match(login.headers.get('set-cookie'),/HttpOnly/i);
  const get=path=>fetch(origin+path,{headers:{Cookie:cookie}});
  const page=await get('/developpements/');assert.equal(page.status,200);const pageHtml=await page.text();
+ assert(pageHtml.includes('<meta name="avereo-connect-portal" content="'+origin+'">'));
+ assert(!html.includes('avereo-connect-portal'));
+ assert(pageHtml.includes('name="avereo-local-shell"'));
  const assets=[...pageHtml.matchAll(/(?:src|href)="([^"]+route=asset[^"]+)"/g)].map(x=>x[1].replaceAll('&amp;','&'));assert(assets.length>=2);
  for(const path of assets){const r=await get(path);assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store, private');assert((await r.arrayBuffer()).byteLength>0);}
  const state=await get('/developpements/api.php?route=state');assert.equal((await state.json()).portfolio.length,2);

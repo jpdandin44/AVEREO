@@ -5,13 +5,17 @@ title: Audit et recette du planning Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-12-10
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - projet
   - audit
   - recette
 ---
+
+## 17 décembre — Entrée privée Développements
+
+L’entrée autonome omettait le menu du planning. Le [paquet privé](preproduction-developpements.md#17-décembre--menu-du-module-privé) inclut maintenant le composant commun. Rejouer le test de paquet sur identité fictive, la révocation et les contrôles du menu. Aucune modification du planning, du registre des décisions ou des droits.
 
 ## 4 décembre — capacité des suivis et des pièces
 

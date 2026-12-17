@@ -25,11 +25,16 @@ test('Light exige le script et le menu effectifs, une sortie propre et les infor
 
 test('Une application ou une page supplémentaire sans inventaire bloque le contrôle', () => {
   const manifest = { applications: [app], technicalPages: {}, pendingReview: {}, source: 'shared.js' };
-  const shared = '/#profile https://connect.avereo.fr/mentions-legales https://connect-preprod.avereo.fr/mentions-legales';
+  const shared = `/#profile https://connect.avereo.fr/mentions-legales https://connect-preprod.avereo.fr/mentions-legales
+    <a class="privacy" href="https://www.avereo.fr/politique-de-confidentialite">Politique de confidentialité</a>
+    https://preprod.avereo.fr/politique-de-confidentialite <button type="button">Conditions d’utilisation</button>`;
   const read = file => file.endsWith('versions.json') ? '{"rapport":"1.0.0"}' :
     file.endsWith('html') ? page : file.endsWith('jsx') ? menu + info : file === 'shared.js' ? shared : '<html>';
   const audit = files => checkInventory(manifest, files, read);
   assert.equal(audit([]).entries, 1);
+  for (const gap of ['Conditions d’utilisation', 'class="privacy"', 'https://preprod.avereo.fr/politique-de-confidentialite']) {
+    assert.throws(() => checkInventory(manifest, [], file => file === 'shared.js' ? shared.replace(gap, '') : read(file)));
+  }
   for (const file of ['nouvelle/frontend/index.html', 'rapport/frontend/mobile.html', 'rapport/frontend/public/outil/index.php']) {
     assert.throws(() => audit(['architecture-v1/avereo-app-' + file]), /non déclarée/);
   }

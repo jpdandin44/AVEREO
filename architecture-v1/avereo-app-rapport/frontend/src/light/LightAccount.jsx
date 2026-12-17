@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { lightPortal } from './lightSession.js';
 import './lightAccount.css';
 
@@ -7,24 +7,8 @@ const privacy = 'https://preprod.avereo.fr/politique-de-confidentialite';
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 
 function AccountMenu({ portal, showTerms }) {
-  const menu = useRef(null);
-  // The local PHP test runs CONNECT on its own loopback port. The common menu
-  // deliberately accepts only same-origin local links, so use its named slots.
   const local = portal !== lightPortal;
-  useEffect(() => {
-    const element = menu.current;
-    customElements.whenDefined('avereo-account-menu').then(() => {
-      if (!element.isConnected) return;
-      const root = element.shadowRoot;
-      // Light has no save actions. Keep the shared header and session control.
-      for (const button of root.querySelectorAll('[data-action="online"], [data-action="local"]')) {
-        button.hidden = true;
-      }
-      if (local) root.querySelector('.legal').href = legal;
-    });
-  }, [local]);
-
-  return <avereo-account-menu ref={menu} portal={portal} app-name="Rapport Light"
+  return <avereo-account-menu portal={portal} no-save="" preprod-links="" app-name="Rapport Light"
     preferences-app="rapport-light" no-missions="" local-account="" logout-path="/light/exit.php">
     {local && <>
       <a slot="account" href={portal + '/#profile'} {...external}>Mon compte</a>
@@ -33,8 +17,7 @@ function AccountMenu({ portal, showTerms }) {
     <a slot="logout" href="/light/exit.php" onClick={event => {
       if (!window.confirm('Quitter Rapport Light et effacer la consultation en cours ? Ta session CONNECT restera ouverte.')) event.preventDefault();
     }}>Se déconnecter de Light</a>
-    <button slot="items" type="button" aria-haspopup="dialog" onClick={showTerms}>Conditions d’utilisation</button>
-    <a slot="items" href={privacy} {...external}>Politique de confidentialité</a>
+    <button slot="terms" type="button" aria-haspopup="dialog" onClick={showTerms}>Conditions d’utilisation</button>
   </avereo-account-menu>;
 }
 

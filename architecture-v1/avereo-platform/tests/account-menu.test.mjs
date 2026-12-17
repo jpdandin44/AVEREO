@@ -49,8 +49,8 @@ test('RGA : accès direct conservé et changement de carte sans ouverture des pr
   dom.window.close();
 });
 
-function fixture({ portal = 'https://connect-preprod.avereo.fr', content = '', attributes = '', badge } = {}) {
-  const dom = new JSDOM(`<meta name="avereo-connect-portal" content="${portal}"><button id="outside">Extérieur</button><avereo-account-menu ${attributes}>${content}</avereo-account-menu>`, { url: 'https://projet-preprod.avereo.fr/', runScripts: 'outside-only', pretendToBeVisual: true });
+function fixture({ url = 'https://projet-preprod.avereo.fr/', portal = 'https://connect-preprod.avereo.fr', content = '', attributes = '', badge } = {}) {
+  const dom = new JSDOM(`<meta name="avereo-connect-portal" content="${portal}"><button id="outside">Extérieur</button><avereo-account-menu ${attributes}>${content}</avereo-account-menu>`, { url, runScripts: 'outside-only', pretendToBeVisual: true });
   dom.window.fetch = async (url, options) => {
     if (url.startsWith(portal + '/api/v1/me/preferences')) {
       assert.equal(options.credentials, 'include');
@@ -65,6 +65,68 @@ function fixture({ portal = 'https://connect-preprod.avereo.fr', content = '', a
   const menu = dom.window.document.querySelector('avereo-account-menu');
   return { dom, menu, root: menu.shadowRoot };
 }
+
+test('Informations communes avant connexion, ouverture locale, fermeture et retour au clavier', () => {
+  const { dom, menu, root } = fixture({ attributes: 'signed-out' });
+  const dialog = root.querySelector('.terms-dialog');
+  dialog.showModal = () => { dialog.open = true; };
+  dialog.close = () => { dialog.open = false; dialog.dispatchEvent(new dom.window.Event('close')); };
+  const privacy = root.querySelector('nav > a.privacy');
+  assert.equal(privacy.href, 'https://preprod.avereo.fr/politique-de-confidentialite');
+  assert.equal(privacy.rel, 'noopener noreferrer');
+  assert.equal(privacy.target, '_blank');
+  const publicItems = root.querySelector('style').textContent.match(/:host\(\[signed-out\]\) nav > :not\(([^)]*)\)/)[1].split(',');
+  for (const selector of ['.legal', '.privacy', '.terms']) assert.ok(publicItems.includes(selector));
+  root.querySelector('.trigger').click();
+  root.querySelector('.terms-button').click();
+  assert.equal(menu.open, false);
+  assert.equal(dialog.open, true);
+  assert.match(dialog.textContent, /CGU à publier/);
+  assert.doesNotMatch(dialog.textContent, /Rapport Light|DPE/);
+  dialog.querySelector('button').click();
+  assert.equal(dialog.open, false);
+  assert.equal(root.activeElement, root.querySelector('.trigger'));
+  dom.window.close();
+});
+
+test('Recherche et Développements utilisent le portail CONNECT du même environnement', () => {
+  const preprod = 'https://connect-preprod.avereo.fr';
+  const production = 'https://connect.avereo.fr';
+  const local = 'http://127.0.0.1:8080';
+  for (const [url, portal, expected] of [
+    ['https://recherche-preprod.avereo.fr/', preprod + '/', preprod],
+    ['https://recherche.avereo.fr/', production, production],
+    ['https://projet-preprod.avereo.fr/developpements/', production, null],
+    ['https://recherche.avereo.fr/', preprod, null],
+    ['https://recherche-preprod.avereo.fr/', '', null],
+    ['https://recherche-preprod.avereo.fr/', preprod + '/redirect', null],
+    ['https://recherche-preprod.avereo.fr/', preprod + '?next=foo', null],
+    ['https://recherche.avereo.fr/', 'https://other.avereo.fr', null],
+    ['https://recherche.avereo.fr/', 'https://user@connect.avereo.fr', null],
+    ['http://localhost:5173/', '', local],
+    ['http://localhost:5173/', production, null],
+  ]) {
+    const {dom, menu, root} = fixture({ url, portal, attributes: 'connect-only local-portal="' + local + '"' });
+    assert.equal(menu.portal, expected, url + ' / ' + portal);
+    assert.equal(root.querySelector('.account').hidden, !expected);
+    assert.equal(root.querySelector('.logout').hidden, !expected);
+    assert.equal(root.querySelector('.applications').getAttribute('href'), expected && expected + '/');
+    if (expected === production) assert.equal(root.querySelector('.privacy').href, 'https://www.avereo.fr/politique-de-confidentialite');
+    dom.window.close();
+  }
+});
+
+test('Un menu sans sauvegarde ignore même les commandes présentes dans le document', () => {
+  const { dom, root } = fixture({ attributes: 'no-missions no-save', content: '<button data-avereo-save="local" data-avereo-proxy></button>' });
+  for (const kind of ['local', 'online']) {
+    const control = root.querySelector('[data-action="' + kind + '"]');
+    assert.equal(control.hidden, true);
+    assert.equal(control.getAttribute('aria-disabled'), 'true');
+  }
+  assert.equal(root.querySelector('.missions').disabled, true);
+  assert.equal(root.querySelector('.logout').getAttribute('href'), '/connect/logout.php');
+  dom.window.close();
+});
 
 test('le modèle public ne remplace jamais le médaillon personnel connecté', async () => {
   const {dom, menu, root} = fixture({badge:'É2A'});

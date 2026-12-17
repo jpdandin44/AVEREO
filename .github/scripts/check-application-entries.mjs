@@ -11,7 +11,7 @@ const read = file => readFileSync(join(root, file), 'utf8');
 const menuScript = /<script\b[^>]*\bsrc=["']\/account-menu\.js["']/i;
 const stripComments = text => text.replace(/<!--[\s\S]*?-->|\{\/\*[\s\S]*?\*\/\}/g, '');
 
-export function verifyEntry(app, entry, page, code, pending = []) {
+export function verifyEntry(app, entry, page, code, pending = [], shared = '') {
   const key = app.id + '/' + entry.id;
   const source = stripComments(page);
   const component = stripComments(code);
@@ -23,7 +23,10 @@ export function verifyEntry(app, entry, page, code, pending = []) {
     return [];
   }
   const tags = component.match(/<avereo-account-menu\b[^>]*>/g) ?? [];
-  const loaded = app.sourceBundled ? /import ['"][^'"]*\/shared\/account-menu\.js['"]/.test(source) : menuScript.test(source);
+  const bundled = /import ['"][^'"]*\/shared\/account-menu\.js['"]/;
+  const loaded = entry.bundled
+    ? source.includes('/' + entry.component.replace(/^frontend\//, '')) && bundled.test(component)
+    : app.sourceBundled ? bundled.test(source) : menuScript.test(source);
   if (!loaded || !tags.length) gaps.push('account');
   const capabilities = entry.module ? app.moduleCapabilities?.[entry.module] : app.capabilities;
   assert.ok(capabilities, key + ' : capacités non déclarées');
@@ -35,8 +38,21 @@ export function verifyEntry(app, entry, page, code, pending = []) {
     assert.match(component, /logout-path="\/light\/exit\.php"/, 'Sortie Light incorrecte');
     assert.doesNotMatch(component, /data-avereo-save|\/connect\/logout\.php|Mes projets/, 'Action Full dans Light');
   }
-  if (!/politique-de-confidentialite/.test(component)) gaps.push('privacy');
-  if (!/Conditions d[’']utilisation|conditions-generales-d-utilisation/i.test(component)) gaps.push('terms');
+  if (key === 'projet/developments') {
+    assert.match(source, /<meta name="avereo-local-shell"/);
+    assert.match(tags[0] ?? '', /\bno-save\b/);
+    assert.match(tags[0] ?? '', /\bconnect-only\b/);
+    assert.doesNotMatch(component, /data-avereo-save|slot="(?:items|administration)"/);
+  }
+  if (key === 'recherche/main') {
+    assert.match(tags[0] ?? '', /\bconnect-only\b/);
+    assert.doesNotMatch(component, /https:\/\/connect\.avereo\.fr/);
+    assert.match(component, /menu\.portal/);
+  }
+  // Light also keeps its own footer and service-specific notice after sign-out.
+  const common = loaded && tags.length && key !== 'rapport/light' ? shared : '';
+  if (!/politique-de-confidentialite/.test(component + common)) gaps.push('privacy');
+  if (!/Conditions d[’']utilisation|conditions-generales-d-utilisation/i.test(component + common)) gaps.push('terms');
   assert.deepEqual(gaps, pending, key + ' : écart du menu ou des informations d’usage, constat ' + gaps.join(', '));
   return gaps;
 }
@@ -48,6 +64,7 @@ export function checkInventory(manifest, files, readText = read) {
   const paths = new Set();
   const ids = new Set();
   const pending = manifest.pendingReview;
+  const shared = readText(manifest.source);
   for (const app of manifest.applications) {
     assert.ok(app.entries?.length, app.id + ' : aucune entrée contrôlée');
     for (const entry of app.entries) {
@@ -58,7 +75,7 @@ export function checkInventory(manifest, files, readText = read) {
       ids.add(key);
       const html = readText(prefix + file);
       const code = entry.component ? readText(prefix + app.id + '/' + entry.component) : html;
-      verifyEntry(app, entry, html, code, pending[key]);
+      verifyEntry(app, entry, html, code, pending[key], shared);
     }
   }
   for (const id of Object.keys(pending)) assert.ok(ids.has(id), 'Réserve sans entrée : ' + id);
@@ -76,10 +93,12 @@ export function checkInventory(manifest, files, readText = read) {
       assert.ok(paths.has(relative) || technical[relative], 'Entrée non déclarée : ' + relative);
     }
   }
-  const shared = readText(manifest.source);
-  for (const link of ['/#profile', 'https://connect.avereo.fr/mentions-legales', 'https://connect-preprod.avereo.fr/mentions-legales']) {
+  for (const link of ['/#profile', 'https://connect.avereo.fr/mentions-legales', 'https://connect-preprod.avereo.fr/mentions-legales',
+    'https://www.avereo.fr/politique-de-confidentialite', 'https://preprod.avereo.fr/politique-de-confidentialite']) {
     assert.ok(shared.includes(link), 'Destination commune absente : ' + link);
   }
+  assert.match(shared, /<a class="privacy"[^>]+>Politique de confidentialité<\/a>/);
+  assert.match(shared, /<button [^>]+>Conditions d’utilisation<\/button>/);
   return { applications: apps.length, entries: ids.size, pending: Object.keys(pending).length };
 }
 

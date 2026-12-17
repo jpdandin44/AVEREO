@@ -53,6 +53,8 @@ test('Light sur ordinateur et mobile, compte et retrait de session sans requête
     await menu.locator('nav').waitFor();
     assert.equal(await menu.locator('.account').getAttribute('href'), portal + '/#profile');
     assert.equal(await menu.locator('.applications').getAttribute('href'), portal + '/');
+    assert.equal(await menu.getByRole('link', {name:'Politique de confidentialité'}).count(), 1);
+    assert.equal(await menu.locator('.privacy').getAttribute('href'), 'https://preprod.avereo.fr/politique-de-confidentialite');
     assert.equal(await menu.locator('.legal').getAttribute('href'), portal + '/mentions-legales');
     assert.equal(await menu.locator('[data-action="logout"]').getAttribute('aria-disabled'), 'false');
     assert.equal(await menu.getByRole('button', { name: /Enregistrer|Missions/ }).count(), 0);
@@ -62,6 +64,7 @@ test('Light sur ordinateur et mobile, compte et retrait de session sans requête
       await area.getByRole('button', { name: 'Conditions d’utilisation' }).click();
       await dialog.waitFor();
       assert.match(await dialog.innerText(), /CGU à publier/);
+      assert.match(await dialog.innerText(), /DPE/);
       assert.equal(await dialog.evaluate(el => el.scrollTop), 0);
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'hidden' });

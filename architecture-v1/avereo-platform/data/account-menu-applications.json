@@ -44,7 +44,7 @@
       "entries": [
         {"id": "main", "source": "frontend/index.html", "component": "frontend/src/App.jsx", "output": "index.html", "frame": "legacy-app.html"},
         {"id": "editor", "source": "frontend/public/legacy-app.html", "output": "legacy-app.html"},
-        {"id": "developments", "source": "frontend/developments.html", "component": "frontend/src/developments/DevelopmentWorkspace.jsx"}
+        {"id": "developments", "source": "frontend/developments.html", "component": "frontend/src/developments/hosted-entry.jsx", "module": "developments", "bundled": true}
       ],
       "publicDirectories": [
         "architecture-v1/avereo-app-projet/frontend/public"
@@ -58,6 +58,10 @@
         "logout",
         "missions"
       ],
+      "modules": ["developments"],
+      "moduleCapabilities": {
+        "developments": ["account", "applications", "logout"]
+      },
       "workspaceScope": "Dossiers et préférences natifs de Projet"
     },
     {
@@ -210,22 +214,7 @@
     "rapport/data/rga/france.html": "Fond de carte de consultation RGA",
     "rapport/data/rga/haute-garonne.html": "Fond de carte de consultation RGA"
   },
-  "pendingReview": {
-    "vision/main": ["privacy", "terms"],
-    "connect/main": ["privacy", "terms"],
-    "connect/portal": ["terms"],
-    "projet/editor": ["privacy", "terms"],
-    "projet/developments": ["account", "privacy", "terms"],
-    "rapport/main": ["privacy", "terms"],
-    "rapport/rga": ["privacy", "terms"],
-    "rapport/map": ["privacy", "terms"],
-    "coupe/editor": ["privacy", "terms"],
-    "thermo/main": ["privacy", "terms"],
-    "drone/main": ["privacy", "terms"],
-    "recherche/main": ["privacy", "terms"],
-    "passeport-immo/main": ["privacy", "terms"],
-    "saisie-unique/offline": ["privacy", "terms"]
-  },
+  "pendingReview": {},
   "deferred": [],
   "commonDestinations": {
     "account": "CONNECT /#profile",

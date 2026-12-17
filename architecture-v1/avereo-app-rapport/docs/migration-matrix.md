@@ -15,7 +15,7 @@ tags:
 
 ## 17 décembre — Accès au compte depuis Light
 
-Le [correctif de navigation](essai-rapport-light.md#compte-et-informations-de-light) ne change ni schéma, ni habilitation, ni cookie. Pour annuler cette seule correction, restaurer le paquet Rapport antérieur après décision du responsable, en conservant CONNECT, les réglages privés et les dossiers.
+Le [correctif de navigation](essai-rapport-light.md#compte-et-informations-de-light) et son intégration au menu partagé ne changent ni schéma, ni habilitation, ni cookie. Pour annuler cette seule correction, restaurer le paquet Rapport antérieur après décision du responsable, en conservant CONNECT, les réglages privés et les dossiers.
 
 ## 17 décembre — Rapport Light depuis CONNECT
 
