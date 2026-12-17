@@ -464,6 +464,8 @@ Mes projets revient à la liste native avec sauvegarde du brouillon avant sortie
 
 Dans **Rapports sauvegardés en ligne**, les cinq derniers dossiers sont visibles. Le menu **Afficher** permet d’en voir jusqu’à cinquante. La recherche par référence, titre ou adresse porte aussi sur les dossiers plus anciens accessibles au compte. Si un brouillon existe, sélectionner **Ouvrir** place en haut de la liste la confirmation, l’export JSON et l’annulation. [Contrat de recherche](api/README.md#recherche-des-sauvegardes-en-ligne). [Aperçu sur données fictives](docs/illustrations/rapports-en-ligne.png).
 
+**Supprimer** (version 2.3.0) retire la copie en ligne d’un dossier, après une confirmation qui précise que l’action est définitive. Le bouton est grisé si le profil du compte n’a pas l’action « delete ». Le brouillon du navigateur et les JSON téléchargés ne sont pas touchés ; si le brouillon était lié au dossier supprimé, il est détaché pour que son prochain enregistrement ne recrée pas la copie. Les originaux de photos privés (stockage désactivé par défaut) ne sont pas effacés par cette action : leur procédure d’effacement reste à décider (voir `database/migrations/003_photo_originals.sql`).
+
 ## Habilitations par organisation — candidat local
 
 [Exporter un rapport en JSON depuis les dossiers autorisés](../../docs/administration-acces-exports.md).

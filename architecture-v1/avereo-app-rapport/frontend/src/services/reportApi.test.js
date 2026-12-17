@@ -1,6 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadOnlineReport, saveOnlineReport, downloadOnlineReport } from './reportApi.js';
+import { loadOnlineReport, saveOnlineReport, downloadOnlineReport, deleteOnlineReport } from './reportApi.js';
+
+test('la suppression appelle DELETE sur ce seul dossier, avec le jeton et le signal d’annulation', async t => {
+  const controller = new AbortController();
+  let appel;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    appel = { url, ...options };
+    return new Response(JSON.stringify({ ok: true, deleted: true }));
+  });
+  assert.equal(await deleteOnlineReport('a'.repeat(32), 'jeton-local-fictif', { signal: controller.signal }), true);
+  assert.equal(appel.method, 'DELETE');
+  assert.ok(appel.url.endsWith(`reports.php?id=${'a'.repeat(32)}`));
+  assert.equal(appel.headers.Authorization, 'Bearer jeton-local-fictif');
+  assert.equal(appel.credentials, 'same-origin');
+  assert.equal(appel.signal, controller.signal);
+  assert.equal(appel.body, undefined);
+});
+test('un identifiant invalide n’envoie aucune requête', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => new Response('{}'));
+  for (const id of ['', undefined, '../x', 'A'.repeat(32), 'a'.repeat(31), `${'a'.repeat(32)}&all=1`]) {
+    await assert.rejects(deleteOnlineReport(id, ''), /invalide/);
+  }
+  assert.equal(fetchMock.mock.callCount(), 0);
+});
+test('un dossier déjà absent ou d’un autre compte n’est pas présenté comme supprimé', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ ok: true, deleted: false })));
+  await assert.rejects(deleteOnlineReport('a'.repeat(32), ''), /rien n’a été supprimé/);
+});
+test('un refus du serveur garde son message et son code', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ ok: false, error: 'profile_action_refused', message: 'Cette action n’est pas autorisée par le profil de votre compte.' }), { status: 403 }));
+  await assert.rejects(deleteOnlineReport('a'.repeat(32), ''), error => error.status === 403 && error.code === 'profile_action_refused' && /profil/.test(error.message));
+});
 
 test('sans réseau, une erreur lisible marquée « network » ; une annulation reste une annulation', async t => {
   t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('Failed to fetch'); });
