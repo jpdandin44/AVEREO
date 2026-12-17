@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FileText, MapPin, ArrowRight } from 'lucide-react';
+import { validLightSession } from './light/lightSession.js';
 import './reportModes.css';
 
 const Light = React.lazy(() => import('./light/LightMode.jsx'));
 
-export default function ReportModes({ Full, hosted = false }) {
+export default function ReportModes({ Full, hosted = false, deniedInfo }) {
   const [access, setAccess] = useState(null);
   const refresh = useRef(null);
   useEffect(() => {
@@ -17,7 +18,7 @@ export default function ReportModes({ Full, hosted = false }) {
       try {
         const response = await fetch(hosted ? '/light/session.php' : '/api/rapport-modes', { cache: 'no-store', signal: controller.signal });
         const data = response.ok && await response.json();
-        if (hosted && (data.light !== true || data.full !== false)) throw new Error();
+        if (hosted && !validLightSession(data, location.origin)) throw new Error();
         if (!data.session || (data.light !== true && data.full !== true)) throw new Error();
         if (controller !== current) return;
         setAccess(previous => {
@@ -46,10 +47,10 @@ export default function ReportModes({ Full, hosted = false }) {
   if (!access) return <p role="status">Vérification de l’accès à Rapport…</p>;
   if (access.denied) return <main className="report-choice"><h1>Accès à Rapport indisponible</h1>
     <p role="alert">Vérifie ta session et tes droits dans CONNECT.</p>
-    <button className="button secondary" onClick={() => refresh.current()}>Réessayer</button></main>;
+    <button className="button secondary" onClick={() => refresh.current()}>Réessayer</button>{deniedInfo}</main>;
 
   if (hosted) return <React.Suspense fallback={<p>Ouverture de Rapport Light…</p>}>
-    <Light key={access.session} hostedAppearance={access.appearance} />
+    <Light key={access.session} hostedAppearance={access.appearance} portal={access.portal} />
   </React.Suspense>;
 
   const light = access.light === true ? () => refresh.current('light') : undefined;

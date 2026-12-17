@@ -8,6 +8,7 @@ import data from '../../preview/light/cases.json';
 import PointRisks from './PointRisks.jsx';
 import FreeSearch from './FreeSearch.jsx';
 import './light.css';
+import LightAccount from './LightAccount.jsx';
 
 const [house, block] = data.cases;
 const references = ['https://www.oph31.fr/nos-logements/achat/maison/martres-tolosane-31220/a-vendre-maison-t3-martrestolosane-ref-00930006/', 'https://www.fondationlecorbusier.fr/oeuvre-architecture/realisations-unite-dhabitation-marseille-france-1945-1952/'];
@@ -89,10 +90,10 @@ function Visit({ sample }) {
 function Masthead({ appearance, choose, onFull }) {
   const [unavailable, setUnavailable] = useState(false);
   return <header className="masthead">
-    <div className="identity">
+    {choose && <div className="identity">
       <img src="/light/avereo.png" width="180" height="56" alt="AVEREO"/>
       <span>Rapport Light</span>
-    </div>
+    </div>}
     <div className="preview-tools">
       {onFull && <button type="button" onClick={onFull}>Rapport Full</button>}
       {appearance.secondary && <div className="club-mark">
@@ -110,7 +111,7 @@ function Masthead({ appearance, choose, onFull }) {
   </header>;
 }
 
-export default function LightMode({ onFull, hostedAppearance }) {
+export default function LightMode({ onFull, hostedAppearance, portal }) {
   const hosted = import.meta.env.MODE !== 'rapport-local';
   const [appearance, setAppearance] = useState(() => previewAppearance(hosted ? '#' + hostedAppearance : location.hash));
   useEffect(() => {
@@ -142,6 +143,7 @@ export default function LightMode({ onFull, hostedAppearance }) {
         <a href="https://rnb.beta.gouv.fr/" target="_blank" rel="noreferrer">RNB</a>
         <a href="https://bdnb.io/" target="_blank" rel="noreferrer">BDNB</a>
         <a href="https://data.ademe.fr/datasets/dpe03existant" target="_blank" rel="noreferrer">ADEME · existant depuis juillet 2021</a></div>
+      {hosted && <LightAccount portal={portal}/>}
     </footer>
   </main>;
 }

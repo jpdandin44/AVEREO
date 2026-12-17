@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 17 décembre — Entrée de consultation
+
+L’entrée Light de Rapport 2.4.0 omettait le menu partagé. Le [correctif](essai-rapport-light.md#compte-et-informations-de-light) contrôle le composant livré et vérifie le portail retourné par la session. Le masquage des commandes de sauvegarde dépend de la structure interne du bandeau commun. Rejouer le test navigateur à chaque évolution de ce composant. Les textes légaux du portail restent à vérifier séparément.
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 

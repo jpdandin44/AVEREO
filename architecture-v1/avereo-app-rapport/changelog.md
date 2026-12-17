@@ -12,6 +12,10 @@ tags:
   - changelog
 ---
 
+## 17 décembre — Mon compte dans Rapport Light (2.4.1, candidat local)
+
+Rétablissement du menu commun du générateur sur l’entrée Light. Ajout des liens légaux et de la notice de consultation, avec [contrôles de navigation et de session](docs/essai-rapport-light.md#compte-et-informations-de-light).
+
 ## 17 décembre — Rapport Light depuis CONNECT (2.4.0, candidat local)
 
 Ajout de l’entrée protégée, du service PHP de rapprochement à partir du repère, du contrôle de session et des tests croisés avec le portail. Le candidat 2.4.0 reprend la suppression des dossiers en ligne de Full introduite en 2.3.0. Light reste limité à la consultation sans accès aux dossiers. Livraison privée à qualifier.

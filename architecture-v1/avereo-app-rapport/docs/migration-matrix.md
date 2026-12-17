@@ -13,6 +13,10 @@ tags:
   - fonctionnalites
 ---
 
+## 17 décembre — Accès au compte depuis Light
+
+Le [correctif de navigation](essai-rapport-light.md#compte-et-informations-de-light) ne change ni schéma, ni habilitation, ni cookie. Pour annuler cette seule correction, restaurer le paquet Rapport antérieur après décision du responsable, en conservant CONNECT, les réglages privés et les dossiers.
+
 ## 17 décembre — Rapport Light depuis CONNECT
 
 Le paquet ajoute une entrée au générateur existant et réutilise le catalogue CONNECT sans migration des dossiers ou du schéma. Les [réglages et le retour arrière](essai-rapport-light.md#préproduction) restent des opérations privées.

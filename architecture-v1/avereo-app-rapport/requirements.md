@@ -17,6 +17,8 @@ tags:
 
 Réserver l’entrée Light à une session CONNECT autorisée dans l’organisation de recette. Fermer en cas de perte du droit. La consultation ne doit initialiser ni éditeur, ni sauvegarde, ni accès aux dossiers Full. L’accès à la carte RGA autonome reste indépendant.
 
+Toute nouvelle entrée web du générateur doit charger le menu AVEREO. Pour Light, contrôler le profil du même environnement, la sortie limitée à Light, l’absence de Missions et de sauvegarde ainsi que l’accès aux informations d’usage. Distinguer une notice de consultation de CGU publiées. Voir le [contrôle de recette](docs/essai-rapport-light.md#compte-et-informations-de-light).
+
 ## 16 décembre — Rapport Light et Full en local
 
 Réserver le droit applicatif `rapport-light` à la consultation Light, à contenu technique identique pour tous les métiers. Aucun droit sur les dossiers, les observations, les exports ou les autres applications ne découle de cette autorisation. Les droits indépendants doivent rester séparés. En Full, afficher les données BDNB et DPE sur demande au point confirmé sans enrichir automatiquement les fichiers du dossier. Les deux parcours appliquent les mêmes réserves sur le bâtiment et le logement.
