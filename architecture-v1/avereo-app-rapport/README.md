@@ -17,7 +17,7 @@ tags:
 
 Le [guide de recette](docs/essai-rapport-light.md) décrit le lancement du paquet local et les conditions du test privé depuis CONNECT. Le générateur contient une entrée de consultation protégée. Elle reste fermée sans configuration et droit dédiés.
 
-Sur le paquet 2.4.1, **Mon compte** ouvre le profil CONNECT. Les [informations d’usage](docs/essai-rapport-light.md#compte-et-informations-de-light) sont aussi accessibles en pied de page.
+Sur le candidat commun 2.5.0, **Mon compte** ouvre le profil CONNECT. Les [informations d’usage](docs/essai-rapport-light.md#compte-et-informations-de-light) sont aussi accessibles en pied de page.
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 

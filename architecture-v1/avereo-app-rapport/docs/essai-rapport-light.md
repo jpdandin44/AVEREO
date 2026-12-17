@@ -40,7 +40,7 @@ Le 17 décembre, les contrôles locaux couvrent le lancement, les refus et le re
 
 ### Compte et informations de Light
 
-Depuis le correctif du paquet protégé 2.4.1, ouvrir **Mon compte** en bas à gauche, puis **Mon compte** pour afficher le profil ou **Mes applications** pour le catalogue. Le portail provient de la session PHP. Les deux ports du test local utilisent les emplacements de liens du composant commun. **Se déconnecter de Light** demande confirmation, quitte la consultation et revient à CONNECT. La session du portail reste ouverte. Pour terminer aussi cette session, se déconnecter dans CONNECT.
+Sur le candidat commun 2.5.0, ouvrir **Mon compte** en bas à gauche, puis **Mon compte** pour afficher le profil ou **Mes applications** pour le catalogue. Le portail provient de la session PHP. Les deux ports du test local utilisent les emplacements de liens du composant commun. **Se déconnecter de Light** demande confirmation, quitte la consultation et revient à CONNECT. La session du portail reste ouverte. Pour terminer aussi cette session, se déconnecter dans CONNECT.
 
 Les mentions légales et la politique de confidentialité renvoient aux pages de préproduction utilisées par CONNECT. Le [menu partagé](../../avereo-platform/docs/fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte) et le pied de page ouvrent la même notice **Conditions d’utilisation**. Elle précise la portée de l’adresse, du repère et des DPE ainsi que les échanges avec les fournisseurs. **CGU à publier** reste visible en attendant un texte validé. La notice ne recueille aucun consentement.
 
@@ -185,7 +185,7 @@ Le mode distinct `connect` exige une configuration PHP privée hors dépôt indi
 
 ## Préproduction
 
-La première installation conjointe de CONNECT 2.2.0 et Rapport 2.4.0 a permis un essai privé le 17 décembre. La tuile et le parcours de consultation ont été essayés, avec une réserve sur le compte et les informations légales. Le correctif 2.4.1 concerne uniquement Rapport et reste à livrer après accord. Conserver les réglages existants. La procédure d’installation conjointe ci-dessous concerne une première mise en place.
+La première installation conjointe de CONNECT 2.2.0 et Rapport 2.4.0 a permis un essai privé le 17 décembre. La tuile et le parcours de consultation ont été essayés, avec une réserve sur le compte et les informations légales. La [PR commune nº 259](https://github.com/jpdandin44/AVEREO/pull/259) intègre le correctif 2.4.1 à Rapport 2.5.0. Aucune livraison intermédiaire de 2.4.1 n’est prévue. Le [catalogue](../../avereo-platform/data/versions.json) donne les versions candidates pour chaque application. Conserver les réglages existants. La procédure d’installation conjointe ci-dessous concerne une première mise en place.
 
 ### Conditions et sécurité des données
 

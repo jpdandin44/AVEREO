@@ -12,7 +12,11 @@ tags:
   - changelog
 ---
 
-## 17 décembre — Mon compte dans Rapport Light (2.4.1, candidat local)
+## 17 décembre — Menu commun et Rapport Light (2.5.0, candidat local)
+
+Le [menu partagé](../avereo-platform/docs/fonctionnalites-communes.md#informations-dutilisation-dans-mon-compte) couvre Full, les entrées RGA et Light avec sa notice dédiée. La PR commune inclut le correctif intermédiaire 2.4.1.
+
+## 17 décembre — Mon compte dans Rapport Light (2.4.1, étape intermédiaire)
 
 Rétablissement du menu commun du générateur sur l’entrée Light. Ajout des liens légaux et de la notice de consultation, avec [contrôles de navigation et de session](docs/essai-rapport-light.md#compte-et-informations-de-light).
 

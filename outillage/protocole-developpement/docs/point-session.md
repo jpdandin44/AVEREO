@@ -12,9 +12,13 @@ tags: [developpement, reprise, cockpit]
 
 # Point de session — protocole commun
 
+## 17 décembre 2026 — Regroupement pour la revue sur main
+
+La [PR nº 259](https://github.com/jpdandin44/AVEREO/pull/259) réunit le correctif de Rapport Light de la nº 257, les contrôles communs de la nº 258 et le menu des dix applications. Une seule fusion est à examiner. La version 2.5.0 de Rapport inclut le correctif intermédiaire 2.4.1. La préproduction et la production restent soumises à des décisions distinctes.
+
 ## 17 décembre 2026 — Contrôles communs AVEREO
 
-La recette de Rapport Light a révélé une entrée secondaire dépourvue du menu commun. Le [protocole](../skills/developpement-github-cockpit/references/protocole.md#applications-avereo) impose désormais un inventaire et des vérifications par entrée. Le [suivi](pilotage/suivi-chantier.json#controlesApplications20261217) distingue cette itération du chantier initial. Contrôler la PR dédiée et les réserves de chaque application avant tout passage. Aucune livraison applicative dans ce lot.
+La recette de Rapport Light a révélé une entrée secondaire dépourvue du menu commun. Le [protocole](../skills/developpement-github-cockpit/references/protocole.md#applications-avereo) impose désormais un inventaire et des vérifications par entrée. Dans le [suivi](pilotage/suivi-chantier.json), la clé `controlesApplications20261217` distingue cette itération du chantier initial. Le relevé initial des réserves précède le regroupement. Vérifier les contenus réels avant tout passage.
 
 Le [protocole](../skills/developpement-github-cockpit/references/protocole.md) et le [skill](../skills/developpement-github-cockpit/SKILL.md) sont créés et installés pour l'utilisateur. Le cycle présente quatre phases : Cadrage, Développement local, Préproduction et Mise en production. La règle commune et ses modèles sont actualisés à la demande du responsable. Les trois anciennes étapes sont conservées en instantané avec leur mapping ; aucun accord humain n’est renuméroté. Les contrôles et les accords humains sont distincts. La règle 23 des consignes globales demande l'utilisation du skill pour les lots de développement et leurs reprises.
 

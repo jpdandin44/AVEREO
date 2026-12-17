@@ -16,15 +16,17 @@ tags: [cockpit, derive]
 | Étape | Contrôle |
 | --- | --- |
 | Cadrage | Toutes les applications AVEREO et leurs entrées secondaires. |
-| Développement local | Inventaire et contrôleur vérifiés. Revue humaine en attente. |
+| Développement local | Rapport Light, contrôles et menu commun regroupés. Revue humaine en attente. |
 | Préproduction | Non engagée |
 | Mise en production | Non engagée |
 
 - 10 applications construites et 17 entrées inventoriées, dont des écrans secondaires et intégrés.
-- 40 tests du menu et des entrées, 21 tests du protocole et de son suivi réussis.
-- 14 entrées comportent des réserves historiques dans le relevé statique. Vérifier les contenus réels et traiter les écarts avant les passages concernés.
+- Le contrôle initial signalait 14 entrées. Après intégration du menu, aucune réserve de détection ne subsiste. Les tests de navigation utilisent une identité fictive.
+- 43 tests du menu et des entrées, 21 tests du protocole et de son suivi réussis.
 
-Examiner les contrôles et les réserves du manifeste. La PR commune dépend du correctif Light nº 257. Aucune livraison applicative.
+Revoir la PR unique nº 259 vers main et contrôler les conditions de recette avant toute livraison. Les CGU restent à publier. La disponibilité des pages, les autorisations et la révocation restent à vérifier en situation réelle.
+
+https://github.com/jpdandin44/AVEREO/pull/259
 
 ## Historique du socle initial
 

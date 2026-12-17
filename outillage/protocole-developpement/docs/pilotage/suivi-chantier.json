@@ -460,8 +460,8 @@
   "controlesApplications20261217": {
     "stage": "local",
     "status": "awaiting_review",
-    "branch": "feat/controles-communs-avereo",
-    "base": "a6c160fc1e953c5d0845a40ac8fa77f00a30ee2b",
+    "branch": "feat/menu-commun-avereo-p1",
+    "base": "08bddc1fb65e966f421d72a04743c65267476815",
     "phases": [
       {
         "label": "Cadrage",
@@ -469,7 +469,7 @@
       },
       {
         "label": "Développement local",
-        "status": "Inventaire et contrôleur vérifiés. Revue humaine en attente."
+        "status": "Rapport Light, contrôles et menu commun regroupés. Revue humaine en attente."
       },
       {
         "label": "Préproduction",
@@ -480,11 +480,13 @@
         "status": "Non engagée"
       }
     ],
-    "nextAction": "Examiner les contrôles et les réserves du manifeste. La PR commune dépend du correctif Light nº 257. Aucune livraison applicative.",
+    "nextAction": "Revoir la PR unique nº 259 vers main et contrôler les conditions de recette avant toute livraison. Les CGU restent à publier. La disponibilité des pages, les autorisations et la révocation restent à vérifier en situation réelle.",
     "checks": [
       "10 applications construites et 17 entrées inventoriées, dont des écrans secondaires et intégrés.",
-      "40 tests du menu et des entrées, 21 tests du protocole et de son suivi réussis.",
-      "14 entrées comportent des réserves historiques dans le relevé statique. Vérifier les contenus réels et traiter les écarts avant les passages concernés."
-    ]
+      "Le contrôle initial signalait 14 entrées. Après intégration du menu, aucune réserve de détection ne subsiste. Les tests de navigation utilisent une identité fictive.",
+      "43 tests du menu et des entrées, 21 tests du protocole et de son suivi réussis."
+    ],
+    "baseBranch": "main",
+    "prUrl": "https://github.com/jpdandin44/AVEREO/pull/259"
   }
 }
