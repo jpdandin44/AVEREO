@@ -151,6 +151,40 @@ for a in thermo drone recherche projet; do
   fi
 done
 
+# Filtre commun avant dépôt de l'artefact. Aucun secret ni service externe.
+lot="$T/paquet vision"
+chargeur="$lot/racine/api/lib/config.php"
+source_vision="$racine_depot/architecture-v1/avereo-app-vision/frontend/public/api/lib/config.php"
+mkdir -p "$(dirname "$chargeur")"
+controler_paquet() { bash "$S/verifier-paquet.sh" "$1" "$lot" > "$T/filtre.log" 2>&1; }
+
+verifier "Vision : chargeur manquant refusé" '! controler_paquet vision'
+cp "$source_vision" "$chargeur"
+verifier "Vision : chargeur versionné accepté" 'controler_paquet vision'
+verifier "Autre application : même fichier refusé" '! controler_paquet rapport'
+verifier "Vision : référence Git absente refusée" '! GITHUB_SHA=0000000000000000000000000000000000000000 controler_paquet vision'
+echo 'valeur-fictive-a-ne-pas-afficher' >> "$chargeur"
+verifier "Vision : chargeur modifié refusé sans afficher son contenu" \
+  '! controler_paquet vision && ! grep -Fq valeur-fictive-a-ne-pas-afficher "$T/filtre.log"'
+rm "$chargeur"
+ln -s "$source_vision" "$chargeur"
+verifier "Vision : lien vers le vrai chargeur refusé" '! controler_paquet vision'
+rm "$chargeur"
+cp "$source_vision" "$chargeur"
+for nom in config.php api/config.php api/lib/Config.php .env .env.local cle.key certificat.pem; do
+  cp "$source_vision" "$lot/racine/$nom"
+  verifier "Vision : fichier supplémentaire $nom refusé" '! controler_paquet vision'
+  rm "$lot/racine/$nom"
+done
+verifier "Vision : paquet intact accepté après les refus" 'controler_paquet vision'
+rm "$chargeur"
+verifier "Autre application : aucune dépendance au chargeur Vision" 'controler_paquet rapport'
+ln -s "$T" "$lot/racine/lien"
+verifier "Autre application : lien vers un dossier refusé" '! controler_paquet rapport'
+rm "$lot/racine/lien"
+touch "$lot/racine/.env"
+verifier "Autre application : fichier d’environnement refusé" '! controler_paquet rapport'
+
 # Vision reprend les protections de la chaîne, y compris au retour arrière.
 vision="$T/vision-preprod.avereo.fr"
 mkdir -p "$vision/api"

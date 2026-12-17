@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/scripts/o2switch/construire.sh'
+      - '.github/scripts/o2switch/verifier-paquet.sh'
       - 'architecture-v1/avereo-app-passeport-immo/**'
       - 'architecture-v1/avereo-platform/shared/report-volumes.*'
       - '.github/scripts/prepare-report-volumes.mjs'
@@ -14,6 +15,7 @@ on:
   pull_request:
     paths:
       - '.github/scripts/o2switch/construire.sh'
+      - '.github/scripts/o2switch/verifier-paquet.sh'
       - 'architecture-v1/avereo-app-passeport-immo/**'
       - 'architecture-v1/avereo-platform/shared/report-volumes.*'
       - '.github/scripts/prepare-report-volumes.mjs'

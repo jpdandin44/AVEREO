@@ -103,10 +103,5 @@ case "$application" in
   *) echo "Application inconnue : $application" >&2; exit 2 ;;
 esac
 
-# Aucune configuration privée ni fichier d'environnement ne doit partir dans un paquet publié.
-interdits="$(find "$paquet" -type f \( -name 'config.php' -o -name '.env' -o -name '.env.*' -o -name '*.key' -o -name '*.pem' \) ! -name '*.example*' -print)"
-if [ -n "$interdits" ]; then
-  printf 'Fichiers interdits dans le paquet :\n%s\n' "$interdits" >&2
-  exit 1
-fi
+bash "$depot/.github/scripts/o2switch/verifier-paquet.sh" "$application" "$paquet"
 echo "Paquet $application prêt : $(find "$paquet" -type f | wc -l) fichiers"

@@ -11,6 +11,8 @@ on:
       - .github/scripts/check-account-menu.mjs
       - .github/scripts/check-application-entries.mjs
       - architecture-v1/avereo-platform/shared/account-menu.js
+      - .github/scripts/o2switch/construire.sh
+      - .github/scripts/o2switch/verifier-paquet.sh
       - .github/workflows/ci-vision.yml
       - .github/workflows/deploy-vision-o2switch.yml
 
@@ -43,5 +45,5 @@ jobs:
           php-version: '8.3'
           extensions: pdo_mysql
           coverage: none
-      - name: Tests, build et validation sans secret
-        run: bash architecture-v1/avereo-app-vision/deploiement/verifier-candidat.sh
+      - name: Tester Vision et contrôler le paquet avec la chaîne de livraison
+        run: bash .github/scripts/o2switch/construire.sh vision "$RUNNER_TEMP/livraison"
