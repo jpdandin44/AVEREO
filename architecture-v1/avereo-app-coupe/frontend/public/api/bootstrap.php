@@ -12,6 +12,32 @@ function api_json(int $status, array $payload): void
     exit;
 }
 
+/**
+ * Refuse une écriture déclenchée depuis une autre origine, y compris un autre sous-domaine
+ * d'avereo.fr, que SameSite=Lax ne sépare pas. Ces en-têtes sont renseignés par le navigateur.
+ */
+function api_require_same_origin_write(): void
+{
+    if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD', 'OPTIONS'], true)) {
+        return;
+    }
+
+    $site = strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')));
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    $allowed = $site !== ''
+        ? $site === 'same-origin'
+        : ($origin === '' || hash_equals(api_current_origin(), $origin));
+    if (!$allowed) {
+        api_json(403, [
+            'ok' => false,
+            'error' => 'origin_refused',
+            'message' => 'Requete refusee : elle ne provient pas de cette application.',
+        ]);
+    }
+}
+
+api_require_same_origin_write();
+
 function api_home_dir_from_path(string $path): string
 {
     $path = str_replace('\\', '/', trim($path));
@@ -33,7 +59,7 @@ function api_config_candidates(): array
         $_SERVER['CONTEXT_DOCUMENT_ROOT'] ?? $_SERVER['DOCUMENT_ROOT'] ?? ''
     )));
     $configNames = str_contains($documentRoot, 'preprod')
-        ? ['coupe-preprod', 'coupe']
+        ? ['coupe-preprod']
         : ['coupe'];
 
     foreach ([

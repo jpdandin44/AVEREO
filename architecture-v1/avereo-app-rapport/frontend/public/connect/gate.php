@@ -79,9 +79,10 @@ function avereo_gate_config(): array
     $candidates = $configured === '' ? [] : [$configured];
     $documentRoot = strtolower(str_replace('\\', '/', (string) ($_SERVER['DOCUMENT_ROOT'] ?? '')));
     $configNames = str_contains($documentRoot, 'preprod')
-        ? ['rapport-preprod', AVEREO_GATE_APP]
+        ? ['rapport-preprod']
         : [AVEREO_GATE_APP];
-    foreach ([
+    // Une configuration indiquee explicitement est la seule candidate, meme absente.
+    foreach ($configured !== '' ? [] : [
         getenv('HOME') ?: '',
         $_SERVER['HOME'] ?? '',
         $_SERVER['DOCUMENT_ROOT'] ?? '',
