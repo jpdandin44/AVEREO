@@ -2,9 +2,22 @@
 # Contrôle des entrées d'une livraison O2Switch (variables APPLICATION, CIBLE, CONFIRMATION,
 # RETOUR_RUN_ID, GITHUB_REF). La production exige main et la phrase exacte de confirmation.
 set -euo pipefail
-case "${APPLICATION:-}" in connect|rapport|coupe|passeport-immo|thermo|drone|recherche|projet) ;; *) echo "Application invalide : ${APPLICATION:-}" >&2; exit 1 ;; esac
+case "${APPLICATION:-}" in connect|rapport|coupe|passeport-immo|thermo|drone|recherche|projet|vision|uni) ;; *) echo "Application invalide : ${APPLICATION:-}" >&2; exit 1 ;; esac
 if [ -n "${RETOUR_RUN_ID:-}" ] && ! [[ "$RETOUR_RUN_ID" =~ ^[0-9]{1,20}$ ]]; then
   echo "retour_run_id doit être le numéro d'un lancement précédent." >&2; exit 1
+fi
+if [ "$APPLICATION" = uni ]; then
+  [ "${CIBLE:-}" = preproduction ] || { echo 'UNI est réservé à la préproduction.' >&2; exit 1; }
+  if [ -n "${RETOUR_RUN_ID:-}" ]; then
+    [ -z "${UNI_SHA256:-}" ] || { echo 'Retour UNI et empreinte incompatibles.' >&2; exit 1; }
+  else
+    [[ "${UNI_SHA256:-}" =~ ^[a-f0-9]{64}$ ]] || { echo 'Empreinte UNI absente ou invalide.' >&2; exit 1; }
+  fi
+elif [ -n "${UNI_SHA256:-}" ]; then
+  echo 'Empreinte réservée à UNI.' >&2; exit 1
+fi
+if [ "${MIGRATIONS:-false}" = true ]; then
+  [[ "$APPLICATION" == vision && -z "${RETOUR_RUN_ID:-}" ]] || { echo 'Migration hors périmètre.' >&2; exit 1; }
 fi
 case "${CIBLE:-}" in
   preproduction)

@@ -8,14 +8,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Ordre de publication, repris par les « needs » de deploy-global-o2switch.yml (vérifié par les
 // tests). Passeport Immo précède Rapport.
-export const ORDRE = ['connect', 'coupe', 'passeport-immo', 'rapport', 'thermo', 'drone', 'recherche', 'projet'];
+export const ORDRE = ['connect', 'coupe', 'passeport-immo', 'rapport', 'thermo', 'drone', 'recherche', 'projet', 'vision', 'uni'];
 const NOMS = { connect: 'CONNECT', coupe: 'Coupe', 'passeport-immo': 'Passeport Immo', rapport: 'Rapport',
-  thermo: 'Thermo', drone: 'Drone', recherche: 'Recherche', projet: 'Projet' };
+  thermo: 'Thermo', drone: 'Drone', recherche: 'Recherche', projet: 'Projet', vision: 'AVEREO Vision', uni: 'AVEREO UNI' };
 
 export function selectionner(choix) {
   // Les entrées d'un workflow ne portent pas de tiret : passeport_immo désigne passeport-immo.
   const lot = ORDRE.filter((application) => String(choix[application.replace('-', '_')]) === 'true');
   if (!lot.length) throw new Error('Aucune application cochée : cocher au moins une application.');
+  if (lot.includes('uni')) {
+    if (!/^[a-f0-9]{64}$/.test(choix.uni_sha256 ?? '')) throw new Error('UNI exige une empreinte SHA-256 en minuscules.');
+  } else if (choix.uni_sha256) throw new Error('Empreinte UNI fournie sans sélection de UNI.');
   return lot;
 }
 
@@ -54,8 +57,9 @@ export function bilan(lot, versions, besoins, { sha, run }) {
     '',
     '| Application | Version | Résultat |',
     '| --- | --- | --- |',
-    ...ORDRE.map((a) => `| ${NOMS[a]} | ${lot.includes(a) ? versions[a] ?? '?' : '—'} | ${etat(a)} |`),
+    ...ORDRE.map((a) => `| ${NOMS[a]} | ${lot.includes(a) ? versions[a === 'uni' ? 'saisie-unique' : a] ?? '?' : '—'} | ${etat(a)} |`),
     '',
+    ...(lot.includes('rapport') ? ['Rapport comprend Full, Light et RGA. Les droits restent indépendants.', ''] : []),
     `Retour arrière d’une application : son workflow « Deploy », cible préproduction, \`retour_run_id=${run}\`.`,
     '',
   ].join('\n');

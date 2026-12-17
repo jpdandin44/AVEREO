@@ -12,7 +12,7 @@ import { isDeepStrictEqual } from 'node:util';
 const DEPOT = 'jpdandin44/AVEREO';
 const SUIVI = 'architecture-v1/avereo-platform/data/suivi-livraisons.json';
 const APPLICATIONS = { connect: 'CONNECT', rapport: 'Rapport', coupe: 'Coupe', 'passeport-immo': 'Passeport Immo',
-  thermo: 'Thermo', drone: 'Drone', recherche: 'Recherche', projet: 'Projet' };
+  thermo: 'Thermo', drone: 'Drone', recherche: 'Recherche', projet: 'Projet', vision: 'AVEREO Vision', uni: 'AVEREO UNI' };
 
 // Un bloc fixe par application et par cible : le registre privé du cockpit désigne chaque bloc par
 // son nom, qui ne doit donc plus changer. Les noms déjà inscrits au registre sont repris.
@@ -33,10 +33,13 @@ export const BLOCS = {
   'recherche/production': 'rechercheProduction',
   'projet/preproduction': 'projetPreproduction',
   'projet/production': 'projetProduction',
+  'vision/preproduction': 'visionPreproduction',
+  'vision/production': 'visionProduction',
+  'uni/preproduction': 'uniPreproduction',
 };
 
 const FORMATS = {
-  application: /^(connect|rapport|coupe|passeport-immo|thermo|drone|recherche|projet)$/,
+  application: /^(connect|rapport|coupe|passeport-immo|thermo|drone|recherche|projet|uni|vision)$/,
   cible: /^(preproduction|production)$/,
   sourceSha: /^[0-9a-f]{40}$/,
   artifactSha256: /^[0-9a-f]{64}$/,
@@ -52,6 +55,7 @@ export function controler(recu) {
   for (const champ of champs) {
     if (typeof recu[champ] !== 'string' || !FORMATS[champ].test(recu[champ])) throw new Error(`Reçu invalide : ${champ}.`);
   }
+  if (!Object.hasOwn(BLOCS, `${recu.application}/${recu.cible}`)) throw new Error('Reçu invalide : cible indisponible.');
   return recu;
 }
 

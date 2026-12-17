@@ -96,3 +96,7 @@ test('le cockpit lit chaque bloc produit comme une livraison documentée', async
   }
   rmSync(racine, { recursive: true, force: true });
 });
+
+test('aucun reçu de production UNI dans le circuit de préproduction', () => {
+  assert.throws(() => integrer(suiviReel, recu('uni', 'production')), /cible indisponible/);
+});

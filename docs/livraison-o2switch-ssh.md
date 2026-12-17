@@ -5,7 +5,7 @@ title: Livraison O2Switch par SSH — applications AVEREO et module Drupal
 status: active
 version: git
 created: 2026-12-01
-updated: 2026-12-11
+updated: 2026-12-17
 owner: jpdandin
 tags: [avereo, deploiement, o2switch, securite]
 ---
@@ -32,9 +32,7 @@ Le serveur FTP présente en outre une chaîne de certificats non validable (cons
 
 ## 2. Fonctionnement
 
-Workflows : `deploy-connect-o2switch.yml`, `deploy-rapport-o2switch.yml`, `deploy-coupe-o2switch.yml` et `deploy-passeport-immo-o2switch.yml`, qui appellent `_livraison-o2switch.yml`. Scripts : `.github/scripts/o2switch/`.
-Depuis le 11/12/2026 : `deploy-thermo-o2switch.yml`, `deploy-drone-o2switch.yml`, `deploy-recherche-o2switch.yml` et
-`deploy-projet-o2switch.yml` (voir [leur première livraison](#thermo-drone-recherche-et-projet-première-livraison)).
+Les dix workflows individuels et le lancement global de préproduction utilisent [le modèle commun](../.github/workflows/_livraison-o2switch.yml). Les scripts sont dans `.github/scripts/o2switch/`. Ce tableau décrit le circuit standard. Les [particularités de Vision](#avereo-vision) et [le fichier privé UNI](#avereo-uni) sont détaillés ci-dessous.
 
 | Étape | Préproduction | Production |
 |---|---|---|
@@ -57,22 +55,51 @@ Depuis le 11/12/2026 : `deploy-thermo-o2switch.yml`, `deploy-drone-o2switch.yml`
 
 Les **migrations de Passeport Immo ne sont pas exécutées** non plus, et la nouvelle version en a besoin. Ordre : sauvegarde vérifiée de la base, puis migrations, puis livraison. En production, les scripts peuvent être lancés depuis la copie de préproduction (`~/passeport-immo-preprod.avereo.fr/outils/`) avec la configuration de production, avant la livraison : `php <script> <config.php> <base>` contrôle sans écrire, `--apply` applique. Scripts : `migrate-document-organisation.php`, `migrate-document-sharing.php`, `migrate-report-publications.php`, `migrate-report-reviews.php`.
 
-**Garde-fou d'environnement (Passeport Immo)** : le lancement s'arrête avant tout autre travail si l'environnement GitHub visé n'existe pas ou n'a pas de relecteur obligatoire (`verifier-environnement.sh`). GitHub créerait sinon l'environnement à la volée, sans protection, et les secrets de dépôt de même nom suffiraient à publier sans approbation.
+**Protection de chaque environnement** — le lancement s'arrête avant tout autre travail si l'environnement GitHub visé n'existe pas ou n'a pas de relecteur obligatoire (`verifier-environnement.sh`). GitHub créerait sinon l'environnement à la volée, sans protection, et les secrets de dépôt de même nom suffiraient à publier sans approbation.
 
 **Retour arrière** : relancer le workflow avec la même cible et `retour_run_id` = le numéro du lancement à annuler. Sa sauvegarde est republiée directement sur le serveur, après une nouvelle sauvegarde. Si le lancement a été relancé, c'est la sauvegarde de sa première tentative qui est reprise. Un dossier absent au moment de la sauvegarde n'est jamais utilisé pour effacer le site.
 
 ### Livraison AVEREO Global (préproduction)
 
-`deploy-global-o2switch.yml` livre plusieurs applications en préproduction avec un seul lancement : **Actions → Livraison AVEREO Global**, cocher les applications parmi CONNECT, Coupe, Passeport Immo et Rapport. Les workflows par application restent disponibles.
+Ouvrir **Actions → Livraison AVEREO Global**, choisir la branche revue et cocher les applications à livrer. Le formulaire propose dix cases. [Le fichier du workflow](../.github/workflows/deploy-global-o2switch.yml) décrit les dépendances et [le sélecteur](../.github/scripts/o2switch/global.mjs) fixe l’ordre.
 
-1. **Lot à livrer** : au moins une application ; chaque environnement `<application>-preprod` existe, exige un relecteur, et le lancement n'a pas été fait par ce seul relecteur.
-2. **Préparer** : tous les paquets sont construits et testés, sans secret. Un seul échec et rien n'est publié.
-3. **Publier** : une application à la fois, dans l'ordre CONNECT, Coupe, Passeport Immo, Rapport, Thermo, Drone, Recherche, Projet, avec les mêmes étapes que le tableau ci-dessus. Un échec ou une approbation refusée arrête toute la suite. Chaque publication demande son approbation (« Review deployments »), au fur et à mesure, dans le même lancement.
-4. **Bilan** : résumé du lancement, avec la version et le résultat de chaque application. Un lot incomplet n'est pas qualifié.
+1. Le lancement vérifie les environnements sélectionnés et exige un relecteur. Utiliser un compte de lancement différent du compte d’approbation. Pour UNI, fournir uniquement l’empreinte publique du candidat préparé en privé.
+2. GitHub prépare les paquets publics sans secret et teste la version générique d’UNI. Une sélection de Recherche exige aussi un domaine accessible en HTTPS. Si une préparation échoue, aucune publication ne commence.
+3. Vérifier la révision, les empreintes et les réserves du lot. Approuver chaque application séparément via **Review deployments**. La succession est CONNECT → Coupe → Passeport Immo → Rapport (Full, Light et RGA) → Thermo → Drone → Recherche → Projet → Vision → UNI. Les applications non cochées sont ignorées.
+4. Consulter le bilan par application. Un refus ou un échec interrompt la suite et les applications déjà livrées restent installées. Les contrôles privés, notamment la comparaison du candidat UNI sur le serveur, interviennent après approbation de l’application concernée. Conserver le numéro du lancement pour un éventuel retour individuel.
 
-La liste des suppressions et des lignes de `.htaccess` ne s'autorise pas en bloc : si la simulation arrête une application, la livrer ensuite avec son propre workflow, après contrôle. Un retour arrière se fait aussi application par application, avec `retour_run_id` = le numéro du lancement global. Les reçus et leur intégration au suivi ne changent pas.
+Une exception pour une suppression ou un remplacement se décide après examen de la simulation, application par application. La production reste individuelle. Le workflow UNI est limité à la préproduction.
 
-**Production** : pas de lancement global. Chaque application se promeut avec son workflow, qui reprend le paquet construit par le lancement global (même commit, mêmes règles). À confirmer à la première promotion.
+#### Rapport et RGA
+
+Le répertoire `/rga/` est construit et sauvegardé avec Rapport. Une seule case fournit une seule version et un seul retour arrière. Les contrôles vérifient les fichiers protégés à la construction et le refus des entrées directes Light et RGA en préproduction. Vérifier ensuite les lancements par les tuiles avec les comptes autorisés. Le [droit RGA](../architecture-v1/avereo-app-rapport/api/rga.md) reste distinct de Full et Light.
+
+#### Recherche et le catalogue CONNECT
+
+Cocher Recherche ne crée aucune tuile. Avant une première livraison, suivre les [prérequis du site](#thermo-drone-recherche-et-projet--première-livraison). Vérifier séparément le catalogue, les habilitations de l’organisation, les accès du compte et les éventuels filtres de profil. L’URL d’entrée et la clé doivent correspondre à la configuration privée de la cible. Le contrôle HTTPS préalable ne vérifie ni la clé ni le catalogue. Toute activation relève d’une décision distincte. Vérifier le lancement réel avec un compte habilité et le refus pour un compte sans droit.
+
+#### AVEREO Vision
+
+Le workflow individuel `deploy-vision-o2switch.yml` et le lancement global appellent le même modèle. Le candidat conserve les tests PHP, MySQL jetable et Node, les contrôles du dossier privé de médias et les tests HTTPS propres à Vision. Les sauvegardes demeurent sur le serveur. Les migrations sont exclues du lancement global et désactivées par défaut en individuel. Avant une migration autorisée, vérifier la sauvegarde de la base et les accès dédiés. Un retour de fichiers ne restaure aucune donnée métier. Pour Vision, la production exige le commit exact de préproduction, y compris si seuls les suivis ont évolué.
+
+#### AVEREO UNI
+
+1. Préparer sur un poste privé la version de [Saisie unique](../architecture-v1/avereo-app-saisie-unique/docs/procedure-remplacement-preproduction.md) du commit retenu, avec les modèles validés. Contrôler les documents de démonstration et comparer l’empreinte SHA-256 du fichier `private/app.html` à celle de son manifeste. Conserver le lien entre source, empreinte et recette dans le suivi privé.
+2. Après accord pour le transfert, déposer uniquement ce fichier sous `~/private/candidats-livraison/uni-preprod/<commit Git complet>/app.html` sur la cible, hors racine web. Utiliser des dossiers privés et un fichier en mode 600. La passerelle et le site doivent déjà être installés. Vérifier que la racine publique est `uni-preprod.avereo.fr/public`.
+3. Dans le lancement global, cocher UNI et renseigner `uni_sha256` avec les 64 caractères hexadécimaux en minuscules. Laisser ce champ vide si UNI est décochée. Le workflow individuel `deploy-uni-o2switch.yml` utilise le même contrôle. Aucun fichier, modèle, lien de téléchargement ou secret ne doit être transmis à GitHub.
+4. Après approbation, [le script privé](../.github/scripts/o2switch/publier-uni.sh) vérifie le chemin, l’empreinte et la version, puis sauvegarde le fichier en place avant de le remplacer par renommage. Le contrôle de présence des modèles ne remplace pas leur recette. Les fichiers de la passerelle, les configurations et les dossiers sont préservés. Seul le reçu de livraison est envoyé sur GitHub pour UNI.
+5. Pour revenir en arrière avec accord, utiliser le workflow individuel et `retour_run_id`, empreinte vide. La première sauvegarde complète du lancement est vérifiée puis restaurée. Les copies UNI restent privées et leur conservation doit être suivie séparément.
+
+#### Vérification locale et sécurité des données
+
+Depuis la racine du dépôt, ces commandes testent la sélection, les refus et les retours sur fichiers fictifs. Le test Bash demande Linux, Bash et rsync. Il utilise un dossier temporaire et simule les services distants.
+
+```bash
+node --test .github/scripts/tests/o2switch-*.test.mjs architecture-v1/avereo-app-projet/tests/development-deliveries.test.mjs
+bash .github/scripts/tests/o2switch-livraison.sh
+```
+
+Contrôler le refus d’une empreinte invalide, d’un candidat générique ou lié et d’une sauvegarde altérée. Vérifier la préservation des journaux de Vision et le maintien des contrôles sur les huit autres applications. La CI et ces tests ne déclenchent aucune livraison. Après toute installation autorisée, vérifier les droits, la version, la confidentialité et les dossiers témoins sur la cible.
 
 **Dans tous les workflows de cette chaîne** (global ou par application) :
 
@@ -106,6 +133,7 @@ La commande remplace un seul bloc, fixe pour chaque application et chaque cible.
 | `passeportImmoPreproduction` | Passeport Immo, préproduction | **à inscrire** à la première livraison |
 | `passeportImmoProduction` | Passeport Immo, production | **à inscrire** à la première livraison |
 | `thermo…`, `drone…`, `recherche…`, `projet…` (`Preproduction` et `Production`) | les quatre applications ajoutées | **à inscrire** à la première livraison |
+| `visionPreproduction`, `visionProduction`, `uniPreproduction` | Vision et UNI | Actualiser le lecteur privé des reçus avant leur première utilisation |
 
 Pour les blocs à inscrire, la commande d'intégration affiche la ligne à ajouter à `construire-registre.mjs`. Ensuite, plus aucune ligne n'est nécessaire.
 
@@ -115,7 +143,7 @@ Après chaque lancement de livraison, le workflow « Journal des livraisons » c
 
 #### Promotion après un reçu
 
-La production accepte une préproduction réussie sur un commit antérieur si les seuls fichiers différents sont les suivis de livraison : `architecture-v1/avereo-platform/data/suivi-livraisons.json` et `architecture-v1/avereo-platform/docs/livraisons-*.md`. Ils n'entrent dans aucun paquet. Le reçu de préproduction peut donc être fusionné avant la production (choix du responsable, 05/12/2026).
+Hors Vision et UNI, la production accepte une préproduction réussie sur un commit antérieur si les seuls fichiers différents sont les suivis de livraison : `architecture-v1/avereo-platform/data/suivi-livraisons.json` et `architecture-v1/avereo-platform/docs/livraisons-*.md`. Ils n'entrent dans aucun paquet. Le reçu de préproduction peut donc être fusionné avant la production (choix du responsable, 05/12/2026).
 
 Toute autre différence, changelog compris, refuse la production et le message nomme les fichiers : relivrer alors la préproduction. La règle porte sur le contenu : une préproduction livrée depuis une branche est aussi promouvable après fusion si `main` n'en diffère que par ces fichiers, ou pas du tout. Le reçu de production désigne le commit qui a construit le paquet.
 
@@ -123,7 +151,7 @@ Toute autre différence, changelog compris, refuse la production et le message n
 
 Le dépôt est public : ses artefacts sont téléchargeables par tout utilisateur GitHub, et ses journaux lisibles. La première préproduction de CONNECT (05/12/2026) avait enregistré en artefact la racine web, dont des copies de `.htaccess` contenant des adresses IP ; l'artefact et les journaux ont été supprimés. Depuis, les seuls artefacts de la livraison commune sont le paquet construit depuis le dépôt et le reçu (un fichier dont chaque champ est contrôlé par son format), une règle de CI l'impose, et les noms ou lignes affichés par la simulation ont leurs adresses IP masquées. Le workflow du module Drupal garde lui aussi sa sauvegarde sur le serveur.
 
-**Non traité ici** : le workflow de Vision envoie encore la sauvegarde de sa racine web en artefact.
+Les sauvegardes Vision et les modèles UNI restent privés. Les anciennes exécutions ne sont pas modifiées par ce changement.
 
 ### Protections de CONNECT
 
@@ -148,20 +176,13 @@ leurs deux environnements et la configuration privée de la cible. Elle n'a pas 
 3. **Configuration CONNECT** de la même cible : `APP_LAUNCH_<APP>_URL=https://<sous-domaine>/connect/entry.php`
    et `APP_LAUNCH_<APP>_SECRET` (le même secret), puis vérifier la ligne de catalogue et les droits
    (`bin/manage-catalog.php`).
-4. **GitHub, Environments** : `<app>-preprod` et `<app>`, avec les six secrets du tableau 3.2 et un relecteur
-   obligatoire. `thermo`, `drone` et `projet` existent déjà **sans protection** et avec d'anciens secrets :
-   ajouter le relecteur, limiter à `main`, compléter les secrets.
+4. **GitHub, Environments**. Contrôler les six secrets de chaque cible, le relecteur obligatoire, les restrictions de branche et l’interdiction d’auto-approbation avant le lancement.
 
 La première simulation d'une cible installée à la main peut lister des suppressions ou des lignes de
 `.htaccess` : les comparer sur le serveur avant de relancer avec les autorisations. Pour Projet, le dossier
 `developpements/` n'est ni publié ni supprimé, et le planning de production
 (`~/.avereo/projet/planning.php`) démarre vide : rien n'est repris de la préproduction.
 
-**Saisie unique (UNI) hors chaîne** : son `private/app.html` contient des modèles privés, qui ne doivent pas
-passer par le dépôt public. La préproduction se remplace comme documenté dans
-`architecture-v1/avereo-app-saisie-unique/docs/procedure-remplacement-preproduction.md` ; la production se
-fait par copie sur le serveur du candidat recetté en préproduction. **Vision** garde son propre workflow
-(`deploy-vision-o2switch.yml`).
 
 ## 3. Réglages à faire par le responsable (une fois)
 
@@ -178,15 +199,16 @@ fait par copie sur le serveur du candidat recetté en préproduction. **Vision**
 | Environnement | Secrets | Protection |
 |---|---|---|
 | `connect`, `rapport`, `coupe` (production) | `CPANEL_USERNAME`, `CPANEL_SERVER`, `CPANEL_API_TOKEN`, `O2SWITCH_HOST`, `O2SWITCH_USER`, `O2SWITCH_SSH_KEY` | branches : `main` uniquement ; relecteur obligatoire : le second compte ; interdire l'auto-approbation |
-| `connect-preprod`, `rapport-preprod`, `coupe-preprod` (à créer) | mêmes secrets | toutes branches ; relecteur obligatoire **recommandé** : les secrets donnent accès à tout le compte cPanel, préproduction comprise |
+| `connect-preprod`, `rapport-preprod`, `coupe-preprod`, `vision-preprod`, `uni-preprod` | mêmes secrets | relecteur obligatoire et auto-approbation interdite |
+| `vision` (production) | mêmes secrets, accès de migration séparés si requis | branche `main`, relecteur obligatoire et auto-approbation interdite |
 
-**Passeport Immo (à créer avant sa première livraison)** : les environnements `passeport-immo-preprod` et `passeport-immo`, avec les mêmes six secrets, un **relecteur obligatoire sur les deux**, et la branche `main` uniquement pour la production. Sans cela, le lancement est refusé.
+**Passeport Immo** — les environnements `passeport-immo-preprod` et `passeport-immo`, avec les mêmes six secrets, un **relecteur obligatoire sur les deux**, et la branche `main` uniquement pour la production. Sans cela, le lancement est refusé.
 
 Variable de dépôt : `O2SWITCH_HOST_KEY` = la ligne relevée en 3.1.2 (information publique, pas un secret).
 
 Les workflows d'appel transmettent les secrets au modèle commun (`secrets: inherit`). Sans cela, le modèle réutilisable ne voit aucun secret, pas même ceux de son environnement (constat du premier lancement, 01/12/2026). Un secret d'environnement est prioritaire sur un secret de dépôt de même nom. Tant que les secrets de dépôt existent, l'absence d'un secret d'environnement serait donc comblée sans bruit par celui du dépôt : d'où l'intérêt de les supprimer une fois la migration faite.
 
-`O2SWITCH_SSH_KEY` : clé privée **sans phrase de passe** (un workflow ne peut pas en saisir : `ssh-add` échoue). Une clé dédiée à la livraison, révocable seule, est recommandée : `ssh-keygen -t ed25519 -C github-livraison-apps`, puis import et autorisation de la clé publique dans cPanel → Accès SSH → Gérer les clés SSH (autoriser la clé importée ne suffit pas à l'ajouter : il faut cliquer sur « Autoriser »). cPanel garde alors une copie de la clé privée dans `~/.ssh` si elle est collée à l'import : la supprimer ensuite. Le lancement affiche l'empreinte publique de la clé chargée, à comparer à `~/.ssh/authorized_keys`. L'ancienne clé de Vision peut aussi servir. Le workflow commun ne lit **que** des secrets d'environnement. Après une première livraison réussie de chaque application, supprimer le secret de dépôt `CPANEL_PASSWORD` s'il ne sert plus. Projet, Thermo, Drone et Recherche l'utilisent encore : leurs workflows restent à convertir avant leur ouverture en production.
+`O2SWITCH_SSH_KEY` : clé privée **sans phrase de passe** (un workflow ne peut pas en saisir : `ssh-add` échoue). Une clé dédiée à la livraison, révocable seule, est recommandée : `ssh-keygen -t ed25519 -C github-livraison-apps`, puis import et autorisation de la clé publique dans cPanel → Accès SSH → Gérer les clés SSH (autoriser la clé importée ne suffit pas à l'ajouter : il faut cliquer sur « Autoriser »). cPanel garde alors une copie de la clé privée dans `~/.ssh` si elle est collée à l'import : la supprimer ensuite. Le lancement affiche l'empreinte publique de la clé chargée, à comparer à `~/.ssh/authorized_keys`. L'ancienne clé de Vision peut aussi servir.
 
 ## 4. Première utilisation (ordre conseillé)
 
@@ -227,4 +249,4 @@ O2Switch limite la liste à 5 adresses. Quand elle est pleine, l'étape « Autor
 2. sinon retire les adresses restées des runners GitHub (plages `actions` de `api.github.com/meta`), puis réessaie une fois ;
 3. s'il n'y a aucune adresse GitHub à retirer, s'arrête en demandant de libérer une place dans cPanel > Autorisation SSH.
 
-Les adresses qui ne viennent pas de GitHub ne sont jamais retirées, et aucune adresse de la liste n'est écrite dans les journaux, qui sont publics. Si GitHub ne permet pas de vérifier les lancements en cours, rien n'est retiré. Vision garde son propre script, sans ce nettoyage.
+Les adresses qui ne viennent pas de GitHub ne sont jamais retirées, et aucune adresse de la liste n'est écrite dans les journaux, qui sont publics. Si GitHub ne permet pas de vérifier les lancements en cours, rien n'est retiré. Vision utilise désormais le mécanisme commun.

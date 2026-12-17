@@ -151,6 +151,70 @@ for a in thermo drone recherche projet; do
   fi
 done
 
+# Vision reprend les protections de la chaîne, y compris au retour arrière.
+vision="$T/vision-preprod.avereo.fr"
+mkdir -p "$vision/api"
+echo ancien > "$vision/index.html"
+echo journal > "$vision/api/error_log"
+echo local > "$vision/.user.ini"
+bash "$S/publier.sh" sauvegarder vision 560-1 "$vision" >/dev/null
+bash "$S/publier.sh" publier vision "$pa" "$vision" >/dev/null
+verifier "Vision : journal préservé et exclu de la sauvegarde" '[ -f "$vision/api/error_log" ] && [ ! -e "$HOME/private/sauvegardes-livraison/vision-preprod.avereo.fr/560-1/racine/api/error_log" ]'
+bash "$S/publier.sh" restaurer vision 560 "$vision" >/dev/null
+verifier "Vision : restauration et conservation des réglages" '[ "$(cat "$vision/index.html")" = ancien ] && [ "$(cat "$vision/.user.ini")" = local ] && [ "$(cat "$vision/api/error_log")" = journal ]'
+
+# UNI : fichier fictif dans un HOME isolé. Aucun vrai modèle, aucun accès SSH.
+sha="$(printf 'a%.0s' {1..40})"
+site_uni="$HOME/uni-preprod.avereo.fr"
+candidat="$HOME/private/candidats-livraison/uni-preprod/$sha/app.html"
+mkdir -p "$site_uni/public" "$site_uni/private" "$(dirname "$candidat")"
+echo public > "$site_uni/public/index.php"
+echo portail > "$site_uni/private/gate.php"
+echo ancien > "$site_uni/private/app.html"
+echo '<meta name="avereo-version" content="2026.12.17-V2.2.0">' > "$candidat"
+chmod 600 "$candidat"
+hash_uni() { sha256sum < "$candidat" | cut -d' ' -f1; }
+essai_uni() { bash "$S/publier-uni.sh" "$1" "$2" "$sha" "$3" "$4" > "$T/uni.log" 2>&1; }
+verifier "UNI : candidat générique refusé" '! essai_uni publier 600-1 "$(hash_uni)" 2.2.0'
+echo '<script>window.__AVEREO_UNI_TEMPLATES__={"test":"exemple-fictif"};</script>' >> "$candidat"
+h="$(hash_uni)"
+verifier "UNI : mauvaise version refusée" '! essai_uni publier 600-1 "$h" 2.1.0'
+verifier "UNI : mauvaise empreinte refusée" '! essai_uni publier 600-1 "$(printf "b%.0s" {1..64})" 2.2.0'
+verifier "UNI : pas de modification en cas de refus" '[ "$(cat "$site_uni/private/app.html")" = ancien ]'
+essai_uni publier 600-1 "$h" 2.2.0
+verifier "UNI : seul le fichier privé change" 'cmp -s "$site_uni/private/app.html" "$candidat" && [ "$(stat -c %a "$site_uni/private/app.html")" = 600 ] && [ "$(cat "$site_uni/private/gate.php")" = portail ] && [ "$(cat "$site_uni/public/index.php")" = public ]'
+verifier "UNI : contenu absent du journal" '! grep -q exemple-fictif "$T/uni.log"'
+verifier "UNI : pas de réutilisation de la sauvegarde" '! essai_uni publier 600-1 "$h" 2.2.0'
+essai_uni restaurer 601-1 600 2.2.0
+verifier "UNI : restauration exacte" '[ "$(cat "$site_uni/private/app.html")" = ancien ]'
+echo corrompu > "$HOME/private/sauvegardes-livraison/uni-preprod.avereo.fr/601-1/app.html"
+verifier "UNI : restauration altérée refusée" '! essai_uni restaurer 602-1 601 2.2.0'
+mv "$candidat" "$candidat.test"
+ln -s "$candidat.test" "$candidat"
+verifier "UNI : candidat lié refusé" '! essai_uni publier 603-1 "$h" 2.2.0'
+
+# Entrées HTTPS de Rapport, Light, RGA et UNI sur des réponses de démonstration.
+mkdir -p "$T/https"
+cat > "$T/https/curl" <<'HTTP'
+#!/usr/bin/env bash
+while [ "$#" -gt 1 ]; do
+  if [ "$1" = -D ]; then shift; echo 'Location: https://connect-preprod.avereo.fr/' > "$1"; fi
+  shift
+done
+case "$1" in
+  */rga/carte.php) printf '%s' "${CARTE:-403}" ;;
+  */light/|*/rga/|*/entry.php) printf 403 ;;
+  */api/health.php) echo '{"authConfigured":true,"databaseConfigured":true}' ;;
+  https://rapport-preprod.avereo.fr/|https://uni-preprod.avereo.fr/) printf 303 ;;
+  *) exit 1 ;;
+esac
+HTTP
+chmod +x "$T/https/curl"
+public() { PATH="$T/https:$PATH" CARTE="$2" bash "$S/verifier-public.sh" "$1" preproduction > "$T/https/test" 2>&1; }
+verifier "Rapport : protection des entrées Light et RGA" 'public rapport 403 && grep -q "Light et RGA" "$T/https/test"'
+verifier "RGA : accès direct ouvert refusé" '! public rapport 200'
+verifier "UNI : retour CONNECT et refus sans ticket" 'public uni 403'
+
 # ---------------------------------------------------------------- empreinte
 e1="$(bash "$S/publier.sh" empreinte "$paquet")"; e2="$(bash "$S/publier.sh" empreinte "$paquet")"
 verifier "empreinte : déterministe" '[ "$e1" = "$e2" ] && [[ "$e1" =~ ^[0-9a-f]{64}$ ]]'
@@ -167,6 +231,11 @@ verifier "entrées : application inconnue refusée" '! entrees APPLICATION=incon
 for a in thermo drone recherche projet; do
   verifier "entrées : $a en préproduction" "entrees APPLICATION=$a CIBLE=preproduction GITHUB_REF=refs/heads/x"
 done
+verifier "entrées : Vision en préproduction" 'entrees APPLICATION=vision CIBLE=preproduction GITHUB_REF=refs/heads/main'
+verifier "entrées : Vision ne migre jamais au retour" '! entrees APPLICATION=vision CIBLE=preproduction MIGRATIONS=true RETOUR_RUN_ID=15 GITHUB_REF=refs/heads/main'
+verifier "entrées : UNI exige une empreinte" '! entrees APPLICATION=uni CIBLE=preproduction GITHUB_REF=refs/heads/main'
+verifier "entrées : UNI en préproduction" 'entrees APPLICATION=uni UNI_SHA256="$h" CIBLE=preproduction GITHUB_REF=refs/heads/main'
+verifier "entrées : UNI en production refusée" '! entrees APPLICATION=uni UNI_SHA256="$h" CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER UNI EN PRODUCTION"'
 verifier "entrées : phrase de production de Projet" 'entrees APPLICATION=projet CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER PROJET EN PRODUCTION"'
 verifier "entrées : retour_run_id non numérique refusé" '! entrees APPLICATION=rapport CIBLE=preproduction GITHUB_REF=refs/heads/x RETOUR_RUN_ID="1;rm"'
 

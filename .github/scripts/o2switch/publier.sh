@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publication rsync d'une application AVEREO sur O2Switch (CONNECT, Rapport, Coupe, Passeport Immo,
-# Thermo, Drone, Recherche, Projet).
+# Thermo, Drone, Recherche, Projet, Vision).
 #
 #   publier.sh sauvegarder <application> <identifiant> <distant>
 #       copie l'état en ligne dans ~/private/sauvegardes-livraison/<site>/<identifiant>/, SUR LE
@@ -39,7 +39,7 @@ plan() {
         'bin|bin/|D750,F640' \
         'database|database/|D750,F640'
       ;;
-    rapport|coupe|thermo|drone|recherche|projet) printf '%s\n' 'racine||D755,F644' ;;
+    rapport|coupe|thermo|drone|recherche|projet|vision) printf '%s\n' 'racine||D755,F644' ;;
     # outils/ : scripts de migration en ligne de commande, hors racine web.
     passeport-immo) printf '%s\n' 'public|public/|D755,F644' 'outils|outils/|D750,F640' ;;
     *) erreur "application inconnue : $1" ;;
