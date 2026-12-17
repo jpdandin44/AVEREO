@@ -4,6 +4,7 @@ body:has(main.light) { background:#f2f5f7; color:#152e43; }
 .light :is(header,.row) { justify-content:space-between; }
 .light { --accent:#1d4ed8; --nav:#0f3b6f; --trim:#1d4ed8; --label:#164ba5; }
 .light[data-appearance="club-slh"] { --nav:#354463; --trim:#a4c863; --label:#0f6f63; }
+.light .back-connect { color:#164ba5; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
 .light .masthead { background:white; border-top:4px solid var(--trim); border-bottom:1px solid #d5dfe6; margin:0 -28px; padding:16px 28px; }
 .light :is(.identity,.preview-tools) { display:flex; align-items:center; gap:20px; }
 .light .identity img { width:180px; height:auto; }

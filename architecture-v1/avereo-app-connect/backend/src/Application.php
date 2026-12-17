@@ -219,7 +219,7 @@ final class Application
                     'Le compte CONNECT doit etre approuve avant d ouvrir une application.',
                 );
             }
-            if (!$this->repository->canLaunchApplication($auth->userId, $matches[1])) {
+            if (!$this->canLaunch($auth->userId, $matches[1])) {
                 throw new ApiException(
                     403,
                     'APPLICATION_ACCESS_DENIED',
@@ -283,7 +283,7 @@ final class Application
                     $code = $request->query['application'] ?? '';
                     $entry = is_string($code) ? $this->config->appLaunchEntryUrl($code) : '';
                     if ($request->method !== 'GET' || $origin !== $this->urlOrigin($entry)
-                        || !is_string($code) || !$this->repository->canLaunchApplication($userId, $code)) {
+                        || !is_string($code) || !$this->canLaunch($userId, $code)) {
                         throw new ApiException(403, 'PREFERENCES_ORIGIN_DENIED', 'Origine ou application refusée.');
                     }
                     $headers = ['Access-Control-Allow-Origin' => $origin, 'Access-Control-Allow-Credentials' => 'true', 'Vary' => 'Origin'];
@@ -565,6 +565,16 @@ final class Application
         throw new ApiException(404, 'NOT_FOUND', 'La route demandée est introuvable.');
     }
 
+    private function canLaunch(int $userId, string $code): bool
+    {
+        if ($code !== 'rapport-light' || ($this->config->environment === 'local' && !$this->config->lightOrganizationId)) {
+            return $this->repository->canLaunchApplication($userId, $code);
+        }
+        // The private review targets one organization. A grant elsewhere is insufficient.
+        return $this->config->lightOrganizationId > 0 && $this->repository instanceof PdoConnectRepository
+            && $this->repository->hasApplicationAccess($userId, $code, $this->config->lightOrganizationId);
+    }
+
     /** @return list<array{code: string, name: string, description: string, launchUrl: string, available: bool, status: string}> */
     private function applicationCatalog(AuthContext $auth): array
     {
@@ -578,6 +588,7 @@ final class Application
             if (!preg_match('/^[a-z0-9][a-z0-9_-]{1,63}$/', $code)) {
                 continue;
             }
+            if ($code === 'rapport-light' && !$this->canLaunch($auth->userId, $code)) continue;
             $configured = $this->appLaunchTickets?->isConfigured($code) ?? false;
             $catalog[] = [
                 'code' => $code,
@@ -692,13 +703,15 @@ final class Application
     private function mutateAccount(int $actor,int $organization,int $target,callable $operation,?array $app=null): mixed
     {
         if($this->accountAdministration===null) {
-            if(method_exists($this->repository,'isExplicitAccount') && $this->repository->isExplicitAccount($target))
+            if (($app[0] ?? null) === 'rapport-light'
+                || (method_exists($this->repository,'isExplicitAccount') && $this->repository->isExplicitAccount($target)))
                 throw new ApiException(503,'ACCOUNT_ADMIN_NOT_CONFIGURED','La gestion des accès doit être configurée.');
             return $operation();
         }
         return $this->accountAdministration->synchronize($target,$operation,fn()=> $app===null
             ? $this->accountAdministration->authorize($actor,$organization,$target)
-            : $this->accountAdministration->authorizeApplication($actor,$organization,$target,$app[0],$app[1]), applicationChange: $app !== null);
+            : $this->accountAdministration->authorizeApplication($actor,$organization,$target,$app[0],$app[1]),
+            applicationChange: $app !== null, lightChange: ($app[0] ?? null) === 'rapport-light');
     }
 
     private function positiveInt(mixed $value, string $field): int

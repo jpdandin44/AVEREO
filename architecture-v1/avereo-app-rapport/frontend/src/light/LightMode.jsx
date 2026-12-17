@@ -100,18 +100,21 @@ function Masthead({ appearance, choose, onFull }) {
           ? <img src="/light/club.png" alt={appearance.secondary} onError={() => setUnavailable(true)}/>
           : <span>{appearance.secondary}</span>}
       </div>}
-      <label className="preview-choice">Aperçu local
+      {!choose && <a className="back-connect" href="/light/exit.php">Retour à CONNECT</a>}
+      {choose && <label className="preview-choice">Aperçu local
         <select value={appearance.id} onChange={event => choose(event.target.value)}>
           {appearances.map(preset => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
         </select>
-      </label>
+      </label>}
     </div>
   </header>;
 }
 
-export default function LightMode({ onFull }) {
-  const [appearance, setAppearance] = useState(() => previewAppearance(location.hash));
+export default function LightMode({ onFull, hostedAppearance }) {
+  const hosted = import.meta.env.MODE !== 'rapport-local';
+  const [appearance, setAppearance] = useState(() => previewAppearance(hosted ? '#' + hostedAppearance : location.hash));
   useEffect(() => {
+    if (hosted) return;
     const sync = () => setAppearance(previewAppearance(location.hash));
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
@@ -124,13 +127,13 @@ export default function LightMode({ onFull }) {
   const [index, select] = useState(-1);
   const sample = data.cases[index];
   return <main className="light" data-appearance={appearance.id}>
-    <Masthead onFull={onFull} appearance={appearance} choose={choose}/>
+    <Masthead onFull={onFull} appearance={appearance} choose={hosted ? null : choose}/>
     <div className="row intro"><h1>Vérifier le bâtiment</h1>
-      <nav aria-label="Mode de consultation">
+      {!hosted && <nav aria-label="Mode de consultation">
         <button aria-pressed={index < 0} onClick={() => select(-1)}><MapPin size={18}/>Recherche libre</button>
         {[house, block].map((s, i) => <button key={s.ban} aria-pressed={index === i} onClick={() => select(i)}>
           {i ? <Building2 size={18}/> : <House size={18}/>}{i ? 'Immeuble · Marseille' : 'Maison · Martres-Tolosane'}</button>)}
-      </nav>
+      </nav>}
     </div>
     {sample ? <Visit key={sample.ban} sample={sample}/> : <FreeSearch/>}
     <footer>{sample ? `Exemple public · Relevé bâtiment et DPE du ${date}` : 'Recherche en direct'} · Aucune sauvegarde de dossier · Fonds IGN en ligne

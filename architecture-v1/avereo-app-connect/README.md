@@ -5,10 +5,18 @@ title: AVEREO CONNECT
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-11-24
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, documentation]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Le [guide commun](../avereo-app-rapport/docs/essai-rapport-light.md) permet de lancer la revue du paquet avec des comptes fictifs, puis de préparer la configuration privée de recette. Aucun droit n’est attribué par la livraison.
+
+## 2026-12-16 — Rapport Light dans les accès aux applications
+
+Dans **Gérer les comptes**, l’administrateur peut attribuer Rapport Light parmi les applications autorisées. Ouvrir la [procédure de test avec deux comptes fictifs](docs/administration-comptes.md) pour lancer CONNECT et le générateur Rapport en local.
 
 ## 24 novembre — Droit de créer un Rapport Technique
 

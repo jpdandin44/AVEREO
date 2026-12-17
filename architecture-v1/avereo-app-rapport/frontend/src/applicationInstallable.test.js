@@ -35,7 +35,7 @@ test('service worker : précharge seulement les fichiers assets/ du build, versi
 test('service worker : API, sas CONNECT, authentification et RGA ne sont jamais servis depuis le cache', () => {
   const source = serviceWorkerSource([]);
   const exclus = new RegExp(source.match(/const EXCLUS = \/(.+)\/;/)[1]);
-  for (const chemin of ['/api/reports.php', '/api', '/connect/entry.php', '/auth/callback/', '/rga/index.php']) assert.ok(exclus.test(chemin), chemin);
+  for (const chemin of ['/api/reports.php', '/api', '/connect/entry.php', '/auth/callback/', '/rga/index.php', '/light/', '/light/entry.php', '/light/session.php', '/light/building.php']) assert.ok(exclus.test(chemin), chemin);
   for (const chemin of ['/', '/assets/index-AAAA.js', '/apiculture']) assert.equal(exclus.test(chemin), false, chemin);
   assert.match(source, /if \(requete\.method !== 'GET'\) return;/);
   // La page d'accueil n'est gardée qu'en réponse 200 HTML non redirigée (session valide).

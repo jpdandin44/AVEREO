@@ -5,10 +5,18 @@ title: Suite CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-11-24
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Recette commune à préparer sur la même révision des deux applications. Après accord, vérifier la configuration privée et le retrait sur les sessions actives selon le [guide](../avereo-app-rapport/docs/essai-rapport-light.md#préproduction). Aucun déploiement constaté pour ce lot.
+
+## 2026-12-16 — Rapport Light dans les accès aux applications
+
+[Attribution, retrait et cumul avec un autre droit](docs/administration-comptes.md) vérifiés localement. Recette utilisateur à faire. Avant toute ouverture, qualifier le contexte multi-organisation, la configuration hébergée et la fin des sessions.
 
 ## 24 novembre — Complément CONNECT de PR197 en revue locale
 

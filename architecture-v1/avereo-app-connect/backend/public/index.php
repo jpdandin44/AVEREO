@@ -55,6 +55,7 @@ try {
             'ACCOUNT_LIFECYCLE_ENABLED', 'IDENTITY_ACCOUNT_DELETION_URL', 'IDENTITY_ACCOUNT_DELETION_SECRET',
             'ACCOUNT_LIFECYCLE_REPORT_CONFIG', 'ACCOUNT_LIFECYCLE_PASSEPORT_CONFIG', 'REPORT_TRANSFER_ADMINISTRATORS',
             'APP_LAUNCH_RAPPORT_URL', 'APP_LAUNCH_RAPPORT_SECRET',
+            'APP_LAUNCH_RAPPORT_LIGHT_URL', 'APP_LAUNCH_RAPPORT_LIGHT_SECRET', 'RAPPORT_LIGHT_ORGANIZATION_ID',
             'APP_LAUNCH_UNI_URL', 'APP_LAUNCH_UNI_SECRET',
             'APP_LAUNCH_RGA_URL', 'APP_LAUNCH_RGA_SECRET',
             'APP_LAUNCH_COUPE_URL', 'APP_LAUNCH_COUPE_SECRET',
@@ -71,7 +72,7 @@ try {
         }
         foreach ($allowedPrivateKeys as $privateKey) {
             $privateValue = $privateValues[$privateKey] ?? null;
-            if ($privateKey === 'APPEARANCE_ADMIN_ORGANIZATION_ID' && is_int($privateValue)) {
+            if (in_array($privateKey, ['APPEARANCE_ADMIN_ORGANIZATION_ID', 'RAPPORT_LIGHT_ORGANIZATION_ID'], true) && is_int($privateValue)) {
                 $privateValue = (string) $privateValue;
             }
             if (is_string($privateValue)) {

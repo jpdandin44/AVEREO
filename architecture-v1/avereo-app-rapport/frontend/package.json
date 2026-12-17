@@ -8,7 +8,7 @@
     },
     "scripts": {
         "dev": "node ../../../.github/scripts/prepare-report-volumes.mjs rapport && node ../../../.github/scripts/prepare-account-menu.mjs rapport && vite",
-        "build": "node ../../../.github/scripts/prepare-report-volumes.mjs rapport && node ../../../.github/scripts/prepare-account-menu.mjs rapport && vite build && node scripts/build-rga.mjs",
+        "build": "node ../../../.github/scripts/prepare-report-volumes.mjs rapport && node ../../../.github/scripts/prepare-account-menu.mjs rapport && vite build && node scripts/build-rga.mjs && node scripts/build-light.mjs",
         "test": "node ../../../.github/scripts/prepare-report-volumes.mjs rapport --check && node --test",
         "preview": "vite preview"
     },

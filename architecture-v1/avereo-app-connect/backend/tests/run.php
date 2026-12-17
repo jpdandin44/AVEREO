@@ -593,6 +593,29 @@ $tests['launch ticket is signed and application bound'] = static function () use
     $repository->allowedApps = ['rapport', 'coupe'];
 };
 
+$tests['Rapport Light requires a separate launch secret'] = static function (): void {
+    $shared = random_bytes(40);
+    foreach ([[$shared, false], ['', false], [random_bytes(40), true]] as [$lightSecret, $expected]) {
+        $config = new Config('local', true, null, '', '', 'TEST', 1800, 43200,
+            appLaunchEntryUrls: ['rapport-light'=>'http://127.0.0.1/fixture/light-entry'],
+            appLaunchSecrets: ['rapport'=>$shared, 'rapport-light'=>$lightSecret]);
+        assertSameValue($expected, (new AppLaunchTicketIssuer($config))->isConfigured('rapport-light'),
+            'Independent secret required for the consultation ticket');
+    }
+};
+
+$tests['Rapport Light is bound to the private review site and organization'] = static function (): void {
+    $target = 'https://rapport-preprod.avereo.fr/light/entry.php';
+    $secret = bin2hex(random_bytes(32));
+    foreach ([['preprod', 7, $target, true], ['preproduction', 7, $target, true], ['production', 7, $target, false],
+        ['preprod', 0, $target, false], ['preprod', 7, 'https://rapport.avereo.fr/light/entry.php', false]] as [$env,$org,$url,$allowed]) {
+        $config = new Config($env, false, null, '', '', 'TEST', 1800, 43200,
+            appLaunchEntryUrls:['rapport-light'=>$url], appLaunchSecrets:['rapport-light'=>$secret], lightOrganizationId:$org);
+        $issuer = new AppLaunchTicketIssuer($config);
+        assertSameValue($allowed, $issuer->isConfigured('rapport-light'), 'Only the configured review target may open');
+    }
+};
+
 $tests['Passeport Immo catalog and launch keep explicit authorization'] = static function () use ($repository, $authenticated, $anonymous, $logout): void {
     $original = $repository->allowedApps;
     $settings = new Config(

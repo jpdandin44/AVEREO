@@ -66,9 +66,9 @@ def enter(app,id):
  path='/connect/entry.php' if app=='rapport' else '/rga/entry.php'
  r=req(path+'?ticket='+ticket(app,id));check(app+' trial entry '+str(id),r[0]==303)
  return r[1]['Set-Cookie'].split(';')[0]
-def window(status='active',expired=False):
+def window(status='active',expired=False,applications=('rapport','rga')):
  now=int(time.time());policy.write_text(json.dumps({'version':1,'accounts':{'42':{'status':status,
- 'not_before':now-1000,'not_after':now-1 if expired else now+1000,'applications':['rapport','rga']}}}),encoding='utf-8')
+ 'not_before':now-1000,'not_after':now-1 if expired else now+1000,'applications':applications}}}),encoding='utf-8')
 try:
  for _ in range(80):
   try:
@@ -102,6 +102,14 @@ try:
  check('A cannot delete B',req('/api/reports.php?id='+'b'*32,b)[0]==200)
  check('Active RGA map works',req('/rga/carte.php',rga)[0]==200)
  check('Rapport cookie cannot open RGA',req('/rga/carte.php',a)[0]==403)
+ window(applications=['rapport-light'])
+ for method,path,body in [('GET','/api/reports.php',None),('GET','/api/reports.php?id='+'a'*32,None),
+                          ('POST','/api/reports.php',{'id':'a'*32,'report':{'titre':'light','observations':[]}}),
+                          ('DELETE','/api/reports.php?id='+'a'*32,None)]:
+  check('Light alone denies Full '+method+' '+path,req(path,a,method,body)[0]==403)
+ check('No new Full ticket with Light alone',req('/connect/entry.php?ticket='+ticket('rapport',42))[0]==403)
+ window(applications=['rapport','rapport-light'])
+ check('Separate Rapport grant still opens original private report',req('/api/reports.php?id='+'a'*32,a)[0]==200)
  window(expired=True)
  for method,path,body in [('GET','/api/reports.php',None),('POST','/api/reports.php',{'id':'a'*32,'report':{'titre':'expired','observations':[]}}),('DELETE','/api/reports.php?id='+'a'*32,None)]:
   check('Expired open session blocks API '+method,req(path,a,method,body)[0]==403)

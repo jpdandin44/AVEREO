@@ -67,7 +67,7 @@ export async function mountProfileAdministration({ panel, usersList, organizatio
       if (!appInputs.get('rapport').checked) for (const input of actionInputs.values()) input.checked = false;
       else actionInputs.get('read').checked = true;
     };
-    element('p', 'La désactivation retire l’accès des comptes affectés au profil, sans supprimer leurs dossiers. Les fichiers déjà téléchargés restent sur les appareils.', form);
+    element('p', 'La désactivation bloque les applications gérées par ce profil, sans supprimer les dossiers. Les fichiers déjà téléchargés restent sur les appareils.', form);
     const button = element('button', profile ? 'Enregistrer ce profil' : 'Créer le profil', form); button.type = 'submit';
     const cancel = element('button', 'Annuler les modifications', form); cancel.type = 'button'; cancel.onclick = () => refresh();
     form.onsubmit = async event => {

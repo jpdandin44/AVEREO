@@ -5,13 +5,17 @@ title: Catalogue de profils et droits depuis la gestion des comptes
 status: active
 version: git
 created: 2026-11-17
-updated: 2026-11-24
+updated: 2026-12-16
 owner: jpdandin
 tags: [connect, profils, comptes, droits, rapport, cadrage]
 ---
 
 
 # Catalogue commun de profils et droits
+
+## 2026-12-16 — Rapport Light dans les accès aux applications
+
+[Rapport Light](administration-comptes.md) se gère parmi les applications autorisées du compte. Aucun métier ne donne ou ne retire ce droit. Les règles historiques de filtrage par métier ci-dessous continuent de concerner les autres applications.
 
 ## Droit de création Rapport Technique — complément du 24 novembre
 

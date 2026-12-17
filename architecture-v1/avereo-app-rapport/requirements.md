@@ -5,7 +5,7 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
@@ -13,9 +13,13 @@ tags:
   - habitologie
 ---
 
+## 17 décembre — Rapport Light depuis CONNECT
+
+Réserver l’entrée Light à une session CONNECT autorisée dans l’organisation de recette. Fermer en cas de perte du droit. La consultation ne doit initialiser ni éditeur, ni sauvegarde, ni accès aux dossiers Full. L’accès à la carte RGA autonome reste indépendant.
+
 ## 16 décembre — Rapport Light et Full en local
 
-Restreindre le profil SLH à la consultation Light. Aucun droit sur les dossiers, les observations, les exports ou les autres applications ne découle de ce profil. Les droits indépendants doivent rester séparés. En Full, afficher les données BDNB et DPE sur demande au point confirmé sans enrichir automatiquement les fichiers du dossier. Les deux parcours appliquent les mêmes réserves sur le bâtiment et le logement.
+Réserver le droit applicatif `rapport-light` à la consultation Light, à contenu technique identique pour tous les métiers. Aucun droit sur les dossiers, les observations, les exports ou les autres applications ne découle de cette autorisation. Les droits indépendants doivent rester séparés. En Full, afficher les données BDNB et DPE sur demande au point confirmé sans enrichir automatiquement les fichiers du dossier. Les deux parcours appliquent les mêmes réserves sur le bâtiment et le logement.
 
 Déclencher les deux consultations de risques sur le repère confirmé, distinguer zonage, adresse et commune et invalider les résultats dès correction du lieu. Permettre de visualiser les zones sur les deux fonds pendant le déplacement et conserver la consultation textuelle si les contours manquent. [Critères et contrôles](docs/essai-rapport-light.md).
 

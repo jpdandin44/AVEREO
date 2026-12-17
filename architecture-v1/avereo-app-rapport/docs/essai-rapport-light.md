@@ -5,7 +5,7 @@ title: Rapport Light — Recherche libre et contrôle du bâtiment
 status: active
 version: git
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags: [rapport, slh, bdnb, dpe, localisation, georisques, rga]
 ---
@@ -18,13 +18,33 @@ L’utilisateur saisit uniquement l’adresse. Les observations et la générati
 
 ## Développement local
 
-Le candidat Rapport 2.2.0 sur `feat/rapport-light-local` utilise le [même démarrage](../frontend/src/main.jsx) et le [même générateur](../frontend/src/App.jsx). Le [mode Light](../frontend/src/light/LightMode.jsx) réutilise [CadastralMap](../frontend/src/LocationMap.jsx), [moveVisitPoint](../frontend/src/visitPoint.js) et [locationConfirmed](../frontend/src/locationMap.js). Il conserve les contours RNB, la recherche libre et les deux exemples. Tout déplacement impose de confirmer le lieu à nouveau.
+Depuis la version 2.2.0, l’essai utilise le [même démarrage](../frontend/src/main.jsx) et le [même générateur](../frontend/src/App.jsx). Le [mode Light](../frontend/src/light/LightMode.jsx) réutilise [CadastralMap](../frontend/src/LocationMap.jsx), [moveVisitPoint](../frontend/src/visitPoint.js) et [locationConfirmed](../frontend/src/locationMap.js). Il conserve les contours RNB, la recherche libre et les deux exemples. Tout déplacement impose de confirmer le lieu à nouveau.
+
+### Essayer le paquet commun
+
+Depuis la racine du dépôt, après installation des dépendances du générateur, avec PHP 8.4 (PDO SQLite et cURL), Python 3 et Node disponibles, exécuter les commandes suivantes en PowerShell.
+
+```powershell
+Push-Location architecture-v1/avereo-app-rapport/frontend
+$env:VITE_ENABLE_ONLINE_SYNC = 'true'
+npm.cmd run build
+Pop-Location
+php architecture-v1/avereo-app-rapport/tests/light-building.php
+python -B architecture-v1/avereo-app-connect/backend/tests/light-http.py --package
+python -B architecture-v1/avereo-app-connect/backend/tests/light-http.py --package --serve
+```
+
+Ouvrir le [portail membre](http://127.0.0.1:5203/fixture/profiles-account?actor=2), puis **Rapport Light**. Utiliser un autre profil de navigateur pour [l’administration fictive](http://127.0.0.1:5203/fixture/profiles-account?actor=1). Le test utilise le paquet PHP réel de Rapport sur le port 5199 et des identités temporaires. Fermer le serveur après la revue. Les simulations sur les ports 5196 à 5198 et 5202 décrites ci-dessous restent disponibles séparément.
+
+Le 17 décembre, les contrôles locaux couvrent le lancement, les refus et le retrait sur le paquet, et la vérification d’organisation sur MariaDB. À Martres-Tolosane, le repère a permis de rapprocher le bâtiment RNB et la BDNB, sans DPE retourné. À Marseille, le point initial hors contour a laissé 57 DPE à l’adresse sans attribution au bâtiment. Ces observations dépendent de la date, de la position et des fournisseurs. Ne pas imposer ces nombres comme résultats attendus.
 
 ### Vérifier les deux parcours
 
-Depuis `frontend/`, avec les dépendances installées et PHP 8.4 accessible par `php`, lancer `node preview/light/serve.mjs`. Une compilation du générateur dessert deux profils de démonstration sur des origines locales distinctes. Seules des données d’essai sont adaptées à ces adresses.
+**Avec CONNECT local** — À partir du candidat Rapport 2.3.0, suivre la [procédure du portail](../../avereo-app-connect/docs/administration-comptes.md). Le membre fictif démarre avec la seule application Rapport Light. Le même générateur s’ouvre sur le port 5198. La consultation ne dépend ni d’un métier, ni du choix d’habillage. Modifier le droit ne change pas les informations techniques affichées.
 
-| Profil simulé | Résultat attendu |
+**Simulation sans CONNECT** — Depuis `frontend/`, avec les dépendances installées et PHP 8.4 accessible par `php`, lancer `node preview/light/serve.mjs`. Une compilation du générateur dessert deux combinaisons de droits sur des origines locales distinctes. Seules des données d’essai sont adaptées à ces adresses.
+
+| Accès simulé | Résultat attendu |
 | --- | --- |
 | [Deux droits](http://127.0.0.1:5196/) | Choix Light ou Full. Retour à l’autre parcours depuis l’accueil Full ou l’en-tête Light, sans transfert du bien. |
 | [SLH](http://127.0.0.1:5197/#club-slh) | Light directement. Aucun accès aux dossiers, aux observations, à la création Technique, aux rapports ou aux exports. L’habillage peut changer indépendamment. |
@@ -37,7 +57,7 @@ Dans Chrome, même ID-RNB à Martres-Tolosane dans les deux parcours. Reprise d�
 
 ### Habillage et configuration
 
-Le [choix du parcours](../frontend/src/ReportModes.jsx) remplace l’entrée indépendante de la première démonstration. La construction habituelle destinée à l’hébergement reste sans le mode Light, le panneau de consultation locale ni le service d’essai.
+Le [choix du parcours](../frontend/src/ReportModes.jsx) remplace l’entrée indépendante de la première démonstration. La construction du 17 décembre comprend désormais une entrée Light protégée. Seule la simulation locale propose le sélecteur de parcours de démonstration.
 
 Le [catalogue visuel](../frontend/src/light/appearance.js) propose deux choix fixes. Le logo officiel commun AVEREO et le nom de l’application restent en tête à gauche. Le menu **Aperçu local** permet de comparer les variantes en conservant la consultation en cours.
 
@@ -138,18 +158,65 @@ La commande facultative `node preview/light/collect.mjs` renouvelle les appels p
 
 ### Modes d’accès et limites de l’essai
 
-Le [serveur](../frontend/preview/light/access.mjs) attribue les profils de démonstration au lancement. Les arguments `slh`, `full` ou `both` isolent un seul scénario sur 5196. L’accès aux deux adresses de démonstration sur le même poste permet de tester les deux profils. Ce dispositif ne protège pas un poste partagé. Le service d’essai ne publie ni les API privées de Rapport, ni les fichiers PHP, ni la carte RGA autonome, ni le service worker. Les fichiers statiques de l’application sont communs.
+Le [serveur](../frontend/preview/light/access.mjs) simule les droits de démonstration au lancement. Les arguments `slh`, `full` ou `both` isolent un seul scénario sur 5196. L’accès aux deux adresses de démonstration sur le même poste permet de tester les deux combinaisons de droits. Ce dispositif ne protège pas un poste partagé. Le service d’essai ne publie ni les API privées de Rapport, ni les fichiers PHP, ni la carte RGA autonome, ni le service worker. Les fichiers statiques de l’application sont communs.
 
-Le mode `connect` exige une configuration PHP privée hors dépôt indiquée par `RAPPORT_LOCAL_CONNECT_CONFIG`. Si cette variable existe, aucune simulation simultanée. Il faut une session locale déjà émise par une passerelle compatible, un environnement `local`, le mode `connect_gateway`, le cookie dédié `AVEREO_RAPPORT_GATE_LOCAL`, le secret local et le fichier de projection CONNECT. Le serveur vérifie la [session signée](../frontend/public/connect/gate.php), les échéances, le retrait et [les actions](../frontend/public/api/profile-access.php) avant de lire la correspondance explicite `local_report_modes` entre identifiant de profil et liste de modes. Le serveur de revue ne lance ni échange de ticket ni connexion à un portail réel.
+Le mode `connect-light` exige l’ouverture depuis le portail local. Le [service de vérification](../../avereo-app-connect/backend/tests/light-review.php) contrôle le ticket signé puis la session, l’identité et les autorisations. L’accès aux services du port 5198 est refusé sans session valide. Le lancement reste limité à la consultation même lorsque le compte possède aussi Full.
 
-- [Règles locales](../frontend/preview/light/modes.php) appliquées à chaque appel du service. Le profil `slh` autorisé pour `light` ne peut jamais ouvrir Full, même si sa liste de droits est trop large. Un accès indépendant à un autre produit ne lui ajoute aucune action. Un profil absent, non répertorié ou inactif est refusé. Full exige son propre mode et toutes les actions de dossier pour l’éditeur local. Aucun droit Technique déduit.
-- Le navigateur relit les droits à l’ouverture, au changement de mode, au retour au premier plan et toutes les 30 secondes. Un refus ferme la consultation. Ce contrôle ne qualifie aucun délai garanti de révocation. Les données de dessin RGA sont réservées aux simulations. Le profil Rapport ne permet pas de lancer l’application RGA.
-- Depuis la racine de l’application, `php tests/rapport-modes.php` vérifie [20 cas synthétiques](../tests/rapport-modes.php), dont refus, révocation, profils cumulés, profils non gérés et droits sur une autre application. Les [tests du repère](../frontend/tests/rapport-light-building.test.mjs) couvrent les paramètres transmis et leur invalidation.
-- Limite de D02 pour un usage hébergé. Le catalogue CONNECT existant impose la lecture des dossiers avec Rapport et filtre les autres applications par profil. Une habilitation Light exploitable sans lecture de dossier et indépendante des accès souscrits reste à définir côté CONNECT. Ne pas attribuer ce profil de démonstration dans le catalogue existant. L’organisation active, le retrait ciblé et l’isolation des brouillons sur un navigateur partagé restent à qualifier. Aucun compte réel modifié.
+Le mode distinct `connect` exige une configuration PHP privée hors dépôt indiquée par `RAPPORT_LOCAL_CONNECT_CONFIG`. Si cette variable existe, aucune simulation simultanée. Il faut une session Rapport locale déjà émise par une passerelle compatible, un environnement `local`, le mode `connect_gateway`, le cookie dédié `AVEREO_RAPPORT_GATE_LOCAL`, le secret local et le fichier de projection CONNECT. Le serveur vérifie la [session signée](../frontend/public/connect/gate.php), les échéances, le retrait, les codes applicatifs et [les actions](../frontend/public/api/profile-access.php).
+
+- Les [règles locales](../frontend/preview/light/modes.php) distinguent `rapport-light` et `rapport`. Le premier ouvre la consultation. Pour accéder à l’éditeur Full local, la session Rapport doit disposer d’une autorisation Rapport indépendante et de toutes les actions gérées sur les dossiers. Aucun droit Technique déduit. Le métier ne sélectionne aucun mode.
+- Le navigateur relit les droits à l’ouverture, au changement de mode, au retour au premier plan et toutes les 30 secondes. Un refus ferme la consultation. Ce contrôle ne qualifie aucun délai garanti de révocation. Les contours locaux sont accessibles en simulation et lors de la recette CONNECT sur le port 5198. Le droit Rapport Light ne permet pas de lancer l’application RGA.
+- Depuis la racine de l’application, `php tests/rapport-modes.php` vérifie [22 cas synthétiques](../tests/rapport-modes.php), dont refus, révocation, droits cumulés, profils non gérés et droits sur une autre application. Les [tests du repère](../frontend/tests/rapport-light-building.test.mjs) couvrent les paramètres transmis et leur invalidation.
+- L’essai utilise des comptes fictifs. La configuration hébergée de l’entrée Light, l’organisation active, le retrait ciblé sur plusieurs appareils et l’isolation des brouillons sur un navigateur partagé restent à qualifier. Aucun compte réel modifié.
 
 ## Préproduction
 
-Non engagée. Les accès réels et leur retrait, les sources en conditions d’utilisation et le pilote restent à qualifier.
+Candidat préparé le 17 décembre. Aucune installation ni recette hébergée attestée. Les deux livraisons manuelles de la même révision et la configuration privée sont nécessaires. Aucun changement de schéma pour Light.
+
+### Conditions et sécurité des données
+
+- Réserver une organisation de recette existante, un compte fictif et un opérateur autorisé. Vérifier les droits initiaux, le catalogue, les échéances et les droits cumulés. Aucun changement de métier, d’action technique, d’abonnement ni de facturation. L’organisation est fixe pour cette recette. Le choix interactif entre plusieurs organisations reste à qualifier.
+- Confirmer que les deux sites de préproduction relèvent du même périmètre de confiance. PHP de Rapport doit pouvoir lire le code et la configuration privés de CONNECT. Le [contrôle d’accès](../../avereo-app-connect/backend/src/Security/LightAccess.php) utilise la connexion CONNECT dans une transaction en lecture seule. La configuration contient des secrets privilégiés. Vérifier les permissions, les restrictions PHP et l’accord sur cet accès avant activation. Si les sites doivent rester isolés, maintenir Light fermé.
+- Vérifier HTTPS, PHP 8.4, PDO MySQL, cURL, les certificats et les sorties vers IGN, RNB, BDNB, ADEME et API Carto. Vérifier aussi les appels cartographiques et Géorisques du navigateur. Les adresses, repères et identifiants utiles sont transmis aux fournisseurs. Limiter la recette à des sites publics. Aucun dossier, observation, rapport, export ou historique applicatif Light. Examiner à part la conservation des traces hébergeur et fournisseurs, masquer les paramètres des tickets et exclure les données de localisation des comptes rendus publics.
+- Sauvegarder les deux versions, les paramètres privés, le catalogue, les accès et leur projection avant intervention. Vérifier la restauration et relever les identifiants des versions précédentes. Arrêter en cas de divergence ou de risque pour un autre service.
+
+### Installation après accord
+
+1. Vérifier la branche et le même identifiant de commit avant chaque action manuelle, avec `cible=preproduction`. Livrer [Rapport](../../../.github/workflows/deploy-rapport-o2switch.yml) en premier. Vérifier Full et le refus de `/light/` sans configuration. Livrer ensuite [CONNECT](../../../.github/workflows/deploy-connect-o2switch.yml). Comparer les versions installées aux deux paquets et contrôler le portail existant. Ne pas changer la configuration Full pour tester Light.
+2. Dans la configuration privée `connect-preprod/config.php` hors site, vérifier `APP_ENV` à `preprod` ou `preproduction`, la base de recette et les réglages existants `IDENTITY_ACCOUNT_PROVISIONING_URL` et `IDENTITY_ACCOUNT_PROVISIONING_SECRET`. Contrôler le fichier privé partagé `TRIAL_ACCESS_POLICY_FILE` au format v1, lisible, sans lien symbolique et actualisable par CONNECT. Définir `RAPPORT_LIGHT_ORGANIZATION_ID` avec l’identifiant numérique vérifié et `APP_LAUNCH_RAPPORT_LIGHT_URL` à `https://rapport-preprod.avereo.fr/light/entry.php`. Générer hors dépôt une clé aléatoire `APP_LAUNCH_RAPPORT_LIGHT_SECRET` d’au moins 32 caractères, réservée à cette entrée.
+3. Préparer `$HOME/.avereo/rapport-preprod/light.php` hors site avec les chemins absolus constatés. Le répertoire `src` est voisin du répertoire `public` de CONNECT. Protéger ce fichier, vérifier que le sous-répertoire privé `light-nonces` sera accessible en écriture et que le fichier des accès est lisible. Le réglage facultatif `club_slh` ajoute la mention et les couleurs secondaires du Club sous l’identité AVEREO.
+
+```php
+<?php
+declare(strict_types=1);
+require_once '/CHEMIN_CONNECT_PREPROD/src/autoload.php';
+return \Avereo\Connect\Security\LightAccess::preproduction(
+    '/CHEMIN_PRIVE/connect-preprod/config.php'
+) + ['club_slh' => true];
+```
+
+4. Depuis le répertoire du serveur CONNECT, consulter le catalogue avec le chemin privé vérifié dans `CONFIG`. Uniquement si le code est absent, prévisualiser son ajout pour le slug de l’organisation retenue et le sujet de l’opérateur habilité.
+
+```sh
+php bin/manage-catalog.php --config="$CONFIG" --list
+php bin/manage-catalog.php --config="$CONFIG" --code=rapport-light \
+  --name="Rapport Light" --description="Consultation à partir d’une adresse" \
+  --launch-url=https://rapport-preprod.avereo.fr/light/entry.php \
+  --status=active --display-order=100 --organization-slug="$SLUG" --actor-subject="$SUBJECT"
+```
+
+5. Relire la prévisualisation. L’option `--confirm` écrit en base et nécessite l’accord pour cette opération. Si le code existe, vérifier le rattachement et les échéances avant tout changement. Une réinscription peut les écraser. Vérifier le refus sur le compte sans droit, puis [attribuer uniquement Rapport Light](../../avereo-app-connect/docs/administration-comptes.md) au compte fictif de recette.
+
+### Recette depuis CONNECT
+
+1. Ouvrir [CONNECT de préproduction](https://connect-preprod.avereo.fr/) dans une nouvelle fenêtre privée, en évitant les anciennes sessions Full et les caches installés. Vérifier l’entrée **Rapport Light**, l’identité AVEREO, l’absence d’éditeur et le refus des dossiers Full, des API privées et de la carte RGA autonome. Vérifier le refus depuis une autre organisation et sans session.
+2. Rechercher une adresse publique et choisir la proposition. Déplacer le point dans puis hors de l’emprise, activer les contours RGA et valider le repère. Contrôler références, dates, parcelle, BDNB, DPE, Géorisques et limites de confiance. Tout déplacement doit invalider les résultats. En immeuble, aucune attribution de DPE à un appartement sur la seule adresse.
+3. Dans une seconde session d’administration autorisée, vérifier le cumul avec un autre droit existant, puis retirer Light seul. Contrôler refus à la prochaine requête, fermeture de l’onglet actif au prochain contrôle (toutes les 30 secondes ou au retour au premier plan), maintien de l’autre accès et intégrité des dossiers Full. Mesurer le délai observé, sans garantie multi-appareils. Tester aussi le retour au portail et l’expiration.
+4. Consigner versions, résultats, écarts et décision dans le suivi privé, sans adresse personnelle ni ticket. Arrêter en cas de fuite de données, droit indu, attribution erronée ou défaut de retrait.
+
+### Retour arrière
+
+Retirer l’autorisation Light du compte de recette et vérifier la projection, puis désactiver son entrée de catalogue si elle a été ajoutée pour cet essai. Retirer le fichier privé Light et les seuls réglages dédiés, invalider la clé de lancement. En urgence, couper d’abord l’entrée privée. Rétablir les versions sauvegardées de CONNECT puis Rapport si nécessaire, sans écraser d’autres changements de droits. Recontrôler le refus de Light, les autres applications, les accès Full et leurs dossiers.
 
 ## Mise en production
 

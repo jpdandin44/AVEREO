@@ -118,7 +118,7 @@ final class PdoConnectRepository implements ConnectRepository
             . 'AND ua.user_id = u.id AND ua.application_id = a.id '
             . 'WHERE u.id = :user_id AND u.status = \'active\' '
             . 'AND u.onboarding_status = \'completed\' AND a.code = :application_code '
-            . 'AND ((ua.status IS NULL AND u.application_access_mode = \'inherit\') OR ua.status = \'active\') '
+            . 'AND ((ua.status IS NULL AND u.application_access_mode = \'inherit\' AND a.code <> \'rapport-light\') OR ua.status = \'active\') '
             . 'AND (u.access_starts_at IS NULL OR u.access_starts_at <= UTC_TIMESTAMP(6)) '
             . 'AND (u.access_ends_at IS NULL OR u.access_ends_at > UTC_TIMESTAMP(6)) '
             . 'AND (e.valid_from IS NULL OR e.valid_from <= UTC_TIMESTAMP(6)) '
@@ -154,7 +154,7 @@ final class PdoConnectRepository implements ConnectRepository
             . 'LEFT JOIN user_application_access ua ON ua.organization_id = o.id '
             . 'AND ua.user_id = u.id AND ua.application_id = a.id '
             . 'WHERE u.id = :user_id '
-            . 'AND ((ua.status IS NULL AND u.application_access_mode = \'inherit\') OR ua.status = \'active\') '
+            . 'AND ((ua.status IS NULL AND u.application_access_mode = \'inherit\' AND a.code <> \'rapport-light\') OR ua.status = \'active\') '
             . ($availableNow
                 ? 'AND u.status = \'active\' AND u.onboarding_status = \'completed\' '
                     . 'AND (u.access_starts_at IS NULL OR u.access_starts_at <= UTC_TIMESTAMP(6)) '
@@ -219,7 +219,7 @@ final class PdoConnectRepository implements ConnectRepository
             . 'AND ua.user_id = :user_id AND ua.application_id = a.id '
             . 'WHERE e.organization_id = :organization_id '
             . 'AND e.status = \'active\' AND a.status = \'active\' '
-            . 'AND ((ua.status IS NULL AND u.application_access_mode = \'inherit\') OR ua.status = \'active\') '
+            . 'AND ((ua.status IS NULL AND u.application_access_mode = \'inherit\' AND a.code <> \'rapport-light\') OR ua.status = \'active\') '
             . 'AND (u.access_starts_at IS NULL OR u.access_starts_at <= UTC_TIMESTAMP(6)) '
             . 'AND (u.access_ends_at IS NULL OR u.access_ends_at > UTC_TIMESTAMP(6)) '
             . 'AND (e.valid_from IS NULL OR e.valid_from <= UTC_TIMESTAMP(6)) '
@@ -424,11 +424,12 @@ final class PdoConnectRepository implements ConnectRepository
                 static function (array $application) use ($accessByUser, $targetUserId, $accessMode): array {
                     $code = (string) ($application['code'] ?? '');
                     $explicitStatus = $accessByUser[$targetUserId][$code] ?? null;
+                    $inherited = $accessMode === 'inherit' && $code !== 'rapport-light';
                     return [
                         'code' => $code,
                         'name' => (string) ($application['name'] ?? $code),
-                        'status' => $explicitStatus ?? ($accessMode==='explicit'?'revoked':'active'),
-                        'inherited' => $explicitStatus === null && $accessMode === 'inherit',
+                        'status' => $explicitStatus ?? ($inherited ? 'active' : 'revoked'),
+                        'inherited' => $explicitStatus === null && $inherited,
                     ];
                 },
                 $applications,
@@ -1001,8 +1002,9 @@ final class PdoConnectRepository implements ConnectRepository
                 'INSERT INTO user_application_access '
                 . '(organization_id, user_id, application_id, status, granted_by_user_id) '
                 . 'VALUES (:organization_id, :user_id, :application_id, :status, :actor_id) '
-                . 'ON DUPLICATE KEY UPDATE status = VALUES(status), '
-                . 'granted_by_user_id = VALUES(granted_by_user_id), updated_at = UTC_TIMESTAMP(6)',
+                . ($this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                    ? 'ON CONFLICT(organization_id,user_id,application_id) DO UPDATE SET status=excluded.status, granted_by_user_id=excluded.granted_by_user_id'
+                    : 'ON DUPLICATE KEY UPDATE status = VALUES(status), granted_by_user_id = VALUES(granted_by_user_id), updated_at = UTC_TIMESTAMP(6)'),
             );
             $update->execute([
                 'organization_id' => $organizationId,

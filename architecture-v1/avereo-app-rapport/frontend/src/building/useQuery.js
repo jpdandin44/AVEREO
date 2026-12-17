@@ -17,7 +17,9 @@ export function useQuery() {
     active.current = controller;
     setBusy(true);
     try {
-      const response = await fetch('/api/building', { method: 'POST', signal: controller.signal,
+      const endpoint = import.meta.env.MODE === 'rapport-local' ? '/api/building'
+        : document.querySelector('meta[name="avereo-light"]') ? '/light/building.php' : '/api/building.php';
+      const response = await fetch(endpoint, { method: 'POST', signal: controller.signal,
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), cache: 'no-store' });
       if (!response.ok) throw new Error();
       const payload = await response.json();

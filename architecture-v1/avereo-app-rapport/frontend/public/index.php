@@ -26,4 +26,8 @@ if ($html === false) {
     exit;
 }
 $portalMeta = '<meta name="avereo-connect-portal" content="' . htmlspecialchars(rtrim((string) ($config['connect_portal_url'] ?? ''), '/'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+if (($config['building_enabled'] ?? false) === true
+    && in_array($config['environment'] ?? '', ['local', 'preprod', 'preproduction'], true)) {
+    $portalMeta .= '<meta name="avereo-building" content="enabled">';
+}
 echo str_replace('</head>', $portalMeta . '</head>', $html);

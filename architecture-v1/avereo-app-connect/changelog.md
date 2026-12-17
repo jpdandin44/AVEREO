@@ -5,10 +5,18 @@ title: Évolutions CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-12-10
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Ajout du contrôle d’organisation au lancement et dans le catalogue, d’un adaptateur en lecture seule et des essais du paquet Rapport avec CONNECT et MariaDB.
+
+## 2026-12-16 — Rapport Light dans les accès aux applications
+
+CONNECT 2.2.0 local ajoute [l’autorisation individuelle Rapport Light](docs/administration-comptes.md) et son lancement vers Rapport 2.3.0. Les données de démonstration restent isolées.
 
 ## 2026-12-10 — Identité de société après immatriculation (2.0.1)
 

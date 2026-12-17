@@ -5,10 +5,44 @@ title: Administration des comptes CONNECT
 status: active
 version: git
 created: 2026-11-02
-updated: 2026-11-17
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, comptes, essai]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Pour le paquet commun, suivre [la procédure de recette](../../avereo-app-rapport/docs/essai-rapport-light.md#préproduction) avant toute attribution. Le nouveau test en boucle locale utilise [le port 5203](http://127.0.0.1:5203/fixture/profiles-account?actor=2). L’essai du 16 décembre sur le port 5202 reste distinct.
+
+## 16 décembre — Droit applicatif Rapport Light
+
+Dans CONNECT, ouvrir **Mon compte → Gérer les comptes → compte concerné → Applications autorisées**. Cocher ou décocher **Rapport Light**. Les mêmes règles d’administration et de délégation que pour les autres applications s’appliquent. SLH désigne ici le Club qui utilise cette possibilité. Il n’y a aucun profil métier SLH à créer ou à affecter.
+
+| Autorisations du compte | Résultat dans le portail |
+| --- | --- |
+| Rapport Light seul | Consultation par adresse dans le générateur. Aucun accès aux dossiers Full, aux observations, à la génération, aux exports, aux transferts ou à l’application RGA autonome. |
+| Light et une autre application autorisée | Les deux entrées restent disponibles. Retirer Light conserve la seconde. |
+| Light et Rapport | Chaque entrée a son propre ticket. Ouvrir Light ne charge aucun dossier. L’entrée Rapport conserve les droits Full antérieurs. |
+| Rapport sans Light | L’accès Full ne vaut pas attribution de Light. |
+
+L’accès ne change ni le métier, ni le niveau des informations techniques affichées, ni la permission de créer un Rapport Technique. Les autres applications conservent leurs conditions d’accès, notamment celles liées aux abonnements. Le lot ne crée aucun abonnement et ne décide pas de la facturation du Club.
+
+### Contrôle de l’accès
+
+- Le [catalogue et le lancement](../backend/src/Repository/PdoConnectRepository.php) exigent un compte, une adhésion, une organisation et une application actifs, des périodes valides, une autorisation de l’organisation et une attribution individuelle active de `rapport-light` dans cette même organisation. Les anciens comptes en mode hérité ont aussi besoin de cette attribution.
+- Le [catalogue des métiers](../backend/src/Administration/ProfileCatalog.php) ne peut ni accorder ce droit ni le filtrer. La [projection privée](../backend/src/Administration/AccountAdministration.php) est recalculée après modification. Les actions sur les dossiers relèvent toujours de `rapport`.
+- Le [lancement](../backend/src/Security/AppLaunchTicketIssuer.php) utilise `APP_LAUNCH_RAPPORT_LIGHT_URL` et `APP_LAUNCH_RAPPORT_LIGHT_SECRET`. La clé doit être distincte de celle de Rapport. L’essai utilise un ticket à usage unique et un cookie dédié. Le [contrôle local](../backend/tests/light-review.php) vérifie la session, le compte, la projection et le droit courant à chaque appel du service local. Le navigateur recontrôle aussi au retour au premier plan et toutes les 30 secondes.
+
+### Essai sur ce poste
+
+Deux terminaux, avec PHP 8.4 en ligne de commande, PDO SQLite, SQLite3, Python 3.10 ou plus récent et les dépendances de Rapport installées.
+
+1. Depuis `avereo-app-connect/`, lancer `python -B backend/tests/light-http.py --serve`. Le [scénario](../backend/tests/light-http.py) prépare une base temporaire, exécute ses contrôles puis laisse un membre fictif avec Light seul. Sans `--serve`, il teste aussi l’émission du ticket Coupe avant de s’arrêter.
+2. Depuis `avereo-app-rapport/frontend/`, lancer `node preview/light/serve.mjs connect-light`. Attendre la fin de la compilation.
+3. Ouvrir [CONNECT avec le membre fictif](http://127.0.0.1:5202/fixture/profiles-account?actor=2), puis **Ouvrir l’application**. La consultation s’ouvre sur le port 5198. Utiliser des adresses de démonstration. La [recherche libre](../../avereo-app-rapport/docs/essai-rapport-light.md) utilise des fournisseurs externes.
+4. Dans un autre profil de navigateur ou une fenêtre privée, ouvrir [l’administration de test](http://127.0.0.1:5202/fixture/profiles-account?actor=1), choisir **Membre SLH**, autoriser Coupe puis retirer Light. Revenir à la consultation et actualiser le portail membre. La consultation se ferme et Coupe reste au catalogue. Rétablir Light seul pour recommencer.
+
+Ces serveurs sont réservés à la boucle locale. Le sélecteur d’identité sert exclusivement à la recette. Seule l’entrée Light est raccordée au générateur dans cet essai. Les autres applications servent à contrôler les autorisations. L’enregistrement du code applicatif et de son autorisation est limité aux données fictives. Aucun compte réel, fournisseur d’identité hébergé ou système de paiement n’est raccordé. Restent à qualifier le choix d’organisation active pour un compte multiple, la coupure de session sur tous les supports et l’installation privée du point d’entrée.
 
 ## 17 novembre — Profil métier et gestion administrative des droits
 

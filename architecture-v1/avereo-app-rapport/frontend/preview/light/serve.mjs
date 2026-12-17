@@ -17,11 +17,11 @@ const hasClubMark = Boolean(png && createHash('sha256').update(png).digest('hex'
 
 // Build Rapport's normal entry once. Only the local adapter and approved static data are exposed.
 const profile = process.argv[2] || (process.env.RAPPORT_LOCAL_CONNECT_CONFIG ? 'connect' : 'demo');
-if (!['demo', 'slh', 'full', 'both', 'connect'].includes(profile)) throw new Error('Profil local inconnu.');
+if (!['demo', 'slh', 'full', 'both', 'connect', 'connect-light'].includes(profile)) throw new Error('Profil local inconnu.');
 if (process.env.RAPPORT_LOCAL_CONNECT_CONFIG && profile !== 'connect') throw new Error('Configuration CONNECT active.');
 const config = {
   root: fileURLToPath(new URL('../../', import.meta.url)), configFile: false, publicDir: false,
-  mode: 'rapport-local', appType: 'mpa', build: { outDir: 'preview/light/dist', emptyOutDir: true },
+  mode: 'rapport-local', appType: 'mpa', build: { outDir: profile === 'connect-light' ? 'preview/light/connect/dist' : 'preview/light/dist', emptyOutDir: true },
   define: { __CLUB_MARK_AVAILABLE__: JSON.stringify(hasClubMark) },
   plugins: [{ name: 'local-rapport', transformIndexHtml: { order: 'pre', handler(html) {
     return html.replace('<link rel="manifest" href="/manifest.webmanifest" />',
@@ -58,5 +58,5 @@ async function start(id, port) {
   server.printUrls();
 }
 
-await start(profile === 'demo' ? 'both' : profile, 5196);
+await start(profile === 'demo' ? 'both' : profile, profile === 'connect-light' ? 5198 : 5196);
 if (profile === 'demo') await start('slh', 5197);

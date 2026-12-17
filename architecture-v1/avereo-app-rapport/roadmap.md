@@ -5,7 +5,7 @@ title: Feuille de route Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
@@ -14,9 +14,13 @@ tags:
   - fonctionnalites
 ---
 
+## 17 décembre — Rapport Light depuis CONNECT
+
+Le paquet commun est testé localement. Après accord, contrôler la [recette privée](docs/essai-rapport-light.md#préproduction) sur les deux applications, notamment la perte de droit, l’absence d’accès aux dossiers et les résultats partiels des fournisseurs.
+
 ## 16 décembre — Modes de Rapport en revue locale
 
-[Essai partagé Light et Full](docs/essai-rapport-light.md) disponible avec profils simulés. Reste à qualifier l’habilitation Light dans CONNECT, son retrait par organisation et la coexistence avec les droits indépendants. Aucun passage sur un environnement hébergé.
+[Essai partagé Light et Full](docs/essai-rapport-light.md) et lancement Light depuis CONNECT vérifiés sur comptes fictifs. Restent à qualifier le choix d’organisation active, la coupure de session sur les différents supports et les abonnements réels. Aucun passage sur un environnement hébergé.
 
 ## 12 décembre — Correctif APP11-03 à relire localement
 

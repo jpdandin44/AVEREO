@@ -5,10 +5,18 @@ title: Audit source CONNECT
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-12-10
+updated: 2026-12-17
 owner: jpdandin
 tags: [connect, audit, preproduction]
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Les contrôles du [paquet](../backend/tests/light_package.py) exercent le lancement et le retrait avec des comptes fictifs. Le [test SQL](../backend/tests/light-mysql.php) couvre le périmètre et l’échéance. L’hébergement et les permissions des fichiers privés restent à vérifier.
+
+## 2026-12-16 — Rapport Light dans les accès aux applications
+
+Le [scénario HTTP](../backend/tests/light-http.py) vérifie 44 assertions sur SQLite, dont le retrait en session, le refus Full, le cumul avec Coupe, les échéances indépendantes, les comptes hérités et l’intégrité du catalogue des métiers. Les [tests de comptes](../backend/tests/account-administration.php) passent aussi sur MariaDB 11.4 isolée, avec 90 contrôles. Dans Chrome, ouverture depuis le portail, consultation, retrait au retour au premier plan et conservation de Coupe vérifiés sur comptes fictifs. [Périmètre et limites](administration-comptes.md).
 
 ## 27 novembre — Portail installable sur Android
 

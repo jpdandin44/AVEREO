@@ -4,7 +4,7 @@ import './reportModes.css';
 
 const Light = React.lazy(() => import('./light/LightMode.jsx'));
 
-export default function ReportModes({ Full }) {
+export default function ReportModes({ Full, hosted = false }) {
   const [access, setAccess] = useState(null);
   const refresh = useRef(null);
   useEffect(() => {
@@ -15,8 +15,9 @@ export default function ReportModes({ Full }) {
       current = controller;
       const timer = setTimeout(() => controller.abort(), 6500);
       try {
-        const response = await fetch('/api/rapport-modes', { cache: 'no-store', signal: controller.signal });
+        const response = await fetch(hosted ? '/light/session.php' : '/api/rapport-modes', { cache: 'no-store', signal: controller.signal });
         const data = response.ok && await response.json();
+        if (hosted && (data.light !== true || data.full !== false)) throw new Error();
         if (!data.session || (data.light !== true && data.full !== true)) throw new Error();
         if (controller !== current) return;
         setAccess(previous => {
@@ -33,22 +34,29 @@ export default function ReportModes({ Full }) {
     verify();
     const timer = setInterval(verify, 30000);
     window.addEventListener('focus', verify);
+    window.addEventListener('pageshow', verify);
     return () => {
       current?.abort();
       current = null;
       clearInterval(timer);
       window.removeEventListener('focus', verify);
+      window.removeEventListener('pageshow', verify);
     };
-  }, []);
+  }, [hosted]);
   if (!access) return <p role="status">Vérification de l’accès à Rapport…</p>;
   if (access.denied) return <main className="report-choice"><h1>Accès à Rapport indisponible</h1>
     <p role="alert">Vérifie ta session et tes droits dans CONNECT.</p>
     <button className="button secondary" onClick={() => refresh.current()}>Réessayer</button></main>;
 
+  if (hosted) return <React.Suspense fallback={<p>Ouverture de Rapport Light…</p>}>
+    <Light key={access.session} hostedAppearance={access.appearance} />
+  </React.Suspense>;
+
   const light = access.light === true ? () => refresh.current('light') : undefined;
   const full = access.full === true ? () => refresh.current('full') : undefined;
   return <React.Fragment key={access.session}>
-    {access.demo && <div className="report-fixture">Essai local · {access.slh ? 'Profil SLH simulé · Light uniquement' : 'Droits simulés'} · Aucun compte connecté</div>}
+    {access.review && <div className="report-fixture">CONNECT local · Accès Rapport Light · Compte fictif · <a href="http://127.0.0.1:5202/">Mes applications</a></div>}
+    {access.demo && <div className="report-fixture">Essai local · {access.light && !access.full ? 'Accès SLH simulé · Light uniquement' : 'Droits simulés'} · Aucun compte connecté</div>}
     {access.mode === 'light' && light ? <Light onFull={full}/> :
       access.mode === 'full' && full ? <Full onLight={light}/> :
         <main className="report-choice">

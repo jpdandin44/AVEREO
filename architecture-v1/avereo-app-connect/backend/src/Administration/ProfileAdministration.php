@@ -20,6 +20,8 @@ final class ProfileAdministration
         $data['technicalReportCreation']=(object)$data['technicalReportCreation'];
         $data['audit']=array_slice($data['audit'],-50);
         $data['applications']=$this->pdo->query("SELECT code,name FROM applications WHERE status='active' ORDER BY name,code")->fetchAll(\PDO::FETCH_ASSOC);
+        $data['applications'] = array_values(array_filter($data['applications'],
+            static fn(array $app): bool => $app['code'] !== ProfileCatalog::LIGHT));
         return $data;
     }
 

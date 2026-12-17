@@ -5,14 +5,18 @@ title: Recherche RGA dans CONNECT et Rapport
 status: active
 version: git
 created: 2026-11-02
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags: [rga, connect, risques, cartographie]
 ---
 
+## 17 décembre — Rapport Light depuis CONNECT
+
+Dans la livraison, la superposition au repère relève de la session Light. Le [contrôle de session](../frontend/public/light/guard.php) ne délivre aucun ticket pour la carte autonome. La [procédure de recette](../docs/essai-rapport-light.md#préproduction) inclut ce refus.
+
 ## Superposition dans l’aperçu local Light du 16 décembre
 
-[Light](../docs/essai-rapport-light.md) utilise le même composant de carte, le même dessin sur tuiles et les mêmes données que Full. Le serveur de développement vérifie les modes via PHP en ligne de commande. Il réserve les contours sur le poste aux profils simulés. La lecture d’une session Rapport ne confère aucun droit RGA. Aucun changement de la carte autonome ou des règles d’accès de Full décrites ci-dessous. La [consultation en ligne au point](georisques.md) reste indépendante du dessin.
+[Light](../docs/essai-rapport-light.md) utilise le même composant de carte, le même dessin sur tuiles et les mêmes données que Full. Le serveur local réserve les contours du poste aux scénarios simulés et au lancement d’essai depuis CONNECT après contrôle de la session Light. La lecture d’une session Rapport ne confère aucun droit RGA. Aucun changement de la carte autonome ou des règles d’accès de Full décrites ci-dessous. La [consultation en ligne au point](georisques.md) reste indépendante du dessin.
 
 ## Administration et initialisation des droits
 

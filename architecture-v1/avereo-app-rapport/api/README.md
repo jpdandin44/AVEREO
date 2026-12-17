@@ -5,13 +5,19 @@ title: API de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-08
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
   - api
   - php
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT
+
+Les deux entrées POST utilisent le [service bâtiment](../frontend/public/api/building-service.php). `/light/building.php` exige la session Light. `/api/building.php` exige une session Rapport avec action `read`, `auth_mode=connect_gateway` et le booléen `building_enabled` activé explicitement dans la configuration privée de Rapport, en local ou préproduction. L’activation Full est facultative.
+
+Même origine obligatoire, type `application/json`, corps limité à 2 048 octets. L’action `search` attend `query` (3 à 180 caractères) et retourne les propositions. Les actions `area` et `inspect` attendent `ban` et `point` au format `[longitude, latitude]`. La première retourne les emprises, la seconde ajoute le rapprochement, la BDNB, les DPE, les parcelles et l’heure de consultation. Des résultats partiels sont possibles. Les erreurs incluent 400 pour les paramètres, 403 pour l’accès, 502 pour une réponse externe inexploitable et 503 pour certaines configurations absentes. Voir les [contrôles](../tests/light-building.php) et le [traitement des données](../docs/essai-rapport-light.md#conditions-et-sécurité-des-données).
 
 ## Contrat de transport de revue — 8 décembre
 

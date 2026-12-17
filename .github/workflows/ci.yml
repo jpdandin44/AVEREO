@@ -227,6 +227,14 @@ jobs:
               ;;
           esac
 
+      - name: Test CONNECT launch and Rapport Light in the packaged frontend
+        if: matrix.application == 'rapport'
+        run: |
+          php architecture-v1/avereo-app-rapport/tests/light-building.php
+          php architecture-v1/avereo-app-rapport/tests/rapport-modes.php
+          python3 architecture-v1/avereo-app-connect/backend/tests/light-http.py --package
+          node --test architecture-v1/avereo-app-rapport/frontend/tests/rapport-light-*.test.mjs
+
       - name: Test independent RGA gateway
         if: matrix.application == 'rapport'
         run: |
@@ -360,6 +368,7 @@ jobs:
           set -euo pipefail
           php bin/migrate.php --direction=up
           php tests/integration.php
+          php tests/light-mysql.php
           php tests/rga-registration.php
           php tests/account-administration-mysql.php
           ACCOUNT_ADMIN_MYSQL_TEMPORARY=true php tests/application-access-delegations.php

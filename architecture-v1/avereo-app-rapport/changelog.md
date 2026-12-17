@@ -5,12 +5,16 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 17 décembre — Rapport Light depuis CONNECT (2.4.0, candidat local)
+
+Ajout de l’entrée protégée, du service PHP de rapprochement à partir du repère, du contrôle de session et des tests croisés avec le portail. Le candidat 2.4.0 reprend la suppression des dossiers en ligne de Full introduite en 2.3.0. Light reste limité à la consultation sans accès aux dossiers. Livraison privée à qualifier.
 
 ## 17 décembre — Supprimer un dossier en ligne (2.3.0, candidat local)
 
@@ -18,7 +22,7 @@ Bouton « Supprimer » dans « Rapports sauvegardés en ligne », avec confirmat
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
-Ajout d’une [démonstration locale de repérage](docs/essai-rapport-light.md) puis de la recherche libre en direct, d’un aperçu secondaire Club SLH et de la consultation Géorisques et RGA après confirmation. Superposition du zonage 2026 pendant le déplacement du point, avec légende et intensité réglable. Le candidat Rapport 2.2.0 remplace ensuite la page séparée par un mode du générateur et ajoute la même consultation BDNB et DPE dans Full. Aperçu du profil SLH limité à Light. Les droits réels restent inchangés.
+Ajout d’une [démonstration locale de repérage](docs/essai-rapport-light.md) puis de la recherche libre en direct, d’un aperçu secondaire Club SLH et de la consultation Géorisques et RGA après confirmation. Superposition du zonage 2026 pendant le déplacement du point, avec légende et intensité réglable. Le candidat Rapport 2.2.0 remplace ensuite la page séparée par un mode du générateur et ajoute la même consultation BDNB et DPE dans Full. Le candidat 2.3.0 raccorde localement le droit applicatif `rapport-light` au lancement signé par CONNECT. Les droits réels restent inchangés.
 
 ## 12 décembre — Fiabilité du brouillon et de la reprise (2.0.2, candidat local)
 

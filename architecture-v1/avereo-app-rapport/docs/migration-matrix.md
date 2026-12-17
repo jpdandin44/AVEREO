@@ -5,7 +5,7 @@ title: Matrice de migration fonctionnelle
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-16
+updated: 2026-12-17
 owner: jpdandin
 tags:
   - rapport
@@ -13,9 +13,13 @@ tags:
   - fonctionnalites
 ---
 
+## 17 décembre — Rapport Light depuis CONNECT
+
+Le paquet ajoute une entrée au générateur existant et réutilise le catalogue CONNECT sans migration des dossiers ou du schéma. Les [réglages et le retour arrière](essai-rapport-light.md#préproduction) restent des opérations privées.
+
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 
-[Rapport Light pour SLH](essai-rapport-light.md) réutilise la carte et les fonctions de repérage dans le générateur. L’ancienne page locale est retirée. Le mode Light intègre la recherche libre et les exemples. En Full, l’étape Site réutilise le service BDNB et DPE. La synthèse Géorisques de Full est réutilisée en mémoire avec un complément de zonage RGA. Le composant de repérage superpose les contours locaux de Full. La carte autonome protégée reste hors du parcours. Le choix d’apparence reste limité à la page d’essai, sans préférence persistante. Aucune catégorie ajoutée aux rapports existants, aucune conversion, aucune migration de données ou de droits.
+[Rapport Light pour SLH](essai-rapport-light.md) réutilise la carte et les fonctions de repérage dans le générateur. L’ancienne page locale est retirée. Le mode Light intègre la recherche libre et les exemples. En Full, l’étape Site réutilise le service BDNB et DPE. La synthèse Géorisques de Full est réutilisée en mémoire avec un complément de zonage RGA. Le composant de repérage superpose les contours locaux de Full. La carte autonome protégée reste hors du parcours. Le choix d’apparence reste limité à la page d’essai, sans préférence persistante. L’entrée locale CONNECT utilise le droit applicatif `rapport-light` avec des comptes fictifs. Aucune catégorie ajoutée aux rapports existants, aucune conversion, aucune migration de données ou de droits.
 
 ## 12 décembre — Correctif du brouillon sans migration
 

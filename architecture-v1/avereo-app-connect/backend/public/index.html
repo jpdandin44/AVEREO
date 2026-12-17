@@ -784,12 +784,13 @@
       const applicationAccess = document.createElement('div');
       applicationAccess.className = 'admin-app-access';
       const applicationTitle = document.createElement('strong');
-      applicationTitle.textContent = user.accessProfile ? 'Applications attribuées, limitées par le profil' : 'Applications autorisées';
+      const hasLight = user.applications?.some(application => application.code === 'rapport-light');
+      applicationTitle.textContent = user.accessProfile && !hasLight ? 'Applications attribuées, limitées par le profil' : 'Applications autorisées';
       if (user.accessProfile) {
         const profileLimit = document.createElement('p');
         profileLimit.textContent = user.accessProfile.active
           ? `Profil administré : ${user.accessProfile.name}. Applications permises par ce profil : ${user.accessProfile.applications.join(', ') || 'aucune'}. Les dates et les cases du compte restent applicables.`
-          : `Profil administré désactivé : ${user.accessProfile.name}. Ses accès sont retirés, ses dossiers sont conservés.`;
+          : `Profil administré désactivé : ${user.accessProfile.name}. Les applications gérées par ce profil sont bloquées. Les dossiers sont conservés.`;
         information.append(profileLimit);
       }
       const applicationList = document.createElement('div');
@@ -848,6 +849,12 @@
         applicationAccess.append(applicationTitle, applicationList, notice);
       } else {
         applicationAccess.append(applicationTitle, applicationList);
+      }
+
+      if (hasLight) {
+        const note = document.createElement('small');
+        note.textContent = 'Rapport Light permet la consultation par adresse, quel que soit le métier. Cette case ne change ni les informations techniques affichées, ni les droits sur les dossiers ou les autres applications.';
+        applicationAccess.append(note);
       }
 
       if (user.accessEndsAt && user.canManageApplications) {
@@ -1146,7 +1153,7 @@
       adminAppsCount.textContent = String(applications.length);
       adminStatus.textContent = message || (
         applications.length > 0
-          ? `Catalogue de l’organisation : ${applications.map((application) => application.name).join(', ')}. Les accès dépendent des cases du compte, de sa période et de son éventuel profil administré.`
+          ? `Catalogue de l’organisation : ${applications.map((application) => application.name).join(', ')}. Les dates et les cases du compte s’appliquent à toutes les applications. Un profil administré limite les applications qu’il gère.`
           : 'Aucune application active n’est disponible pour cette organisation.'
       );
 
