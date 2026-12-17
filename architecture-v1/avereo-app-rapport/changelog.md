@@ -12,9 +12,13 @@ tags:
   - changelog
 ---
 
-## 17 décembre — Rapport Light depuis CONNECT
+## 17 décembre — Rapport Light depuis CONNECT (2.4.0, candidat local)
 
-Ajout de l’entrée protégée, du service PHP de rapprochement à partir du repère, du contrôle de session et des tests croisés avec le portail. Livraison privée à qualifier.
+Ajout de l’entrée protégée, du service PHP de rapprochement à partir du repère, du contrôle de session et des tests croisés avec le portail. Le candidat 2.4.0 reprend la suppression des dossiers en ligne de Full introduite en 2.3.0. Light reste limité à la consultation sans accès aux dossiers. Livraison privée à qualifier.
+
+## 17 décembre — Supprimer un dossier en ligne (2.3.0, candidat local)
+
+Bouton « Supprimer » dans « Rapports sauvegardés en ligne », avec confirmation définitive, grisé si le profil n’a pas l’action « delete ». L’API de suppression existait mais l’écran ne l’appelait pas. Le brouillon lié au dossier supprimé est détaché pour que son enregistrement automatique ne recrée pas la copie. Les originaux de photos privés ne sont pas effacés (procédure à décider).
 
 ## 16 décembre — Essai local Rapport Light pour le Club SLH
 

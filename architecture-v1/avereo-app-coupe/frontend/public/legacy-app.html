@@ -187,6 +187,7 @@
             <button onclick="document.getElementById('load-project-input').click()"><i class="fas fa-folder-open"></i> Charger</button>
             <button data-avereo-save="online" onclick="app.saveProjectOnline()"><i class="fas fa-cloud-upload-alt"></i> Sauver en ligne</button>
             <button onclick="app.openProjectOnline()"><i class="fas fa-cloud-download-alt"></i> Ouvrir en ligne</button>
+            <button onclick="app.deleteProjectOnline()" title="Supprimer un projet enregistré en ligne"><i class="fas fa-trash"></i> Supprimer en ligne</button>
             <button onclick="app.resetProject()"><i class="fas fa-trash-alt"></i> Nouveau</button>
             <button onclick="app.openSectionEditorStandalone()" title="Ouvrir l'éditeur CAO sans ligne de coupe pour charger ou modifier une coupe existante"><i class="fas fa-drafting-compass"></i> Éditeur CAO</button>
             <button class="btn-primary" onclick="app.generateSection()"><i class="fas fa-building"></i> Générer la Coupe</button>
@@ -1736,30 +1737,68 @@
                 }
             },
 
+            // Liste les projets en ligne et fait choisir par numéro ou identifiant ; null si rien à choisir.
+            async pickOnlineProject(question) {
+                const data = await this.apiRequest('/projects.php?limit=50', { method: 'GET' });
+                const projects = data.projects || [];
+                if (!projects.length) {
+                    this.notify("Aucun projet en ligne.", "info");
+                    return null;
+                }
+
+                const list = projects.map((project, index) => {
+                    const name = project.name || "Projet sans nom";
+                    const date = project.updatedAt || "";
+                    return `${index + 1}. ${name} — ${date}`;
+                }).join('\n');
+
+                const answer = window.prompt(`${question} :\n\n${list}\n\nSaisissez un numéro ou un identifiant projet.`);
+                if (!answer) return null;
+
+                const index = Number(answer) - 1;
+                const selected = Number.isInteger(index) && projects[index] ? projects[index] : projects.find(project => project.id === answer.trim());
+                if (!selected) {
+                    this.notify("Projet en ligne introuvable.", "error");
+                    return null;
+                }
+                return selected;
+            },
+
+            // Supprime la copie en ligne seulement : le fichier enregistré avec « Sauvegarder » n'est pas touché.
+            async deleteProjectOnline() {
+                try {
+                    const selected = await this.pickOnlineProject("Projet à supprimer en ligne");
+                    if (!selected) return;
+                    const name = selected.name || "Projet sans nom";
+                    this.showModal({
+                        title: "Supprimer en ligne",
+                        message: `Supprimer définitivement « ${name} » en ligne ? Cette action ne peut pas être annulée. Les fichiers déjà enregistrés sur votre appareil ne sont pas touchés.`,
+                        type: "confirm",
+                        callback: async (confirmed) => {
+                            if (!confirmed) return;
+                            try {
+                                const result = await this.apiRequest(`/projects.php?id=${encodeURIComponent(selected.id)}`, { method: 'DELETE' });
+                                if (result.deleted !== true) {
+                                    this.notify("Ce projet n'existe plus en ligne ou ne vous appartient pas : rien n'a été supprimé.", "error", 7000);
+                                    return;
+                                }
+                                // Un projet encore ouvert sous cet identifiant serait recréé au prochain « Sauver en ligne ».
+                                if (appState.onlineProjectId === selected.id) appState.onlineProjectId = null;
+                                this.notify(`Projet « ${name} » supprimé en ligne ✓`, "success", 5000);
+                            } catch (err) {
+                                this.notify("Suppression en ligne impossible : " + err.message, "error", 7000);
+                            }
+                        },
+                    });
+                } catch (err) {
+                    this.notify("Suppression en ligne impossible : " + err.message, "error", 7000);
+                }
+            },
+
             async openProjectOnline() {
                 try {
-                    const data = await this.apiRequest('/projects.php?limit=50', { method: 'GET' });
-                    const projects = data.projects || [];
-                    if (!projects.length) {
-                        this.notify("Aucun projet en ligne.", "info");
-                        return;
-                    }
-
-                    const list = projects.map((project, index) => {
-                        const name = project.name || "Projet sans nom";
-                        const date = project.updatedAt || "";
-                        return `${index + 1}. ${name} — ${date}`;
-                    }).join('\n');
-
-                    const answer = window.prompt(`Projet à charger :\n\n${list}\n\nSaisissez un numéro ou un identifiant projet.`);
-                    if (!answer) return;
-
-                    const index = Number(answer) - 1;
-                    const selected = Number.isInteger(index) && projects[index] ? projects[index] : projects.find(project => project.id === answer.trim());
-                    if (!selected) {
-                        this.notify("Projet en ligne introuvable.", "error");
-                        return;
-                    }
+                    const selected = await this.pickOnlineProject("Projet à charger");
+                    if (!selected) return;
 
                     const projectData = await this.apiRequest(`/projects.php?id=${encodeURIComponent(selected.id)}`, { method: 'GET' });
                     this.applyProjectData(projectData.project.payload, "Projet en ligne chargé ✓", selected.id);

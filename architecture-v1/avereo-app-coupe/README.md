@@ -98,6 +98,8 @@ Voir `docs/auth-drupal.md` pour le retour arriere historique et
 
 Le menu est au pied de la barre latérale. Ouvrir en ligne et l’action d’authentification existante sont conservés ; le mode jeton API local reste accessible.
 
+**Supprimer en ligne** (version 2.2.0, bouton de l’en-tête) liste les projets en ligne du compte, demande lequel supprimer puis une confirmation définitive. Les fichiers enregistrés sur l’appareil ne sont pas touchés ; si le projet était ouvert, il est détaché de sa copie en ligne pour que « Sauver en ligne » n’en recrée pas une.
+
 [Règle commune](../avereo-platform/docs/fonctionnalites-communes.md) · [Qualification et suivi](../avereo-platform/docs/qualification-mon-espace.md). Ce candidat local ne prouve pas une installation hébergée.
 
 ## Espaces applicatifs — candidat PR #121

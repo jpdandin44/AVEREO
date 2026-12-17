@@ -650,7 +650,7 @@ function CompletionPanel({ report, validation }) {
   );
 }
 
-function HomePage({ onLight, draft, draftLoading, onNew, onResume, onlineSyncEnabled, accessToken, onOpenOnline, onLoadFile, onBackup, profileLoading, canCreate = true }) {
+function HomePage({ onLight, draft, draftLoading, onNew, onResume, onlineSyncEnabled, accessToken, onOpenOnline, onOnlineDeleted, canDelete = true, onLoadFile, onBackup, profileLoading, canCreate = true }) {
   const hasDraft = Boolean(draft);
   return (
     <div className="screen">
@@ -693,7 +693,7 @@ function HomePage({ onLight, draft, draftLoading, onNew, onResume, onlineSyncEna
           )}
         </section>
 
-        {onlineSyncEnabled && !draftLoading && <OnlineReports token={accessToken} draft={draft} onOpen={onOpenOnline} onBackup={onBackup} />}
+        {onlineSyncEnabled && !draftLoading && <OnlineReports token={accessToken} draft={draft} onOpen={onOpenOnline} onBackup={onBackup} canDelete={canDelete} onDeleted={onOnlineDeleted} />}
         <section className="panel checklist-panel">
           <h3>Controle rapide</h3>
           <ul>
@@ -2862,6 +2862,16 @@ function FullReport({ onLight }) {
             setInitialWizardData(normalized);
             setNewWizard(false);
             setAppState('wizard');
+          }}
+          canDelete={canReportAction(authUser, 'delete')}
+          onOnlineDeleted={async (id) => {
+            // Le brouillon encore lié au dossier supprimé deviendrait, à son prochain enregistrement,
+            // une recréation de ce dossier : on le détache, son contenu local reste intact.
+            if (!draft || draft.onlineReportId !== id) return;
+            const { onlineReportId, ...detached } = draft;
+            await replaceDraft(detached);
+            setDraft(detached);
+            setInitialWizardData(detached);
           }}
           onBackup={() => draft && backupProtection.exportCopy(draft,
             `${toFileName(draft.reference_dossier || draft.titre)}-brouillon.json`)}

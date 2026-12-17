@@ -201,5 +201,72 @@ verifier "liste blanche : jamais le mot de passe" '! grep -Fq "mot-de-passe-a-ig
 verifier "liste blanche : port 22, connexion entrante" 'grep -Fq "SshWhitelist/add?address=203.0.113.7&port=22&direction=in" "$T/curl.log"'
 verifier "liste blanche : sans jeton, refus" '! (PATH="$T/bin:$PATH" CPANEL_USERNAME=u CPANEL_SERVER=s RUNNER_IPV4=203.0.113.7 bash "$S/autoriser-ssh.sh" add >/dev/null 2>&1)'
 
+# ---------------------------------------------------------------- autoriser-ssh.sh : liste pleine
+# cPanel et GitHub simulés. Adresses de documentation uniquement : 198.51.100.0/24 tient lieu de plage
+# des runners GitHub, 203.0.113.50 d'une adresse personnelle qui ne doit jamais être retirée ni affichée.
+cat > "$T/bin/curl" <<'MOCK'
+#!/usr/bin/env bash
+url="${!#}"
+printf '%s\n' "$url" >> "$MOCK_CURL_LOG"
+plein='{"result":{"status":0,"errors":["Vous avez atteint la limite d'"'"'exceptions autorisées. Veuillez en supprimer."]}}'
+reussi='{"result":{"status":1,"errors":null}}'
+case "$url" in
+  */SshWhitelist/add\?*)
+    n=$(( $(cat "$MOCK_ETAT/adds" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ETAT/adds"
+    if [ -n "${MOCK_ERREUR:-}" ]; then printf '{"result":{"status":0,"errors":["%s"]}}\n' "$MOCK_ERREUR"
+    elif [ "$n" -gt "${MOCK_ADDS_PLEINS:-0}" ]; then printf '%s\n' "$reussi"
+    else printf '%s\n' "$plein"; fi ;;
+  */SshWhitelist/list)
+    printf '{"result":{"status":1,"data":{"list":[%s]}}}\n' "${MOCK_LISTE:-}" ;;
+  */SshWhitelist/remove\?*) printf '%s\n' "$reussi" ;;
+  https://api.github.com/meta)
+    printf '%s\n' '{"actions":["198.51.100.0/24","2001:db8::/32"]}' ;;
+  */actions/runs\?*)
+    [ -z "${MOCK_GITHUB_KO:-}" ] || exit 22
+    n=$(( $(cat "$MOCK_ETAT/runs" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ETAT/runs"
+    autre=''
+    if [ "$n" -le "${MOCK_AUTRES_APPELS:-0}" ]; then autre=',{"id":778,"path":".github/workflows/deploy-coupe-o2switch.yml"}'; fi
+    printf '{"workflow_runs":[{"id":777,"path":".github/workflows/deploy-rapport-o2switch.yml"},{"id":779,"path":".github/workflows/ci.yml"}%s]}\n' "$autre" ;;
+  *) echo "appel inattendu : $url" >&2; exit 99 ;;
+esac
+MOCK
+chmod +x "$T/bin/curl"
+export MOCK_ETAT="$T/etat-liste"
+autoriser() { # autoriser VAR=valeur... -> sortie dans $T/liste.txt, appels dans $T/curl.log
+  rm -rf "$MOCK_ETAT"; mkdir -p "$MOCK_ETAT"; : > "$T/curl.log"
+  env "PATH=$T/bin:$PATH" CPANEL_USERNAME=u CPANEL_SERVER=serveur.test CPANEL_API_TOKEN=jeton \
+    RUNNER_IPV4=203.0.113.7 GH_TOKEN=jeton-gh GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=777 \
+    ATTENTE_PAS=1 ATTENTE_MAX=3 "$@" bash "$S/autoriser-ssh.sh" add > "$T/liste.txt" 2>&1
+}
+perso='{"address":"203.0.113.50","port":22}'
+restes='{"address":"198.51.100.9","port":22},{"address":"198.51.100.10","port":8888}'
+
+verifier "liste pleine : restes GitHub retirés puis autorisation obtenue" \
+  'autoriser MOCK_ADDS_PLEINS=1 "MOCK_LISTE=$perso,$restes" && [ "$(cat "$MOCK_ETAT/adds")" = 2 ]'
+verifier "liste pleine : le premier reste est retiré" 'grep -Fq "remove?address=198.51.100.9&port=22&direction=in" "$T/curl.log"'
+verifier "liste pleine : un reste sur l’ancien port est retiré" 'grep -Fq "remove?address=198.51.100.10&port=8888&direction=in" "$T/curl.log"'
+verifier "liste pleine : l’adresse personnelle n’est jamais retirée" '! grep -F "remove" "$T/curl.log" | grep -Fq "203.0.113.50"'
+verifier "liste pleine : aucune adresse de la liste dans le journal" '! grep -Eq "203[.]0[.]113[.]50|198[.]51[.]100[.]" "$T/liste.txt"'
+verifier "liste pleine : le nombre de retraits est annoncé" 'grep -Fq "2 ancienne(s) autorisation(s)" "$T/liste.txt"'
+
+verifier "liste pleine d’adresses personnelles : échec" '! autoriser MOCK_ADDS_PLEINS=99 "MOCK_LISTE=$perso"'
+verifier "liste pleine d’adresses personnelles : rien n’est retiré" '! grep -Fq "SshWhitelist/remove" "$T/curl.log"'
+verifier "liste pleine d’adresses personnelles : message actionnable" 'grep -Fq "Autorisation SSH" "$T/liste.txt"'
+verifier "liste pleine d’adresses personnelles : adresse non affichée" '! grep -Fq "203.0.113.50" "$T/liste.txt"'
+
+verifier "autre livraison en cours : attente puis succès" \
+  'autoriser MOCK_ADDS_PLEINS=1 MOCK_AUTRES_APPELS=1 "MOCK_LISTE=$perso" && [ "$(cat "$MOCK_ETAT/adds")" = 2 ]'
+verifier "autre livraison en cours : aucune lecture de la liste ni retrait" '! grep -Eq "SshWhitelist/(list|remove)" "$T/curl.log"'
+verifier "autre livraison qui dure : échec après le délai" '! autoriser MOCK_ADDS_PLEINS=99 MOCK_AUTRES_APPELS=99 "MOCK_LISTE=$restes"'
+verifier "autre livraison qui dure : ses autorisations sont préservées" '! grep -Fq "SshWhitelist/remove" "$T/curl.log"'
+
+verifier "GitHub injoignable : échec sans rien retirer" \
+  '! autoriser MOCK_ADDS_PLEINS=99 MOCK_GITHUB_KO=1 "MOCK_LISTE=$restes" && ! grep -Fq "SshWhitelist/remove" "$T/curl.log"'
+verifier "sans jeton GitHub : échec sans rien retirer" \
+  '! autoriser MOCK_ADDS_PLEINS=99 GH_TOKEN= "MOCK_LISTE=$restes" && ! grep -Fq "SshWhitelist/remove" "$T/curl.log"'
+verifier "autre refus de cPanel : échec immédiat, sans attente ni retrait" \
+  '! autoriser "MOCK_ERREUR=Jeton invalide" "MOCK_LISTE=$restes" && [ "$(cat "$MOCK_ETAT/adds")" = 1 ] && ! grep -Fq "SshWhitelist/remove" "$T/curl.log"'
+verifier "place libre : aucun appel supplémentaire" \
+  'autoriser "MOCK_LISTE=$restes" && [ "$(wc -l < "$T/curl.log")" = 1 ]'
 echo
 if [ "$echecs" -eq 0 ]; then echo "Livraison O2Switch : tous les tests réussis"; else echo "Livraison O2Switch : $echecs échec(s)"; exit 1; fi
