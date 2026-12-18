@@ -1,13 +1,18 @@
 name: Livraison AVEREO Global
 
-# Préproduction uniquement. Tous les contrôles sans secret précèdent les publications en série.
-# UNI est testé sans modèles puis vérifié sur le serveur avant son remplacement, en dernier.
+# Préproduction uniquement. Une seule approbation pour tout le lot, sur l'environnement lot-preprod.
+# Les paquets sont construits sans secret. Après approbation, une seule tâche contrôle toutes les
+# applications sur le serveur, puis les publie une par une, UNI en dernier (lot.sh).
 # Procédure : docs/livraison-o2switch-ssh.md.
 run-name: Livraison globale - preproduction - ${{ github.ref_name }} - ${{ github.actor }}
 
 on:
   workflow_dispatch:
     inputs:
+      toutes:
+        description: Toutes les applications (UNI comprise, empreinte obligatoire)
+        type: boolean
+        default: false
       connect:
         description: CONNECT
         type: boolean
@@ -49,7 +54,7 @@ on:
         type: boolean
         default: false
       uni_sha256:
-        description: Empreinte SHA-256 du fichier privé UNI, uniquement si UNI est cochée
+        description: Empreinte SHA-256 du fichier privé UNI, si UNI est dans le lot
         type: string
         required: false
         default: ''
@@ -95,130 +100,152 @@ jobs:
       etape: paquet
       uni_sha256: ${{ matrix.application == 'uni' && inputs.uni_sha256 || '' }}
 
-  # Publications une par une, dans l'ordre. Chacune n'a lieu que si les précédentes ont réussi ou
-  # n'étaient pas dans le lot : un échec arrête toute la suite.
-  publier-connect:
-    name: Publier CONNECT
-    needs: [paquets]
-    if: ${{ !cancelled() && inputs.connect && needs.paquets.result == 'success' }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: connect
-      cible: preproduction
-      etape: livraison
-    secrets: inherit
+  # Seule tâche qui reçoit des secrets, après l'unique approbation du lot.
+  publier:
+    name: Publier le lot
+    needs: [plan, paquets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Une seule publication de préproduction à la fois, lot ou application seule ; les autres attendent.
+    concurrency:
+      group: publication-preproduction
+      queue: max
+    environment:
+      name: lot-preprod
+    env:
+      LOT: ${{ needs.plan.outputs.applications }}
+      UNI_SHA256: ${{ inputs.uni_sha256 }}
+      O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
+      O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
+      O2SWITCH_PORT: '22'
+      CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+      CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+      CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
+    steps:
+      - uses: actions/checkout@v4
 
-  publier-coupe:
-    name: Publier Coupe
-    needs: [paquets, publier-connect]
-    if: ${{ !cancelled() && inputs.coupe && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: coupe
-      cible: preproduction
-      etape: livraison
-    secrets: inherit
+      - name: Vérifier la présence des secrets
+        env:
+          CLE: ${{ secrets.O2SWITCH_SSH_KEY }}
+        run: |
+          for nom in CPANEL_USERNAME CPANEL_API_TOKEN CPANEL_SERVER O2SWITCH_HOST O2SWITCH_USER CLE; do
+            [ -n "${!nom:-}" ] || { echo "Secret $nom absent de l'environnement lot-preprod (CLE : O2SWITCH_SSH_KEY)." >&2; exit 1; }
+          done
 
-  publier-passeport-immo:
-    name: Publier Passeport Immo
-    needs: [paquets, publier-connect, publier-coupe]
-    if: ${{ !cancelled() && inputs.passeport_immo && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: passeport-immo
-      cible: preproduction
-      etape: livraison
-    secrets: inherit
+      - name: Récupérer les paquets
+        if: needs.plan.outputs.applications != '["uni"]'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: paquet-*
+          path: ${{ runner.temp }}/livraisons
 
-  publier-rapport:
-    name: Publier Rapport (Full, Light et RGA)
-    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo]
-    if: ${{ !cancelled() && inputs.rapport && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: rapport
-      cible: preproduction
-      etape: livraison
-    secrets: inherit
+      - name: Identifier le runner
+        id: runner
+        run: echo "ipv4=$(curl -fsS --max-time 20 https://api.ipify.org)" >> "$GITHUB_OUTPUT"
 
-  publier-thermo:
-    name: Publier Thermo
-    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport]
-    if: ${{ !cancelled() && inputs.thermo && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: thermo
-      cible: preproduction
-      etape: livraison
-    secrets: inherit
+      - name: Autoriser temporairement SSH
+        env:
+          RUNNER_IPV4: ${{ steps.runner.outputs.ipv4 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'AUTORISATION_DEMANDEE=1' >> "$GITHUB_ENV"
+          bash .github/scripts/o2switch/autoriser-ssh.sh add
 
-  publier-drone:
-    name: Publier Drone
-    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo]
-    if: ${{ !cancelled() && inputs.drone && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: drone
-      cible: preproduction
-      etape: livraison
-    secrets: inherit
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.O2SWITCH_SSH_KEY }}
 
-  publier-recherche:
-    name: Publier Recherche
-    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone]
-    if: ${{ !cancelled() && inputs.recherche && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-drone.result) }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: recherche
-      cible: preproduction
-      etape: livraison
-    secrets: inherit
+      - name: Épingler la clé d'hôte et vérifier la connexion
+        env:
+          CLE_HOTE: ${{ vars.O2SWITCH_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          # Clé d'hôte relevée indépendamment (Terminal cPanel), jamais apprise à la connexion.
+          [[ "$CLE_HOTE" =~ ^ssh-(ed25519|rsa)\ [A-Za-z0-9+/=]+$ ]] || { echo 'Variable O2SWITCH_HOST_KEY absente ou invalide.' >&2; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s %s\n' "$O2SWITCH_HOST" "$CLE_HOTE" > ~/.ssh/known_hosts
+          for essai in $(seq 1 12); do
+            timeout 10 bash -c "</dev/tcp/$O2SWITCH_HOST/$O2SWITCH_PORT" 2>/dev/null && break
+            echo "Port SSH pas encore joignable (essai $essai/12)."; sleep 15
+          done
+          commande="ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p $O2SWITCH_PORT"
+          echo "RSYNC_RSH=$commande" >> "$GITHUB_ENV"
+          echo "Clé SSH utilisée : $(ssh-add -l | cut -d' ' -f1-3)"
+          $commande "$O2SWITCH_USER@$O2SWITCH_HOST" true || { echo 'Connexion SSH refusée : vérifier O2SWITCH_SSH_KEY dans lot-preprod (empreinte ci-dessus).' >&2; exit 1; }
 
-  publier-projet:
-    name: Publier Projet
-    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche]
-    if: ${{ !cancelled() && inputs.projet && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-drone.result) && contains(fromJSON('["success","skipped"]'), needs.publier-recherche.result) }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: projet
-      cible: preproduction
-      etape: livraison
-    secrets: inherit
+      - name: Contrôler tout le lot avant de publier
+        env:
+          LIVRAISONS: ${{ runner.temp }}/livraisons
+          RESULTATS: ${{ runner.temp }}/resultats
+        run: bash .github/scripts/o2switch/lot.sh controler
 
-  publier-vision:
-    name: Publier AVEREO Vision
-    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche, publier-projet]
-    if: ${{ !cancelled() && inputs.vision && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-drone.result) && contains(fromJSON('["success","skipped"]'), needs.publier-recherche.result) && contains(fromJSON('["success","skipped"]'), needs.publier-projet.result) }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: vision
-      cible: preproduction
-      etape: livraison
-    secrets: inherit
+      - name: Publier les applications dans l'ordre
+        env:
+          LIVRAISONS: ${{ runner.temp }}/livraisons
+          RESULTATS: ${{ runner.temp }}/resultats
+        run: bash .github/scripts/o2switch/lot.sh publier
 
-  publier-uni:
-    name: Publier AVEREO UNI
-    needs: [paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche, publier-projet, publier-vision]
-    if: ${{ !cancelled() && inputs.uni && needs.paquets.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publier-connect.result) && contains(fromJSON('["success","skipped"]'), needs.publier-coupe.result) && contains(fromJSON('["success","skipped"]'), needs.publier-passeport-immo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-rapport.result) && contains(fromJSON('["success","skipped"]'), needs.publier-thermo.result) && contains(fromJSON('["success","skipped"]'), needs.publier-drone.result) && contains(fromJSON('["success","skipped"]'), needs.publier-recherche.result) && contains(fromJSON('["success","skipped"]'), needs.publier-projet.result) && contains(fromJSON('["success","skipped"]'), needs.publier-vision.result) }}
-    uses: ./.github/workflows/_livraison-o2switch.yml
-    with:
-      application: uni
-      cible: preproduction
-      etape: livraison
-      uni_sha256: ${{ inputs.uni_sha256 }}
-    secrets: inherit
+      - name: Retirer l'autorisation SSH du runner
+        if: always() && env.AUTORISATION_DEMANDEE == '1'
+        env:
+          RUNNER_IPV4: ${{ steps.runner.outputs.ipv4 }}
+        run: bash .github/scripts/o2switch/autoriser-ssh.sh remove
+
+      # Reçus et état de chaque application, rien qui soit lu sur le serveur.
+      - name: Conserver les résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats-lot
+          path: ${{ runner.temp }}/resultats
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+  # Un reçu par application livrée, même si le lot s'est arrêté ensuite : il qualifie la production.
+  recus:
+    name: Reçu
+    needs: [plan, publier]
+    if: ${{ always() && contains(fromJSON('["success","failure","cancelled"]'), needs.publier.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        application: ${{ fromJSON(needs.plan.outputs.applications) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: resultats-lot
+          path: resultats
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recu-${{ matrix.application }}-preproduction
+          path: resultats/${{ matrix.application }}/recu.json
+          if-no-files-found: ignore
+          retention-days: 90
+          overwrite: true
 
   bilan:
     name: Bilan du lot
-    needs: [plan, paquets, publier-connect, publier-coupe, publier-passeport-immo, publier-rapport, publier-thermo, publier-drone, publier-recherche, publier-projet, publier-vision, publier-uni]
+    needs: [plan, paquets, publier]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: resultats-lot
+          path: ${{ runner.temp }}/resultats
+
       - name: Écrire le bilan
         env:
           CHOIX: ${{ toJSON(inputs) }}
-          RESULTATS: ${{ toJSON(needs) }}
+          BESOINS: ${{ toJSON(needs) }}
+          RESULTATS: ${{ runner.temp }}/resultats
         run: node .github/scripts/o2switch/global.mjs bilan

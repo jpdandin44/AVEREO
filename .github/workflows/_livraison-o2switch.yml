@@ -2,7 +2,7 @@ name: Livraison O2Switch (modèle commun)
 
 # Workflow réutilisable appelé par deploy-connect-o2switch.yml, deploy-rapport-o2switch.yml,
 # deploy-coupe-o2switch.yml, deploy-passeport-immo-o2switch.yml, ceux de Thermo, Drone, Recherche et
-# Projet, Vision, UNI et, pour le lot de préproduction, deploy-global-o2switch.yml. Accès par jeton
+# Projet, Vision, UNI et, pour les paquets du lot de préproduction, deploy-global-o2switch.yml. Accès par jeton
 # d'API cPanel (la double authentification refuse le mot de passe), SSH sur le port 22 avec clé d'hôte
 # épinglée, rsync avec exclusions.
 #
@@ -50,8 +50,8 @@ on:
         type: boolean
         required: false
         default: false
-      # Livraison globale : « paquet » construit sans publier, « livraison » publie le paquet déjà
-      # construit dans le même lancement. « complet » fait les deux (workflows par application).
+      # « paquet » construit sans publier (livraison globale, qui publie elle-même avec lot.sh).
+      # « complet » construit puis publie (workflows par application).
       etape:
         type: string
         required: false
@@ -108,7 +108,7 @@ jobs:
   paquet:
     name: Paquet ${{ inputs.application }} (${{ inputs.cible }})
     needs: environnement
-    if: ${{ !cancelled() && needs.environnement.result == 'success' && inputs.retour_run_id == '' && inputs.etape != 'livraison' }}
+    if: ${{ !cancelled() && needs.environnement.result == 'success' && inputs.retour_run_id == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -215,14 +215,15 @@ jobs:
   livrer:
     name: Livrer ${{ inputs.application }} (${{ inputs.cible }})
     needs: [environnement, paquet]
-    if: ${{ !cancelled() && needs.environnement.result == 'success' && inputs.etape != 'paquet' && (needs.paquet.result == 'success' || (needs.paquet.result == 'skipped' && (inputs.retour_run_id != '' || inputs.etape == 'livraison'))) }}
+    if: ${{ !cancelled() && needs.environnement.result == 'success' && inputs.etape != 'paquet' && (needs.paquet.result == 'success' || (needs.paquet.result == 'skipped' && inputs.retour_run_id != '')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Une seule publication à la fois par site, lancement individuel ou global. Le nom diffère de
-    # celui des workflows appelants : le même nom bloquerait le lancement sur lui-même.
+    # Une seule publication à la fois : par site en production, pour toute la préproduction sinon, car
+    # le lot y publie plusieurs sites. Les suivantes attendent (queue: max) au lieu d'être annulées.
+    # Le nom diffère de celui des workflows appelants : le même bloquerait le lancement sur lui-même.
     concurrency:
-      group: publication-${{ inputs.application }}-${{ inputs.cible }}
-      cancel-in-progress: false
+      group: ${{ inputs.cible == 'production' && format('publication-{0}-production', inputs.application) || 'publication-preproduction' }}
+      queue: max
     environment:
       name: ${{ inputs.cible == 'production' && inputs.application || format('{0}-preprod', inputs.application) }}
       url: ${{ inputs.cible == 'production' && format('https://{0}.avereo.fr/', inputs.application) || format('https://{0}-preprod.avereo.fr/', inputs.application) }}

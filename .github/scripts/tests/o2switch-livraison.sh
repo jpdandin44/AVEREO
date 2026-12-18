@@ -475,5 +475,78 @@ verifier "autre refus de cPanel : échec immédiat, sans attente ni retrait" \
   '! autoriser "MOCK_ERREUR=Jeton invalide" "MOCK_LISTE=$restes" && [ "$(cat "$MOCK_ETAT/adds")" = 1 ] && ! grep -Fq "SshWhitelist/remove" "$T/curl.log"'
 verifier "place libre : aucun appel supplémentaire" \
   'autoriser "MOCK_LISTE=$restes" && [ "$(wc -l < "$T/curl.log")" = 1 ]'
+
+# ---------------------------------------------------------------- lot.sh : lot de préproduction
+# Serveur simulé par un dossier personnel local ; ssh, curl et l'API cPanel sont remplacés.
+L="$T/lot"; mkdir -p "$L/bin" "$L/serveur" "$L/livraisons"
+cat > "$L/bin/faux-ssh" <<'FAUX'
+#!/usr/bin/env bash
+if [ "$1" = -l ]; then shift 2; fi
+shift
+cd "$SERVEUR" && HOME="$SERVEUR" exec bash -c "$*"
+FAUX
+cat > "$L/bin/python3" <<'FAUX'
+#!/usr/bin/env bash
+case "$1" in
+  */cpanel-domain-docroot.py) case "$2" in connect-*|passeport-immo-*|uni-*) echo "$2/public" ;; *) echo "${RACINE:-$2}" ;; esac ;;
+  *) exec /usr/bin/env -S PATH=/usr/local/bin:/usr/bin:/bin python3 "$@" ;;
+esac
+FAUX
+cat > "$L/bin/curl" <<'FAUX'
+#!/usr/bin/env bash
+url="${!#}"; entetes=/dev/null
+while [ "$#" -gt 1 ]; do if [ "$1" = -D ]; then entetes="$2"; fi; shift; done
+[ "$url" != "https://${EN_PANNE:-aucun}-preprod.avereo.fr/" ] || { printf 503; exit 0; }
+case "$url" in
+  */connect/entry.php) printf 403 ;;
+  */api/health.php) echo '{"authConfigured":true}' ;;
+  *) echo 'Location: https://connect-preprod.avereo.fr/' > "$entetes"; printf 303 ;;
+esac
+FAUX
+chmod +x "$L/bin/"*
+for app in coupe thermo drone; do
+  site="$L/serveur/$app-preprod.avereo.fr"; mkdir -p "$site" "$L/serveur/.avereo/$app-preprod" "$L/livraisons/paquet-$app/paquet/racine"
+  echo ancien > "$site/index.html"; echo '<?php' > "$L/serveur/.avereo/$app-preprod/config.php"
+  echo "nouveau $app" > "$L/livraisons/paquet-$app/paquet/racine/index.html"
+  bash "$S/publier.sh" empreinte "$L/livraisons/paquet-$app/paquet" > "$L/livraisons/paquet-$app/empreinte.txt"
+  echo "$sha" > "$L/livraisons/paquet-$app/source.txt"
+done
+version_uni="$(node -p "require('$racine_depot/architecture-v1/avereo-platform/data/versions.json')['saisie-unique']")"
+site_lot="$L/serveur/uni-preprod.avereo.fr"; candidat_lot="$L/serveur/private/candidats-livraison/uni-preprod/$sha/app.html"
+mkdir -p "$site_lot/private" "$site_lot/public" "$L/serveur/.avereo/uni-preprod" "$(dirname "$candidat_lot")"
+echo '<?php' | tee "$L/serveur/.avereo/uni-preprod/config.php" "$site_lot/private/gate.php" > "$site_lot/public/index.php"
+echo ancien > "$site_lot/private/app.html"
+printf '<meta name="avereo-version" content="2026.12.18-V%s">\n<script>window.__AVEREO_UNI_TEMPLATES__={};</script>\n' "$version_uni" > "$candidat_lot"
+chmod 600 "$candidat_lot"; h_lot="$(sha256sum < "$candidat_lot" | cut -c1-64)"
+lot() { # lot <mode> <lancement> <liste JSON> VAR=valeur...
+  local mode="$1" lancement="$2" liste="$3"; shift 3
+  env PATH="$L/bin:$PATH" SERVEUR="$L/serveur" LOT="$liste" LIVRAISONS="$L/livraisons" RESULTATS="$L/resultats-$lancement" \
+    O2SWITCH_HOST=serveur.test O2SWITCH_USER=u RSYNC_RSH="$L/bin/faux-ssh" CPANEL_USERNAME=u CPANEL_SERVER=s CPANEL_API_TOKEN=j \
+    UNI_SHA256="$h_lot" GITHUB_SHA="$sha" GITHUB_RUN_ID="$lancement" GITHUB_RUN_ATTEMPT=1 GITHUB_STEP_SUMMARY="$L/resume-$lancement" \
+    "$@" bash "$S/lot.sh" "$mode" > "$L/journal" 2>&1
+}
+index() { cat "$L/serveur/$1-preprod.avereo.fr/index.html"; }
+etat() { cat "$L/resultats-$1/$2.etat" 2>/dev/null || echo absent; }
+
+verifier "lot : contrôle conforme sans rien publier" 'lot controler 700 "[\"coupe\",\"thermo\",\"uni\"]" && [ "$(index coupe)" = ancien ] && [ "$(etat 700 coupe)" = absent ]'
+mv "$L/serveur/.avereo/thermo-preprod/config.php" "$L/config"; echo x > "$L/serveur/drone-preprod.avereo.fr/ajout.php"
+verifier "lot : toutes les anomalies listées avant publication" '! lot controler 701 "[\"coupe\",\"thermo\",\"drone\"]" && grep -Fq "décocher : thermo drone." "$L/resume-701" && [ "$(index coupe)" = ancien ]'
+verifier "lot : suppression inattendue nommée" 'grep -Fq "SUPPRESSION À VALIDER : ajout.php" "$L/resume-701"'
+mv "$L/config" "$L/serveur/.avereo/thermo-preprod/config.php"; rm "$L/serveur/drone-preprod.avereo.fr/ajout.php"
+verifier "lot : racine web inattendue refusée" '! lot controler 702 "[\"coupe\"]" RACINE=public_html'
+verifier "lot : empreinte UNI différente refusée" '! lot controler 702 "[\"uni\"]" UNI_SHA256="$(printf "b%.0s" {1..64})" && grep -Fq "empreinte différente" "$L/journal"'
+echo altere >> "$L/livraisons/paquet-coupe/paquet/racine/index.html"
+verifier "lot : paquet altéré refusé" '! lot controler 702 "[\"coupe\"]" && grep -Fq "altéré" "$L/journal"'
+echo "nouveau coupe" > "$L/livraisons/paquet-coupe/paquet/racine/index.html"
+verifier "lot : connexion SSH refusée, rien de publié" '! lot controler 702 "[\"coupe\"]" RSYNC_RSH=false'
+
+# Délais de reprise du 503 supprimés : le curl simulé les ignore.
+verifier "lot : arrêt au premier échec" '! lot publier 703 "[\"coupe\",\"thermo\",\"drone\"]" EN_PANNE=thermo && grep -Fq "Lot arrêté sur thermo" "$L/resume-703"'
+verifier "lot : état exact de chaque application" '[ "$(etat 703 coupe)/$(etat 703 thermo)/$(etat 703 drone)" = livree/commencee/absent ] && [ "$(index drone)" = ancien ]'
+verifier "lot : reçu pour la seule application livrée" '[ -s "$L/resultats-703/coupe/recu.json" ] && [ ! -e "$L/resultats-703/thermo" ]'
+verifier "lot : reprise des applications restantes, UNI comprise" 'lot publier 704 "[\"thermo\",\"drone\",\"uni\"]" && [ "$(index drone)" = "nouveau drone" ] && cmp -s "$candidat_lot" "$site_lot/private/app.html"'
+verifier "lot : reçu UNI lié au commit et à l’empreinte" 'grep -Fq "$h_lot" "$L/resultats-704/uni/recu.json" && grep -Fq "$sha" "$L/resultats-704/uni/recu.json"'
+verifier "lot : sauvegarde utilisable par le retour arrière individuel" '(cd "$L/serveur" && HOME="$L/serveur" bash "$S/publier.sh" restaurer coupe 703 "$L/serveur/coupe-preprod.avereo.fr" >/dev/null) && [ "$(index coupe)" = ancien ]'
+verifier "lot : liste vide refusée" '! lot publier 705 "[]"'
 echo
 if [ "$echecs" -eq 0 ]; then echo "Livraison O2Switch : tous les tests réussis"; else echo "Livraison O2Switch : $echecs échec(s)"; exit 1; fi

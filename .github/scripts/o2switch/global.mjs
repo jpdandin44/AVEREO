@@ -1,20 +1,22 @@
 // Contrôle des environnements pour les deux cibles et sélection du lot de préproduction.
 //   node global.mjs verifier   (APPLICATION, CIBLE, GH_TOKEN, variables GitHub Actions)
 //   node global.mjs preparer   (CHOIX=toJSON(inputs), GH_TOKEN, variables GitHub Actions)
-//   node global.mjs bilan      (CHOIX=toJSON(inputs), RESULTATS=toJSON(needs))
-import { appendFileSync, readFileSync } from 'node:fs';
+//   node global.mjs bilan      (CHOIX=toJSON(inputs), BESOINS=toJSON(needs), RESULTATS=dossier de lot.sh)
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// Ordre de publication, repris par les « needs » de deploy-global-o2switch.yml (vérifié par les
-// tests). Passeport Immo précède Rapport.
+// Ordre de publication, suivi par lot.sh. Passeport Immo précède Rapport.
 export const ORDRE = ['connect', 'coupe', 'passeport-immo', 'rapport', 'thermo', 'drone', 'recherche', 'projet', 'vision', 'uni'];
 const NOMS = { connect: 'CONNECT', coupe: 'Coupe', 'passeport-immo': 'Passeport Immo', rapport: 'Rapport',
   thermo: 'Thermo', drone: 'Drone', recherche: 'Recherche', projet: 'Projet', vision: 'AVEREO Vision', uni: 'AVEREO UNI' };
 
+const version = (versions, application) => versions[application === 'uni' ? 'saisie-unique' : application] ?? '?';
+
 export function selectionner(choix) {
   // Les entrées d'un workflow ne portent pas de tiret : passeport_immo désigne passeport-immo.
-  const lot = ORDRE.filter((application) => String(choix[application.replace('-', '_')]) === 'true');
+  const coche = (entree) => String(choix[entree]) === 'true';
+  const lot = ORDRE.filter((application) => coche('toutes') || coche(application.replace('-', '_')));
   if (!lot.length) throw new Error('Aucune application cochée : cocher au moins une application.');
   if (lot.includes('uni')) {
     if (!/^[a-f0-9]{64}$/.test(choix.uni_sha256 ?? '')) throw new Error('UNI exige une empreinte SHA-256 en minuscules.');
@@ -23,9 +25,10 @@ export function selectionner(choix) {
 }
 
 // Avant de construire : l'environnement existe, exige un relecteur, et quelqu'un d'autre que l'auteur
-// du lancement peut approuver (sinon le lancement resterait bloqué).
+// du lancement peut approuver (sinon le lancement resterait bloqué). « lot » : approbation unique du
+// lancement global, en préproduction seulement.
 export async function verifierEnvironnement(repository, acteur, application, token, request = fetch, cible = 'preproduction') {
-  if (!ORDRE.includes(application) || !['preproduction', 'production'].includes(cible)) throw new Error('Cible inconnue.');
+  if (!(ORDRE.includes(application) || (application === 'lot' && cible === 'preproduction')) || !['preproduction', 'production'].includes(cible)) throw new Error('Cible inconnue.');
   const nom = cible === 'production' ? application : `${application}-preprod`;
   async function lire(suite = '') {
     const reponse = await request(`https://api.github.com/repos/${repository}/environments/${nom}${suite}`, {
@@ -42,7 +45,7 @@ export async function verifierEnvironnement(repository, acteur, application, tok
     throw new Error(`${nom} : interdire l’auto-approbation et le contournement administrateur.`);
   }
   if (!regle.reviewers.some((r) => r.type === 'User' && r.reviewer?.login && r.reviewer.login !== acteur)) {
-    throw new Error(`Lancement par le compte d'approbation : personne ne pourrait approuver ${NOMS[application]}.`);
+    throw new Error(`Lancement par le compte d'approbation : personne ne pourrait approuver ${NOMS[application] ?? 'le lot'}.`);
   }
   if (cible === 'production') {
     const politique = env.deployment_branch_policy;
@@ -56,26 +59,26 @@ export async function verifierEnvironnement(repository, acteur, application, tok
   }
 }
 
-export function bilan(lot, versions, besoins, { sha, run }) {
+export function bilan(lot, versions, besoins, etats, { sha, run }) {
   const paquetsPrets = besoins.paquets?.result === 'success';
   const etat = (application) => {
     if (!lot.includes(application)) return 'non sélectionnée';
-    const resultat = besoins[`publier-${application}`]?.result;
-    if (resultat === 'success') return 'livrée et contrôlée';
-    if (resultat === 'failure') return '**échec ou approbation refusée** : vérifier le site';
-    if (resultat === 'cancelled') return '**interrompue** : vérifier le site';
+    if (etats[application] === 'livree') return 'livrée et contrôlée';
+    if (etats[application]) return '**échec ou interruption** : vérifier le site';
     return paquetsPrets ? 'non commencée' : 'non publiée : tous les paquets n’étaient pas prêts';
   };
-  const complet = lot.every((application) => besoins[`publier-${application}`]?.result === 'success');
+  const complet = besoins.publier?.result === 'success' && lot.every((application) => etats[application] === 'livree');
+  const restantes = lot.filter((application) => etats[application] !== 'livree');
   return [
     '## Bilan de la livraison globale en préproduction',
     complet ? 'Lot livré en entier. Recette à faire avant toute production.' : '**Lot incomplet : ne pas le considérer comme qualifié.**',
     '',
     `Commit : \`${sha}\``,
     '',
+    ...(restantes.length ? [`À relancer après correction : ${restantes.map((a) => NOMS[a]).join(', ')}.`, ''] : []),
     '| Application | Version | Résultat |',
     '| --- | --- | --- |',
-    ...ORDRE.map((a) => `| ${NOMS[a]} | ${lot.includes(a) ? versions[a === 'uni' ? 'saisie-unique' : a] ?? '?' : '—'} | ${etat(a)} |`),
+    ...ORDRE.map((a) => `| ${NOMS[a]} | ${lot.includes(a) ? version(versions, a) : '—'} | ${etat(a)} |`),
     '',
     ...(lot.includes('rapport') ? ['Rapport comprend Full, Light et RGA. Les droits restent indépendants.', ''] : []),
     `Retour arrière d’une application : son workflow « Deploy », cible préproduction, \`retour_run_id=${run}\`.`,
@@ -85,17 +88,26 @@ export function bilan(lot, versions, besoins, { sha, run }) {
 
 async function preparer(env) {
   const lot = selectionner(JSON.parse(env.CHOIX));
-  for (const application of lot) {
-    await verifierEnvironnement(env.GITHUB_REPOSITORY, env.GITHUB_ACTOR, application, env.GH_TOKEN);
-  }
+  await verifierEnvironnement(env.GITHUB_REPOSITORY, env.GITHUB_ACTOR, 'lot', env.GH_TOKEN);
   appendFileSync(env.GITHUB_OUTPUT, `applications=${JSON.stringify(lot)}\n`);
-  console.log(`Lot : ${lot.map((a) => NOMS[a]).join(', ')}.`);
+  // Récapitulatif à relire avant l'unique approbation.
+  const versions = lireVersions();
+  const texte = ['## Lot à approuver', `Préproduction, commit \`${env.GITHUB_SHA}\`. Une seule approbation engage tout le lot.`, '',
+    ...lot.map((a) => `- ${NOMS[a]} ${version(versions, a)}`), ''].join('\n');
+  console.log(texte);
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, texte);
+}
+
+function lireVersions() {
+  const racine = resolve(fileURLToPath(import.meta.url), '../../../..');
+  return JSON.parse(readFileSync(resolve(racine, 'architecture-v1/avereo-platform/data/versions.json'), 'utf8'));
 }
 
 function ecrireBilan(env) {
-  const racine = resolve(fileURLToPath(import.meta.url), '../../../..');
-  const versions = JSON.parse(readFileSync(resolve(racine, 'architecture-v1/avereo-platform/data/versions.json'), 'utf8'));
-  const texte = bilan(selectionner(JSON.parse(env.CHOIX)), versions, JSON.parse(env.RESULTATS),
+  const lot = selectionner(JSON.parse(env.CHOIX));
+  const etats = Object.fromEntries(lot.map((a) => [a, resolve(env.RESULTATS, `${a}.etat`)])
+    .filter(([, fichier]) => existsSync(fichier)).map(([a, fichier]) => [a, readFileSync(fichier, 'utf8').trim()]));
+  const texte = bilan(lot, lireVersions(), JSON.parse(env.BESOINS), etats,
     { sha: env.GITHUB_SHA, run: env.GITHUB_RUN_ID });
   console.log(texte);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, texte);

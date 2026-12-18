@@ -18,7 +18,8 @@ const LIMITE_FICHIERS = 300;
 
 export async function trouverPreproduction(repository, sha, application, token, request = fetch) {
   const environnement = `${application}-preprod`;
-  const filtre = `deployments?environment=${encodeURIComponent(environnement)}`;
+  // Livraison individuelle, ou lot de la livraison globale (une seule approbation pour plusieurs sites).
+  const environnements = [environnement, 'lot-preprod'];
   const appeler = (chemin) => request(`https://api.github.com/repos/${repository}/${chemin}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
     signal: AbortSignal.timeout(20000),
@@ -41,16 +42,36 @@ export async function trouverPreproduction(repository, sha, application, token, 
       if (lot.length < 100) return lignes;
     }
   }
+  const deploiements = async (lire, suite) => (await Promise.all(environnements.map(
+    (nom) => lire(`deployments?environment=${encodeURIComponent(nom)}&${suite}`)))).flat()
+    .filter((deploiement) => environnements.includes(deploiement.environment))
+    .sort((a, b) => b.id - a.id);
+  // Lot : il a pu s'arrêter après avoir livré cette application. Seul son reçu, rédigé après les
+  // contrôles publics, la qualifie.
+  async function lotReussi(deploiement) {
+    const statuts = await lister(`deployments/${deploiement.id}/statuses`);
+    const runId = statuts.map((s) => `${s.log_url ?? ''} ${s.target_url ?? ''}`.match(/\/actions\/runs\/(\d+)/)?.[1]).find(Boolean);
+    if (!runId) return null;
+    const reponse = await appeler(`actions/runs/${runId}`);
+    if (reponse.status === 404) return null; // lancement supprimé
+    const lancement = await lire(reponse);
+    if (lancement.path !== '.github/workflows/deploy-global-o2switch.yml' || lancement.event !== 'workflow_dispatch'
+        || lancement.head_repository?.full_name !== repository || lancement.head_sha !== deploiement.sha) return null;
+    const recu = `recu-${application}-preproduction`;
+    const { artifacts } = await lire(await appeler(`actions/runs/${runId}/artifacts?name=${recu}`));
+    return artifacts?.some((a) => a.name === recu && !a.expired) ? runId : null;
+  }
   async function lancementReussi(deploiement) {
+    if (deploiement.environment === 'lot-preprod') return lotReussi(deploiement);
     const statuts = await lister(`deployments/${deploiement.id}/statuses`);
     const reussi = statuts.find((statut) => statut.state === 'success');
     const lien = `${reussi?.log_url ?? ''} ${reussi?.target_url ?? ''}`;
     return lien.match(/\/actions\/runs\/(\d+)/)?.[1] ?? null;
   }
 
-  // Les déploiements sont listés du plus récent au plus ancien : le premier réussi est retenu.
-  for (const deploiement of await lister(`${filtre}&sha=${encodeURIComponent(sha)}`)) {
-    if (deploiement.sha !== sha || deploiement.environment !== environnement) continue;
+  // Du plus récent au plus ancien : le premier réussi est retenu.
+  for (const deploiement of await deploiements(lister, `sha=${encodeURIComponent(sha)}`)) {
+    if (deploiement.sha !== sha) continue;
     const runId = await lancementReussi(deploiement);
     if (!runId) continue;
     if (application === 'uni') {
@@ -71,9 +92,9 @@ export async function trouverPreproduction(repository, sha, application, token, 
   if (application === 'vision') throw new Error('Vision exige une préproduction réussie sur ce commit exact.');
   const examines = new Set([sha]);
   let motif = '';
-  for (const deploiement of await liste(`${filtre}&per_page=100`)) {
+  for (const deploiement of await deploiements(liste, 'per_page=100')) {
     if (examines.size > COMMITS_EXAMINES) break;
-    if (deploiement.environment !== environnement || examines.has(deploiement.sha)) continue;
+    if (examines.has(deploiement.sha)) continue;
     const runId = await lancementReussi(deploiement);
     if (!runId) continue;
     examines.add(deploiement.sha);

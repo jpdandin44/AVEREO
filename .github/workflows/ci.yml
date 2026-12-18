@@ -109,7 +109,7 @@ jobs:
           # no cPanel password, no host key learned with ssh-keyscan.
           # Without explicit transmission, the reusable workflow sees no secret at all, not even its
           # environment secrets (first preproduction run, 01/12/2026).
-          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml deploy-thermo-o2switch.yml deploy-drone-o2switch.yml deploy-recherche-o2switch.yml deploy-projet-o2switch.yml deploy-vision-o2switch.yml deploy-uni-o2switch.yml deploy-global-o2switch.yml; do
+          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml deploy-thermo-o2switch.yml deploy-drone-o2switch.yml deploy-recherche-o2switch.yml deploy-projet-o2switch.yml deploy-vision-o2switch.yml deploy-uni-o2switch.yml; do
             grep -Fq 'secrets: inherit' ".github/workflows/$workflow" || { echo "$workflow must pass secrets: inherit" >&2; exit 1; }
           done
           for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml deploy-thermo-o2switch.yml deploy-drone-o2switch.yml deploy-recherche-o2switch.yml deploy-projet-o2switch.yml deploy-vision-o2switch.yml deploy-uni-o2switch.yml deploy-global-o2switch.yml _livraison-o2switch.yml; do
