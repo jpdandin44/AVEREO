@@ -1,13 +1,13 @@
-// Chaque site Light est lié au portail et à la politique de confidentialité de son environnement.
+// Chaque site Light est lié au portail et au site public de son environnement.
 const sites = {
   'https://rapport-preprod.avereo.fr': {
     portal: 'https://connect-preprod.avereo.fr',
-    privacy: 'https://preprod.avereo.fr/politique-de-confidentialite',
+    website: 'https://preprod.avereo.fr',
     preprod: true,
   },
   'https://rapport.avereo.fr': {
     portal: 'https://connect.avereo.fr',
-    privacy: 'https://www.avereo.fr/politique-de-confidentialite',
+    website: 'https://www.avereo.fr',
     preprod: false,
   },
 };

@@ -21,7 +21,7 @@ function AccountMenu({ portal, local, showTerms }) {
 export default function LightAccount({ portal, origin = globalThis.location?.origin }) {
   const site = lightSite(origin);
   const legal = site.portal + '/mentions-legales';
-  const { privacy } = site;
+  const privacy = site.website + '/politique-de-confidentialite';
   const terms = useRef(null);
   const showTerms = () => {
     terms.current.showModal();
