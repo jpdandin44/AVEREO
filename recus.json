@@ -69,10 +69,10 @@
     "visionPreproduction": {
       "application": "vision",
       "cible": "preproduction",
-      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
-      "artifactSha256": "60385f774ea1a44025ce1f9ab9d1825ae502e342bc5ead383b51ffe0e06d3323",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50259507100",
-      "observedAt": "2026-12-18T08:47:36Z"
+      "sourceSha": "7a35903c1573f47ffa7f32486fa83400f9b2b9bf",
+      "artifactSha256": "d22d30a2d6950b7d258bdf1df1aadbf7601a037eed8e844fc305cddc74b3e9ac",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50391744846",
+      "observedAt": "2026-12-18T21:28:51Z"
     },
     "uniPreproduction": {
       "application": "uni",
