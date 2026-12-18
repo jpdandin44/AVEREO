@@ -321,6 +321,36 @@ verifier "Rapport : protection des entrées Light et RGA" 'public rapport 403 &&
 verifier "RGA : accès direct ouvert refusé" '! public rapport 200'
 verifier "UNI : retour CONNECT et refus sans ticket" 'public uni 403'
 
+# 503 passager juste après la publication : vrai curl, serveur local, délais réduits.
+cat > "$T/https/serveur.py" <<'PY'
+import http.server, sys
+restants = {"passager": 2, "durable": 10**9}
+class S(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        cle = self.path.strip("/")
+        code = 503 if restants.get(cle, 0) > 0 else 303
+        restants[cle] = restants.get(cle, 0) - 1
+        self.send_response(code); self.send_header("Content-Length", "0"); self.end_headers()
+    def log_message(self, *a): pass
+s = http.server.HTTPServer(("127.0.0.1", 0), S)
+open(sys.argv[1], "w").write(str(s.server_port)); s.serve_forever()
+PY
+python3 "$T/https/serveur.py" "$T/https/port" & serveur=$!
+for _ in $(seq 50); do [ -s "$T/https/port" ] && break; sleep 0.1; done
+code_final() { # options de reprise réellement écrites dans verifier-public.sh
+  local reprise; reprise="$(sed -nE 's/^reprise=\((.*)\)$/\1/p' "$S/verifier-public.sh" | sed 's/--retry-delay [0-9]*/--retry-delay 1/; s/--retry [0-9]*/--retry 3/')"
+  # shellcheck disable=SC2086
+  curl -sS $reprise -o /dev/null -w '%{http_code}' "http://127.0.0.1:$(cat "$T/https/port")/$1" 2>/dev/null
+}
+verifier "contrôle HTTPS : 503 passager toléré" '[ "$(code_final passager)" = 303 ]'
+verifier "contrôle HTTPS : 503 durable toujours refusé" '[ "$(code_final durable)" = 503 ]'
+kill "$serveur"
+mkdir -p "$T/vision"
+for outil in curl node; do printf '#!/usr/bin/env bash\necho "%s $*" >> "%s/appels"\n[ "%s" != "${EN_PANNE:-}" ]\n' "$outil" "$T/vision" "$outil" > "$T/vision/$outil"; chmod +x "$T/vision/$outil"; done
+verifier "Vision : reprise sur 503, puis contrôles stricts" 'PATH="$T/vision:$PATH" bash "$S/verifier-public.sh" vision preproduction && head -1 "$T/vision/appels" | grep -Fq -- "--retry 6" && tail -1 "$T/vision/appels" | grep -Fq "verifier-public.mjs vision-preprod.avereo.fr"'
+verifier "Vision : échec des contrôles stricts bloquant" '! EN_PANNE=node PATH="$T/vision:$PATH" bash "$S/verifier-public.sh" vision preproduction'
+verifier "contrôle HTTPS : reprise appliquée à tous les appels" 'grep -Fq "curl_strict=(curl -sS \"\${reprise[@]}\"" "$S/verifier-public.sh"'
+
 verifier "UNI : retour CONNECT de production" 'PATH="$T/https:$PATH" SUFFIXE="" bash "$S/verifier-public.sh" uni production >/dev/null 2>&1'
 verifier "UNI : rejet du portail de préproduction en production" '! PATH="$T/https:$PATH" bash "$S/verifier-public.sh" uni production >/dev/null 2>&1'
 
@@ -392,13 +422,15 @@ case "$url" in
     printf '{"result":{"status":1,"data":{"list":[%s]}}}\n' "${MOCK_LISTE:-}" ;;
   */SshWhitelist/remove\?*) printf '%s\n' "$reussi" ;;
   https://api.github.com/meta)
-    printf '%s\n' '{"actions":["198.51.100.0/24","2001:db8::/32"]}' ;;
+    # La vraie réponse dépasse la taille maximale d'un argument de commande (128 Ko).
+    printf '{"actions":["198.51.100.0/24","2001:db8::/32"],"web":["%s"]}\n' "$(printf '%*s' "${MOCK_REMPLISSAGE:-0}" '')" ;;
   */actions/runs\?*)
     [ -z "${MOCK_GITHUB_KO:-}" ] || exit 22
     n=$(( $(cat "$MOCK_ETAT/runs" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ETAT/runs"
     autre=''
     if [ "$n" -le "${MOCK_AUTRES_APPELS:-0}" ]; then autre=',{"id":778,"path":".github/workflows/deploy-coupe-o2switch.yml"}'; fi
-    printf '{"workflow_runs":[{"id":777,"path":".github/workflows/deploy-rapport-o2switch.yml"},{"id":779,"path":".github/workflows/ci.yml"}%s]}\n' "$autre" ;;
+    printf '{"workflow_runs":[{"id":777,"path":".github/workflows/deploy-rapport-o2switch.yml"},{"id":779,"path":".github/workflows/ci.yml"}%s],"x":"%s"}\n' \
+      "$autre" "$(printf '%*s' "${MOCK_REMPLISSAGE:-0}" '')" ;;
   *) echo "appel inattendu : $url" >&2; exit 99 ;;
 esac
 MOCK
@@ -420,6 +452,9 @@ verifier "liste pleine : un reste sur l’ancien port est retiré" 'grep -Fq "re
 verifier "liste pleine : l’adresse personnelle n’est jamais retirée" '! grep -F "remove" "$T/curl.log" | grep -Fq "203.0.113.50"'
 verifier "liste pleine : aucune adresse de la liste dans le journal" '! grep -Eq "203[.]0[.]113[.]50|198[.]51[.]100[.]" "$T/liste.txt"'
 verifier "liste pleine : le nombre de retraits est annoncé" 'grep -Fq "2 ancienne(s) autorisation(s)" "$T/liste.txt"'
+
+verifier "liste pleine : réponses GitHub volumineuses acceptées" \
+  'autoriser MOCK_ADDS_PLEINS=1 MOCK_REMPLISSAGE=300000 "MOCK_LISTE=$perso,$restes" && grep -Fq "2 ancienne(s) autorisation(s)" "$T/liste.txt"'
 
 verifier "liste pleine d’adresses personnelles : échec" '! autoriser MOCK_ADDS_PLEINS=99 "MOCK_LISTE=$perso"'
 verifier "liste pleine d’adresses personnelles : rien n’est retiré" '! grep -Fq "SshWhitelist/remove" "$T/curl.log"'
