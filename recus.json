@@ -5,18 +5,18 @@
     "connectSshPreproduction": {
       "application": "connect",
       "cible": "preproduction",
-      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
-      "artifactSha256": "41695f5a72bb98a45c8506799c0c3caa9aadd083f3ed958534b5f6dbf2dbf808",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50157783776",
-      "observedAt": "2026-12-17T21:10:10Z"
+      "sourceSha": "ae9b1f5b4435de584193ff4851a21c3874e97df0",
+      "artifactSha256": "94ada5845e95a423f55decedcabdb65b1ec4a28b1feb57f44732402fd6a34f7c",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50339218281",
+      "observedAt": "2026-12-18T16:36:12Z"
     },
     "coupePreproduction": {
       "application": "coupe",
       "cible": "preproduction",
-      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
-      "artifactSha256": "915c64497ea6380b8b519959044b0cbcdecba252c92c3c643d51530407af2971",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50157783776",
-      "observedAt": "2026-12-17T21:34:11Z"
+      "sourceSha": "ae9b1f5b4435de584193ff4851a21c3874e97df0",
+      "artifactSha256": "69791d10d6476db341c2daf8e6905c462f1a2e9f4471d2176891acd9e4c68b7d",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50339218281",
+      "observedAt": "2026-12-18T16:37:31Z"
     },
     "rapportPreproduction": {
       "application": "rapport",
@@ -29,10 +29,10 @@
     "passeportImmoPreproduction": {
       "application": "passeport-immo",
       "cible": "preproduction",
-      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
-      "artifactSha256": "77191022a4106896cafb19fad1abaeaf416a6a709ee6bcd453b828b181dc0e3f",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50157783776",
-      "observedAt": "2026-12-17T21:35:40Z"
+      "sourceSha": "ae9b1f5b4435de584193ff4851a21c3874e97df0",
+      "artifactSha256": "55ddde26a7037425e22612ccde9cccda89c5b8d30ef55f495a065b0b8b94ba2c",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50339218281",
+      "observedAt": "2026-12-18T16:38:59Z"
     },
     "thermoPreproduction": {
       "application": "thermo",
