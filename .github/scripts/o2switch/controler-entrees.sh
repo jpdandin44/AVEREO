@@ -7,7 +7,6 @@ if [ -n "${RETOUR_RUN_ID:-}" ] && ! [[ "$RETOUR_RUN_ID" =~ ^[0-9]{1,20}$ ]]; the
   echo "retour_run_id doit être le numéro d'un lancement précédent." >&2; exit 1
 fi
 if [ "$APPLICATION" = uni ]; then
-  [ "${CIBLE:-}" = preproduction ] || { echo 'UNI est réservé à la préproduction.' >&2; exit 1; }
   if [ -n "${RETOUR_RUN_ID:-}" ]; then
     [ -z "${UNI_SHA256:-}" ] || { echo 'Retour UNI et empreinte incompatibles.' >&2; exit 1; }
   else
@@ -24,6 +23,7 @@ case "${CIBLE:-}" in
     [[ "${GITHUB_REF:-}" == refs/heads/* ]] || { echo 'La préproduction se livre depuis une branche.' >&2; exit 1; }
     ;;
   production)
+    [ "${ETAPE:-complet}" = complet ] || { echo 'Production individuelle complète obligatoire.' >&2; exit 1; }
     [ "${GITHUB_REF:-}" = refs/heads/main ] || { echo 'La production se livre uniquement depuis main.' >&2; exit 1; }
     attendu="DEPLOYER $(printf '%s' "$APPLICATION" | tr '[:lower:]' '[:upper:]') EN PRODUCTION"
     [ "${CONFIRMATION:-}" = "$attendu" ] || { echo "Confirmation attendue : $attendu" >&2; exit 1; }

@@ -1,4 +1,4 @@
-// Production : retrouve la préproduction réussie dont le paquet sera promu tel quel (sans
+// Production : retrouve le lancement du paquet ou du reçu privé UNI à promouvoir (sans
 // reconstruction), sur le même commit ou sur un commit antérieur après lequel seuls les suivis de
 // livraison ont changé. Sorties dans GITHUB_OUTPUT : run_id et source_sha (commit du paquet).
 // Usage (GitHub Actions) : APPLICATION=rapport GH_TOKEN=… node verifier-promotion.mjs
@@ -52,9 +52,21 @@ export async function trouverPreproduction(repository, sha, application, token, 
   for (const deploiement of await lister(`${filtre}&sha=${encodeURIComponent(sha)}`)) {
     if (deploiement.sha !== sha || deploiement.environment !== environnement) continue;
     const runId = await lancementReussi(deploiement);
-    if (runId) return { runId, sha };
+    if (!runId) continue;
+    if (application === 'uni') {
+      // Un succès de job isolé ne suffit pas à qualifier un lot incomplet.
+      const lancement = await lire(await appeler(`actions/runs/${runId}`));
+      if (String(lancement.id) !== runId || lancement.head_sha !== sha
+          || lancement.head_repository?.full_name !== repository
+          || lancement.event !== 'workflow_dispatch' || lancement.conclusion !== 'success'
+          || !['.github/workflows/deploy-uni-o2switch.yml', '.github/workflows/deploy-global-o2switch.yml'].includes(lancement.path)) {
+        throw new Error('Lancement de préproduction UNI non qualifié.');
+      }
+    }
+    return { runId, sha };
   }
 
+  if (application === 'uni') throw new Error('UNI exige une préproduction réussie sur ce commit exact.');
   // Vision exige historiquement une préproduction au même commit, suivis compris.
   if (application === 'vision') throw new Error('Vision exige une préproduction réussie sur ce commit exact.');
   const examines = new Set([sha]);

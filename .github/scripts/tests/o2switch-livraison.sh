@@ -252,7 +252,7 @@ echo ancien > "$site_uni/private/app.html"
 echo '<meta name="avereo-version" content="2026.12.17-V2.2.0">' > "$candidat"
 chmod 600 "$candidat"
 hash_uni() { sha256sum < "$candidat" | cut -d' ' -f1; }
-essai_uni() { bash "$S/publier-uni.sh" "$1" "$2" "$sha" "$3" "$4" > "$T/uni.log" 2>&1; }
+essai_uni() { bash "$S/publier-uni.sh" "$1" "$2" "$sha" "$3" "$4" "${5:-preproduction}" > "$T/uni.log" 2>&1; }
 verifier "UNI : candidat générique refusé" '! essai_uni publier 600-1 "$(hash_uni)" 2.2.0'
 echo '<script>window.__AVEREO_UNI_TEMPLATES__={"test":"exemple-fictif"};</script>' >> "$candidat"
 h="$(hash_uni)"
@@ -263,6 +263,25 @@ essai_uni publier 600-1 "$h" 2.2.0
 verifier "UNI : seul le fichier privé change" 'cmp -s "$site_uni/private/app.html" "$candidat" && [ "$(stat -c %a "$site_uni/private/app.html")" = 600 ] && [ "$(cat "$site_uni/private/gate.php")" = portail ] && [ "$(cat "$site_uni/public/index.php")" = public ]'
 verifier "UNI : contenu absent du journal" '! grep -q exemple-fictif "$T/uni.log"'
 verifier "UNI : pas de réutilisation de la sauvegarde" '! essai_uni publier 600-1 "$h" 2.2.0'
+# La production utilise le fichier effectivement installé, même si le candidat a changé.
+prod_uni="$HOME/uni.avereo.fr"
+mkdir -p "$prod_uni/public" "$prod_uni/private"
+echo portail-prod > "$prod_uni/private/gate.php"
+echo public-prod > "$prod_uni/public/index.php"
+echo ancien-prod > "$prod_uni/private/app.html"
+verifier "UNI : environnement arbitraire refusé" '! essai_uni publier 610-1 "$h" 2.2.0 inconnu'
+verifier "UNI : pas de restauration croisée" '! essai_uni restaurer 610-1 600 2.2.0 production'
+echo alteration >> "$site_uni/private/app.html"
+verifier "UNI : préproduction altérée après recette" '! essai_uni publier 610-1 "$h" 2.2.0 production && grep -qx ancien-prod "$prod_uni/private/app.html"'
+cp "$candidat" "$site_uni/private/app.html"
+chmod 600 "$site_uni/private/app.html"
+mv "$candidat" "$candidat.hors-ligne"
+essai_uni publier 610-1 "$h" 2.2.0 production
+verifier "UNI : promotion privée conforme et portail préservé" 'cmp -s "$prod_uni/private/app.html" "$site_uni/private/app.html" && grep -qx portail-prod "$prod_uni/private/gate.php" && grep -qx public-prod "$prod_uni/public/index.php" && ! grep -q exemple-fictif "$T/uni.log"'
+verifier "UNI : la préproduction ne restaure pas une sauvegarde de production" '! essai_uni restaurer 612-1 610 2.2.0'
+essai_uni restaurer 611-1 610 2.2.0 production
+verifier "UNI : retour en production indépendant" 'grep -qx ancien-prod "$prod_uni/private/app.html" && cmp -s "$candidat.hors-ligne" "$site_uni/private/app.html"'
+mv "$candidat.hors-ligne" "$candidat"
 essai_uni restaurer 601-1 600 2.2.0
 verifier "UNI : restauration exacte" '[ "$(cat "$site_uni/private/app.html")" = ancien ]'
 echo corrompu > "$HOME/private/sauvegardes-livraison/uni-preprod.avereo.fr/601-1/app.html"
@@ -276,14 +295,14 @@ mkdir -p "$T/https"
 cat > "$T/https/curl" <<'HTTP'
 #!/usr/bin/env bash
 while [ "$#" -gt 1 ]; do
-  if [ "$1" = -D ]; then shift; echo 'Location: https://connect-preprod.avereo.fr/' > "$1"; fi
+  if [ "$1" = -D ]; then shift; echo "Location: https://connect${SUFFIXE--preprod}.avereo.fr/" > "$1"; fi
   shift
 done
 case "$1" in
   */rga/carte.php) printf '%s' "${CARTE:-403}" ;;
   */light/|*/rga/|*/entry.php) printf 403 ;;
   */api/health.php) echo '{"authConfigured":true,"databaseConfigured":true}' ;;
-  https://rapport-preprod.avereo.fr/|https://uni-preprod.avereo.fr/) printf 303 ;;
+  https://rapport-preprod.avereo.fr/|https://uni-preprod.avereo.fr/|https://uni.avereo.fr/) printf 303 ;;
   *) exit 1 ;;
 esac
 HTTP
@@ -292,6 +311,9 @@ public() { PATH="$T/https:$PATH" CARTE="$2" bash "$S/verifier-public.sh" "$1" pr
 verifier "Rapport : protection des entrées Light et RGA" 'public rapport 403 && grep -q "Light et RGA" "$T/https/test"'
 verifier "RGA : accès direct ouvert refusé" '! public rapport 200'
 verifier "UNI : retour CONNECT et refus sans ticket" 'public uni 403'
+
+verifier "UNI : retour CONNECT de production" 'PATH="$T/https:$PATH" SUFFIXE="" bash "$S/verifier-public.sh" uni production >/dev/null 2>&1'
+verifier "UNI : rejet du portail de préproduction en production" '! PATH="$T/https:$PATH" bash "$S/verifier-public.sh" uni production >/dev/null 2>&1'
 
 # ---------------------------------------------------------------- empreinte
 e1="$(bash "$S/publier.sh" empreinte "$paquet")"; e2="$(bash "$S/publier.sh" empreinte "$paquet")"
@@ -313,25 +335,19 @@ verifier "entrées : Vision en préproduction" 'entrees APPLICATION=vision CIBLE
 verifier "entrées : Vision ne migre jamais au retour" '! entrees APPLICATION=vision CIBLE=preproduction MIGRATIONS=true RETOUR_RUN_ID=15 GITHUB_REF=refs/heads/main'
 verifier "entrées : UNI exige une empreinte" '! entrees APPLICATION=uni CIBLE=preproduction GITHUB_REF=refs/heads/main'
 verifier "entrées : UNI en préproduction" 'entrees APPLICATION=uni UNI_SHA256="$h" CIBLE=preproduction GITHUB_REF=refs/heads/main'
-verifier "entrées : UNI en production refusée" '! entrees APPLICATION=uni UNI_SHA256="$h" CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER UNI EN PRODUCTION"'
+verifier "entrées : UNI sans confirmation refusée" '! entrees APPLICATION=uni UNI_SHA256="$h" CIBLE=production GITHUB_REF=refs/heads/main'
+verifier "entrées : UNI hors main refusée" '! entrees APPLICATION=uni UNI_SHA256="$h" CIBLE=production GITHUB_REF=refs/heads/test CONFIRMATION="DEPLOYER UNI EN PRODUCTION"'
+verifier "entrées : UNI ne peut contourner la promotion" '! entrees APPLICATION=uni UNI_SHA256="$h" ETAPE=livraison CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER UNI EN PRODUCTION"'
+verifier "entrées : retour UNI avec empreinte refusé" '! entrees APPLICATION=uni UNI_SHA256="$h" RETOUR_RUN_ID=600 CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER UNI EN PRODUCTION"'
+verifier "entrées : retour UNI en production" 'entrees APPLICATION=uni RETOUR_RUN_ID=600 CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER UNI EN PRODUCTION"'
+verifier "entrées : UNI en production confirmée" 'entrees APPLICATION=uni UNI_SHA256="$h" CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER UNI EN PRODUCTION"'
 verifier "entrées : phrase de production de Projet" 'entrees APPLICATION=projet CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER PROJET EN PRODUCTION"'
 verifier "entrées : retour_run_id non numérique refusé" '! entrees APPLICATION=rapport CIBLE=preproduction GITHUB_REF=refs/heads/x RETOUR_RUN_ID="1;rm"'
 
 verifier "entrées : phrase de production de Passeport Immo" 'entrees APPLICATION=passeport-immo CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER PASSEPORT-IMMO EN PRODUCTION"'
 
-# ---------------------------------------------------------------- verifier-environnement.sh (gh simulé)
+# Les protections GitHub communes sont testées avec des réponses simulées dans o2switch-global.test.mjs.
 mkdir -p "$T/bin"
-cat > "$T/bin/gh" <<'MOCK'
-#!/usr/bin/env bash
-[ "$MOCK_RELECTEURS" = absent ] && { echo 'HTTP 404' >&2; exit 1; }
-echo "$MOCK_RELECTEURS"
-MOCK
-chmod +x "$T/bin/gh"
-environnement() { MOCK_RELECTEURS="$1" PATH="$T/bin:$PATH" GITHUB_REPOSITORY=o/d bash "$S/verifier-environnement.sh" passeport-immo >/dev/null 2>&1; }
-verifier "environnement : protégé par un relecteur accepté" 'environnement 1'
-verifier "environnement : sans relecteur refusé" '! environnement 0'
-verifier "environnement : absent refusé" '! environnement absent'
-
 # ---------------------------------------------------------------- autoriser-ssh.sh (curl simulé)
 cat > "$T/bin/curl" <<'MOCK'
 #!/usr/bin/env bash

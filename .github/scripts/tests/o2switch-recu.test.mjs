@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createDevelopmentStore } from '../../../architecture-v1/avereo-app-projet/workflows/development-store.mjs';
-import { BLOCS, integrer, produire } from '../o2switch/recu.mjs';
+import { BLOCS, integrer, produire, verifierPromotionUni } from '../o2switch/recu.mjs';
 
 const depot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const suiviReel = readFileSync(join(depot, 'architecture-v1/avereo-platform/data/suivi-livraisons.json'), 'utf8').replace(/\r\n/g, '\n');
@@ -97,6 +97,13 @@ test('le cockpit lit chaque bloc produit comme une livraison documentée', async
   rmSync(racine, { recursive: true, force: true });
 });
 
-test('aucun reçu de production UNI dans le circuit de préproduction', () => {
-  assert.throws(() => integrer(suiviReel, recu('uni', 'production')), /cible indisponible/);
+test('UNI : le reçu de préproduction est lié au lancement, au commit et à l’empreinte', () => {
+  const preuve = recu('uni', 'preproduction');
+  const env = { GITHUB_SHA: preuve.sourceSha, UNI_SHA256: preuve.artifactSha256, PREPROD_RUN_ID: '999' };
+  verifierPromotionUni(preuve, env);
+  for (const delta of [{ application: 'rapport' }, { cible: 'production' }, { sourceSha: 'b'.repeat(40) },
+    { artifactSha256: 'd'.repeat(64) }, { lancement: preuve.lancement + '1' }, { contenu: 'privé' }]) {
+    assert.throws(() => verifierPromotionUni({ ...preuve, ...delta }, env));
+  }
+  assert.equal(integrer(suiviReel, recu('uni', 'production')).cle, 'uniProduction');
 });
