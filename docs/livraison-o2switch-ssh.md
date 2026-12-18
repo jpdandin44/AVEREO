@@ -120,6 +120,8 @@ Le [workflow individuel UNI](../.github/workflows/deploy-uni-o2switch.yml) propo
 
 Depuis la racine du dépôt, ces commandes testent la sélection, les refus et les retours sur fichiers fictifs. Le test Bash demande Linux, Bash et rsync. Il utilise un dossier temporaire et simule les services distants.
 
+Pour UNI, le [test de livraison](../.github/scripts/tests/o2switch-livraison.sh) reproduit une longue ligne JavaScript qui cite aussi `avereo-version`. Le script vérifie directement la ligne de la [balise générée](../architecture-v1/avereo-app-saisie-unique/frontend/scripts/build.mjs) au format `AAAA.MM.JJ-Vx.y.z`. Il refuse une version absente, différente ou dont seule une partie correspond, avant toute sauvegarde ou modification du fichier actif. En cas de refus, vérifier la version du commit et l’empreinte du candidat privé. Ne jamais copier le contenu du fichier dans les journaux.
+
 ```bash
 node --test .github/scripts/tests/o2switch-*.test.mjs architecture-v1/avereo-app-projet/tests/development-deliveries.test.mjs
 bash .github/scripts/tests/o2switch-livraison.sh
