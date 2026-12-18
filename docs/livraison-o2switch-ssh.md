@@ -61,20 +61,26 @@ Les **migrations de Passeport Immo ne sont pas exécutées** non plus, et la nou
 
 **Retour arrière** : relancer le workflow avec la même cible et `retour_run_id` = le numéro du lancement à annuler. Sa sauvegarde est republiée directement sur le serveur, après une nouvelle sauvegarde. Si le lancement a été relancé, c'est la sauvegarde de sa première tentative qui est reprise. Un dossier absent au moment de la sauvegarde n'est jamais utilisé pour effacer le site.
 
-### Livraison AVEREO Global (préproduction)
+### Livraison AVEREO Global
 
 Ouvrir **Actions → Livraison AVEREO Global**, choisir la branche revue, puis cocher les applications ou **Toutes les applications**. [Le sélecteur](../.github/scripts/o2switch/global.mjs) fixe l'ordre. **Une seule approbation engage tout le lot** : pour exclure une application, la décocher avant de lancer.
 
-1. Le lancement vérifie la sélection et l'environnement `lot-preprod`. Utiliser un compte de lancement différent du compte d'approbation. Si UNI est dans le lot, fournir l'empreinte publique du candidat préparé en privé.
+1. Choisir la cible. Le lancement vérifie la sélection et l'environnement du lot, `lot-preprod` ou `lot-prod`. Utiliser un compte de lancement différent du compte d'approbation. Si UNI est dans le lot, fournir l'empreinte publique du candidat préparé en privé.
 2. GitHub prépare les paquets publics sans secret et teste la version générique d'UNI. Une sélection de Recherche exige aussi un domaine accessible en HTTPS. Si une préparation échoue, aucune approbation n'est demandée.
 3. Relire la révision et les versions dans le résumé **Lot à approuver**, puis approuver une fois via **Review deployments**.
 4. Une seule tâche contrôle toutes les applications sur le serveur : racine du site, configuration privée, empreinte du paquet ou du candidat UNI, suppressions et pertes de réglages. Toutes les anomalies sont listées. S'il y en a une, rien n'est publié.
 5. Elle publie ensuite dans l'ordre CONNECT → Coupe → Passeport Immo → Rapport (Full, Light et RGA) → Thermo → Drone → Recherche → Projet → Vision → UNI. Chaque application est sauvegardée, publiée, puis contrôlée. Le premier échec arrête la suite ; les applications déjà livrées restent installées et gardent leur reçu.
 6. Le bilan nomme les applications à relancer. Conserver le numéro du lancement pour un éventuel retour individuel.
 
-Une exception pour une suppression ou un remplacement se décide dans le workflow individuel de l'application, après examen de la simulation. La production reste individuelle.
+Une exception pour une suppression ou un remplacement se décide dans le workflow individuel de l'application, après examen de la simulation.
 
-**Environnement `lot-preprod`, à créer une fois par le responsable** : les six secrets de préproduction du [tableau des environnements](#32-github-settings--environments-settings--variables), un relecteur distinct, l'auto-approbation et le contournement administrateur interdits. Sans lui, le lancement global s'arrête avant de construire.
+**En production**, trois différences :
+
+- le lancement part de `main`, avec la phrase exacte `DEPLOYER LE LOT EN PRODUCTION` ;
+- aucun paquet n'est reconstruit : chacun vient d'une [préproduction réussie](#promotion-après-un-reçu). S'il en manque une seule, aucune approbation n'est demandée. UNI reprend le fichier installé en préproduction, avec la même empreinte ;
+- les **migrations de CONNECT, Passeport Immo et Vision ne sont pas exécutées**. Les traiter et vérifier la sauvegarde de la base avant d'approuver.
+
+**Environnements `lot-preprod` et `lot-prod`, à créer une fois par le responsable** : les six secrets de la cible du [tableau des environnements](#32-github-settings--environments-settings--variables), un relecteur distinct, l'auto-approbation et le contournement administrateur interdits. `lot-prod` n'autorise que la branche `main`. Sans l'environnement de la cible, le lancement global s'arrête avant de construire.
 
 **Promotion** : un déploiement `lot-preprod` qualifie une application pour la production si son reçu existe dans ce lancement. UNI exige en plus que le lot entier ait réussi.
 
@@ -139,7 +145,7 @@ Contrôler le refus d’une empreinte invalide, d’un candidat générique ou l
 
 **Dans tous les workflows de cette chaîne** (global ou par application) :
 
-- une seule publication à la fois pour toute la préproduction, lot ou application seule, et par application en production ; les suivantes attendent leur tour ;
+- une seule publication à la fois par cible, lot ou application seule ; les suivantes attendent leur tour ;
 - « Annuler » arrête désormais la publication en cours. L'autorisation SSH du runner est tout de même retirée. Si l'annulation tombe pendant la publication, relivrer ou revenir en arrière.
 
 ### Reçu de livraison et suivi du cockpit
@@ -236,6 +242,7 @@ La première simulation d'une cible installée à la main peut lister des suppre
 |---|---|---|
 | `<application>-preprod` | `CPANEL_USERNAME`, `CPANEL_SERVER`, `CPANEL_API_TOKEN`, `O2SWITCH_HOST`, `O2SWITCH_USER`, `O2SWITCH_SSH_KEY` | relecteur distinct, auto-approbation et contournement administrateur interdits |
 | `lot-preprod` | mêmes six noms, valeurs de préproduction | mêmes protections |
+| `lot-prod` | mêmes six noms, valeurs de production | mêmes protections et branche `main` exclusivement |
 | `<application>` | mêmes noms, valeurs de production à qualifier séparément | mêmes protections et branche `main` exclusivement |
 
 Les dix noms sont `connect`, `coupe`, `passeport-immo`, `rapport`, `thermo`, `drone`, `recherche`, `projet`, `vision` et `uni`. Contrôler l’origine des six secrets de chaque cible et la variable `O2SWITCH_HOST_KEY`. La présence d’un nom hérité du dépôt ne prouve ni l’autorisation de la clé SSH ni la conformité du compte. Vision conserve des accès séparés pour les migrations lorsqu’elles sont autorisées.

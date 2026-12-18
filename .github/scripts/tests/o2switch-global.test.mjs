@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ORDRE, bilan, selectionner, verifierEnvironnement } from '../o2switch/global.mjs';
+import { ORDRE, bilan, selectionner, verifierCible, verifierEnvironnement } from '../o2switch/global.mjs';
 
 const lire = (nom) => readFileSync(new URL(`../../workflows/${nom}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const global = lire('deploy-global-o2switch.yml');
@@ -25,17 +25,22 @@ function condition(texte, job, { inputs = {}, needs = {}, annule = false }) {
 }
 
 test('livraison globale : une seule tâche protégée, donc une seule approbation, après tous les paquets', () => {
-  assert.deepEqual(global.match(/^    environment:\n      name: (.*)$/gm), ['    environment:\n      name: lot-preprod']);
+  assert.equal(global.match(/^    environment:/gm).length, 1);
   const publier = bloc(global, 'publier');
-  assert.match(publier, /environment:\n      name: lot-preprod\n/);
+  assert.ok(publier.includes("environment:\n      name: ${{ inputs.cible == 'production' && 'lot-prod' || 'lot-preprod' }}\n"));
   // Sans « if », GitHub ignore la tâche si un paquet échoue ou si le lancement est annulé.
   assert.match(publier, /needs: \[plan, paquets\]\n/);
   assert.doesNotMatch(publier, /^    if:/m);
   assert.ok(publier.indexOf('lot.sh controler') > 0 && publier.indexOf('lot.sh controler') < publier.indexOf('lot.sh publier'));
 });
 
-test('livraison globale : préproduction seulement, secrets réservés à la tâche approuvée', () => {
-  assert.deepEqual(global.match(/cible: .*/g), ['cible: preproduction']);
+test('livraison globale : préproduction par défaut, secrets réservés à la tâche approuvée', () => {
+  assert.match(global, /options: \[preproduction, production\]\n        default: preproduction\n/);
+  assert.match(bloc(global, 'paquets'), /cible: \$\{\{ inputs\.cible \}\}\n      confirmation: \$\{\{ inputs\.confirmation \}\}\n/);
+  // Les paquets de production viennent d'une préproduction qualifiée, jamais d'une construction.
+  assert.match(bloc(modele, 'paquet'), /Retrouver la préproduction qualifiée\n        id: promotion\n        if: inputs\.cible == 'production'\n/);
+  assert.match(bloc(modele, 'paquet'), /Construire et tester\n        if: inputs\.cible == 'preproduction'\n/);
+  assert.match(bloc(global, 'recus'), /name: recu-\$\{\{ matrix\.application \}\}-\$\{\{ inputs\.cible \}\}\n/);
   assert.match(bloc(global, 'paquets'), /etape: paquet\n/);
   assert.doesNotMatch(global, /secrets: inherit/);
   for (const job of ['plan', 'paquets', 'recus', 'bilan']) assert.doesNotMatch(bloc(global, job), /secrets\./);
@@ -43,9 +48,21 @@ test('livraison globale : préproduction seulement, secrets réservés à la tâ
   assert.equal(global.match(/actions\/upload-artifact/g).length, 2);
 });
 
-test('une publication de préproduction à la fois, lot et applications seules confondus, sans annulation', () => {
-  assert.match(bloc(global, 'publier'), /group: publication-preproduction\n      queue: max\n/);
-  assert.match(bloc(modele, 'livrer'), /format\('publication-\{0\}-production', inputs\.application\) \|\| 'publication-preproduction' \}\}\n      queue: max\n/);
+test('une publication à la fois par cible, lot et applications seules confondus, sans annulation', () => {
+  for (const job of [bloc(global, 'publier'), bloc(modele, 'livrer')]) {
+    assert.match(job, /group: publication-\$\{\{ inputs\.cible \}\}\n      queue: max\n/);
+  }
+});
+
+test('production du lot : main et phrase unique exactes', () => {
+  const confirmation = 'DEPLOYER LE LOT EN PRODUCTION';
+  verifierCible({ cible: 'production', confirmation }, 'refs/heads/main');
+  verifierCible({ cible: 'preproduction', confirmation: '' }, 'refs/heads/essai');
+  assert.throws(() => verifierCible({ cible: 'production', confirmation }, 'refs/heads/essai'), /uniquement depuis main/);
+  for (const autre of ['', 'deployer le lot en production', 'DEPLOYER RAPPORT EN PRODUCTION', undefined]) {
+    assert.throws(() => verifierCible({ cible: 'production', confirmation: autre }, 'refs/heads/main'), /Confirmation attendue/);
+  }
+  assert.throws(() => verifierCible({ cible: 'autre' }, 'refs/heads/main'), /Cible inconnue/);
 });
 
 const attendu = (etape, retour, paquet, livrer) => ({ etape, retour, paquet, livrer });
@@ -92,12 +109,11 @@ test('environnement : relecteur exigé, lancement par le seul relecteur refusé'
   let adresse;
   await verifierEnvironnement('o/r', 'auteur', 'lot', 'jeton', async (url) => { adresse = url; return reponse(regle(['relecteur']))(); });
   assert.match(adresse, /\/environments\/lot-preprod$/);
-  await assert.rejects(verifierEnvironnement('o/r', 'auteur', 'lot', 'jeton', reponse(regle(['relecteur'])), 'production'), /Cible inconnue/);
 });
 
 test('bilan : un lot partiel n’est jamais annoncé comme réussi', () => {
   const versions = { connect: '2.0.0', coupe: '2.0.1', rapport: '2.1.0' };
-  const contexte = { sha: 'a'.repeat(40), run: '42' };
+  const contexte = { sha: 'a'.repeat(40), run: '42', cible: 'preproduction' };
   const paquets = { result: 'success' };
   const partiel = bilan(['connect', 'coupe', 'rapport'], versions, { paquets, publier: { result: 'failure' } },
     { connect: 'livree', coupe: 'commencee' }, contexte);
@@ -121,7 +137,9 @@ test('dix cases alignées sur les versions, avec RGA intégré et UNI privé', (
   const choix = { uni: true, uni_sha256: 'b'.repeat(64), rapport: true, vision: true };
   const selection = selectionner(choix);
   assert.deepEqual(selection, ['rapport', 'vision', 'uni']);
-  const resume = bilan(selection, versions, { paquets: { result: 'success' } }, {}, { sha: 'a'.repeat(40), run: '1' });
+  const resume = bilan(selection, versions, { paquets: { result: 'success' } }, {}, { sha: 'a'.repeat(40), run: '1', cible: 'production' });
+  assert.match(resume, /livraison globale en production/);
+  assert.match(resume, /cible production/);
   assert.ok(resume.includes('| AVEREO UNI | ' + versions['saisie-unique'] + ' |'));
   assert.match(resume, /RGA/);
   assert.throws(() => selectionner({ uni: true }), /empreinte/i);
@@ -167,9 +185,9 @@ test('les dix productions exigent un approbateur distinct, sans contournement et
   const env = { protection_rules: [regle], can_admins_bypass: false,
     deployment_branch_policy: { custom_branch_policies: true, protected_branches: false } };
   const branches = { total_count: 1, branch_policies: [{ name: 'main', type: 'branch' }] };
-  for (const app of ORDRE) {
+  for (const app of [...ORDRE, 'lot']) {
     const verifier = (config = env, regles = branches) => verifierEnvironnement('o/r', 'acteur', app, 'jeton', async (url) => {
-      const prefixe = `https://api.github.com/repos/o/r/environments/${app}`;
+      const prefixe = `https://api.github.com/repos/o/r/environments/${app === 'lot' ? 'lot-prod' : app}`;
       assert.ok([prefixe, prefixe + '/deployment-branch-policies'].includes(url));
       return { ok: true, json: async () => url === prefixe ? config : regles };
     }, 'production');

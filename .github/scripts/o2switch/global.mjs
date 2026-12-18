@@ -1,4 +1,4 @@
-// Contrôle des environnements pour les deux cibles et sélection du lot de préproduction.
+// Contrôle des environnements pour les deux cibles et sélection du lot de la livraison globale.
 //   node global.mjs verifier   (APPLICATION, CIBLE, GH_TOKEN, variables GitHub Actions)
 //   node global.mjs preparer   (CHOIX=toJSON(inputs), GH_TOKEN, variables GitHub Actions)
 //   node global.mjs bilan      (CHOIX=toJSON(inputs), BESOINS=toJSON(needs), RESULTATS=dossier de lot.sh)
@@ -10,6 +10,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const ORDRE = ['connect', 'coupe', 'passeport-immo', 'rapport', 'thermo', 'drone', 'recherche', 'projet', 'vision', 'uni'];
 const NOMS = { connect: 'CONNECT', coupe: 'Coupe', 'passeport-immo': 'Passeport Immo', rapport: 'Rapport',
   thermo: 'Thermo', drone: 'Drone', recherche: 'Recherche', projet: 'Projet', vision: 'AVEREO Vision', uni: 'AVEREO UNI' };
+
+const LIBELLES = { preproduction: 'préproduction', production: 'production' };
+const PHRASE = 'DEPLOYER LE LOT EN PRODUCTION';
 
 const version = (versions, application) => versions[application === 'uni' ? 'saisie-unique' : application] ?? '?';
 
@@ -26,10 +29,10 @@ export function selectionner(choix) {
 
 // Avant de construire : l'environnement existe, exige un relecteur, et quelqu'un d'autre que l'auteur
 // du lancement peut approuver (sinon le lancement resterait bloqué). « lot » : approbation unique du
-// lancement global, en préproduction seulement.
+// lancement global.
 export async function verifierEnvironnement(repository, acteur, application, token, request = fetch, cible = 'preproduction') {
-  if (!(ORDRE.includes(application) || (application === 'lot' && cible === 'preproduction')) || !['preproduction', 'production'].includes(cible)) throw new Error('Cible inconnue.');
-  const nom = cible === 'production' ? application : `${application}-preprod`;
+  if (![...ORDRE, 'lot'].includes(application) || !['preproduction', 'production'].includes(cible)) throw new Error('Cible inconnue.');
+  const nom = cible === 'preproduction' ? `${application}-preprod` : application === 'lot' ? 'lot-prod' : application;
   async function lire(suite = '') {
     const reponse = await request(`https://api.github.com/repos/${repository}/environments/${nom}${suite}`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
@@ -59,7 +62,7 @@ export async function verifierEnvironnement(repository, acteur, application, tok
   }
 }
 
-export function bilan(lot, versions, besoins, etats, { sha, run }) {
+export function bilan(lot, versions, besoins, etats, { sha, run, cible }) {
   const paquetsPrets = besoins.paquets?.result === 'success';
   const etat = (application) => {
     if (!lot.includes(application)) return 'non sélectionnée';
@@ -70,8 +73,8 @@ export function bilan(lot, versions, besoins, etats, { sha, run }) {
   const complet = besoins.publier?.result === 'success' && lot.every((application) => etats[application] === 'livree');
   const restantes = lot.filter((application) => etats[application] !== 'livree');
   return [
-    '## Bilan de la livraison globale en préproduction',
-    complet ? 'Lot livré en entier. Recette à faire avant toute production.' : '**Lot incomplet : ne pas le considérer comme qualifié.**',
+    `## Bilan de la livraison globale en ${LIBELLES[cible]}`,
+    complet ? `Lot livré en entier. ${cible === 'production' ? 'Contrôles après livraison à faire sur la production.' : 'Recette à faire avant toute production.'}` : '**Lot incomplet : ne pas le considérer comme qualifié.**',
     '',
     `Commit : \`${sha}\``,
     '',
@@ -81,19 +84,31 @@ export function bilan(lot, versions, besoins, etats, { sha, run }) {
     ...ORDRE.map((a) => `| ${NOMS[a]} | ${lot.includes(a) ? version(versions, a) : '—'} | ${etat(a)} |`),
     '',
     ...(lot.includes('rapport') ? ['Rapport comprend Full, Light et RGA. Les droits restent indépendants.', ''] : []),
-    `Retour arrière d’une application : son workflow « Deploy », cible préproduction, \`retour_run_id=${run}\`.`,
+    `Retour arrière d’une application : son workflow « Deploy », cible ${LIBELLES[cible]}, \`retour_run_id=${run}\`.`,
     '',
   ].join('\n');
 }
 
+// La production se livre depuis main, avec une phrase unique pour tout le lot.
+export function verifierCible({ cible, confirmation }, ref) {
+  if (!Object.hasOwn(LIBELLES, cible)) throw new Error('Cible inconnue.');
+  if (cible !== 'production') return;
+  if (ref !== 'refs/heads/main') throw new Error('La production se livre uniquement depuis main.');
+  if (confirmation !== PHRASE) throw new Error(`Confirmation attendue : ${PHRASE}`);
+}
+
 async function preparer(env) {
-  const lot = selectionner(JSON.parse(env.CHOIX));
-  await verifierEnvironnement(env.GITHUB_REPOSITORY, env.GITHUB_ACTOR, 'lot', env.GH_TOKEN);
+  const choix = JSON.parse(env.CHOIX);
+  verifierCible(choix, env.GITHUB_REF);
+  const lot = selectionner(choix);
+  await verifierEnvironnement(env.GITHUB_REPOSITORY, env.GITHUB_ACTOR, 'lot', env.GH_TOKEN, fetch, choix.cible);
   appendFileSync(env.GITHUB_OUTPUT, `applications=${JSON.stringify(lot)}\n`);
   // Récapitulatif à relire avant l'unique approbation.
   const versions = lireVersions();
-  const texte = ['## Lot à approuver', `Préproduction, commit \`${env.GITHUB_SHA}\`. Une seule approbation engage tout le lot.`, '',
-    ...lot.map((a) => `- ${NOMS[a]} ${version(versions, a)}`), ''].join('\n');
+  const migrations = lot.filter((a) => ['connect', 'passeport-immo', 'vision'].includes(a)).map((a) => NOMS[a]);
+  const texte = ['## Lot à approuver', `Cible : **${LIBELLES[choix.cible]}**, commit \`${env.GITHUB_SHA}\`. Une seule approbation engage tout le lot.`, '',
+    ...lot.map((a) => `- ${NOMS[a]} ${version(versions, a)}`), '',
+    ...(migrations.length ? [`Migrations de base **non exécutées** par le lot, à vérifier avant d’approuver : ${migrations.join(', ')}.`, ''] : [])].join('\n');
   console.log(texte);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, texte);
 }
@@ -104,11 +119,12 @@ function lireVersions() {
 }
 
 function ecrireBilan(env) {
-  const lot = selectionner(JSON.parse(env.CHOIX));
+  const choix = JSON.parse(env.CHOIX);
+  const lot = selectionner(choix);
   const etats = Object.fromEntries(lot.map((a) => [a, resolve(env.RESULTATS, `${a}.etat`)])
     .filter(([, fichier]) => existsSync(fichier)).map(([a, fichier]) => [a, readFileSync(fichier, 'utf8').trim()]));
   const texte = bilan(lot, lireVersions(), JSON.parse(env.BESOINS), etats,
-    { sha: env.GITHUB_SHA, run: env.GITHUB_RUN_ID });
+    { sha: env.GITHUB_SHA, run: env.GITHUB_RUN_ID, cible: choix.cible });
   console.log(texte);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, texte);
 }
