@@ -5,7 +5,7 @@ title: Règle des fonctionnalités communes AVEREO
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-12-17
+updated: 2026-12-18
 owner: jpdandin
 tags: [avereo, interface, fonctions-communes]
 ---
@@ -46,12 +46,15 @@ Le menu contient un seul accès à chacune des trois rubriques, y compris dans l
 
 ### Vérification locale et limites
 
+Vérifier la [version du paquet ouvert](versionnage.md#identité-du-paquet-ouvert) en conservant le cache du navigateur. Le test Chromium du menu utilise un serveur local avec une ancienne réponse en cache, les versions du catalogue, le raccordement réel de l’éditeur Projet sur autorisations simulées et le fichier générique UNI hors connexion. Les paquets de livraison sont contrôlés séparément dans la CI.
+
 Après construction des applications, lancer depuis la racine les contrôles ci-dessous. Les tests navigateur utilisent Chromium, les dépendances existantes de Saisie unique et des réponses fictives. Si nécessaire, définir `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` vers un navigateur installé.
 
 ```sh
 node .github/scripts/check-account-menu.mjs
 node --test .github/scripts/tests/application-entries.test.mjs architecture-v1/avereo-platform/tests/account-menu.test.mjs
 node --test architecture-v1/avereo-platform/tests/menu-entries.browser.mjs architecture-v1/avereo-app-rapport/tests/rapport-light-account.browser.mjs
+node --test architecture-v1/avereo-platform/tests/menu-release.browser.mjs
 ```
 
 Rejouer les dix applications sur ordinateur et mobile. Ouvrir puis fermer la notice, contrôler le retour du focus, les deux destinations et le maintien du contexte. Vérifier la déconnexion propre à chaque application avec un compte fictif. Tester Recherche avec un portail correct, absent et d’un autre environnement. Pour Développements, contrôler le paquet privé séparément, les refus d’accès et la protection des pièces.

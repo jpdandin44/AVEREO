@@ -5,10 +5,14 @@ title: Audit source du socle
 status: active
 version: git
 created: 2026-11-04
-updated: 2026-12-17
+updated: 2026-12-18
 owner: jpdandin
 tags: [avereo, acces, documentation]
 ---
+
+## 18 décembre 2026 — Ancien menu en cache
+
+Une ancienne copie du script à adresse fixe masquait la version et les liens juridiques après livraison. La [préparation des pages](versionnage.md#identité-du-paquet-ouvert) lie ces informations au paquet. Rejouer le changement de version sans vider le cache sur les versions installées.
 
 ## 17 décembre 2026 — Menu commun
 

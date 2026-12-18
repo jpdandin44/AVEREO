@@ -5,12 +5,18 @@ title: Audit source de la maquette Saisie unique
 status: draft
 version: git
 created: 2026-10-21
-updated: 2026-12-10
+updated: 2026-12-18
 owner: jpdandin
 tags: [avereo, audit, phase-0]
 ---
 
 # Audit source de la maquette Saisie unique
+
+## 18 décembre 2026 — Version du fichier assemblé
+
+Le fichier conserve la balise de version contrôlée avant installation. Une balise séparée ajoute le commit au [menu hors connexion](../../avereo-platform/docs/versionnage.md). Le contrôle porte sur le fichier générique et laisse les modèles privés hors GitHub.
+
+## Audit initial
 
 Phase 0 — Cadrage. Cet audit relève ce que la maquette utilise (dépendances externes, API du navigateur), ce qu'elle ne
 fait pas et ce que son code fait autrement que sa description. Il suit le gabarit officiel (`docs/source-audit.md`

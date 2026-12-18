@@ -477,3 +477,10 @@ test('Version : réponse inattendue ignorée, fichier autonome lu dans la page',
   assert.equal(embedded.text, 'Version 2026.12.09-V2.0.0');
   assert.ok(!embedded.requests.some(address => address.endsWith('version.json')));
 });
+
+test('Version du paquet ouvert, même si le serveur sert déjà la livraison suivante', async () => {
+  const head = '<meta name="avereo-version" content="2026.12.18-V2.3.1"><meta name="avereo-commit" content="abc1234">';
+  const menu = await versionLine('https://projet-preprod.avereo.fr/legacy-app.html', head);
+  assert.equal(menu.text, 'Préproduction · Version 2026.12.18-V2.3.1 (abc1234)');
+  assert.ok(!menu.requests.some(address => address.includes('version.json')));
+});

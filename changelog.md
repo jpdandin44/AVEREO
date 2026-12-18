@@ -10,6 +10,10 @@ owner: jpdandin
 tags: [avereo, documentation, local]
 ---
 
+## 2026-12-18 — Menu et versions des dix applications
+
+Le planning Projet charge le lien du [cockpit privé](architecture-v1/avereo-app-projet/docs/preproduction-developpements.md#entrée-du-planning) après contrôle des droits. Les [paquets](architecture-v1/avereo-platform/docs/versionnage.md) identifient le menu et la version de la page ouverte. Les tests couvrent un cache antérieur et UNI hors connexion. Recette hébergée à réaliser.
+
 ## 2026-12-18 — Contrôle des environnements et promotion privée d’UNI
 
 Les dix chaînes de livraison vérifient les approbations et la restriction à `main` en production. La [promotion d’UNI](docs/livraison-o2switch-ssh.md#promotion-privée-en-production) contrôle le reçu et l’empreinte du fichier installé en préproduction, avec sauvegarde et restauration séparées par site. Le lot global reste limité à la préproduction.

@@ -13,6 +13,11 @@ on:
       - 'architecture-v1/avereo-platform/tests/mission-dossier.test.mjs'
       - 'architecture-v1/avereo-platform/data/modeles-lettres-mission.json'
       - 'architecture-v1/avereo-platform/tests/ordre-mission.browser.mjs'
+      - 'architecture-v1/avereo-platform/tests/menu-release.browser.mjs'
+      - 'architecture-v1/avereo-app-projet/frontend/public/legacy-app.html'
+      - 'architecture-v1/avereo-app-projet/backend/developments/public/module-link.js'
+      - '.github/scripts/menu-release.mjs'
+      - '.github/scripts/o2switch/preparer-menu.mjs'
       - '.github/scripts/build-mission-script.mjs'
       - '.github/workflows/ci-saisie-unique.yml'
       - .github/workflows/deploy-uni-o2switch.yml
@@ -28,6 +33,11 @@ on:
       - 'architecture-v1/avereo-platform/tests/mission-dossier.test.mjs'
       - 'architecture-v1/avereo-platform/data/modeles-lettres-mission.json'
       - 'architecture-v1/avereo-platform/tests/ordre-mission.browser.mjs'
+      - 'architecture-v1/avereo-platform/tests/menu-release.browser.mjs'
+      - 'architecture-v1/avereo-app-projet/frontend/public/legacy-app.html'
+      - 'architecture-v1/avereo-app-projet/backend/developments/public/module-link.js'
+      - '.github/scripts/menu-release.mjs'
+      - '.github/scripts/o2switch/preparer-menu.mjs'
       - '.github/scripts/build-mission-script.mjs'
       - '.github/workflows/ci-saisie-unique.yml'
       - .github/workflows/deploy-uni-o2switch.yml
@@ -61,5 +71,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test screens
         run: npm run test:e2e
+      - name: Test cached account menu, Projet owner access and standalone version
+        run: node --test ../../avereo-platform/tests/menu-release.browser.mjs
       - name: Test mission contacts and order downloads from an embedded editor
         run: node --test ../../avereo-platform/tests/mission-dossier.test.mjs ../../avereo-platform/tests/ordre-mission.browser.mjs

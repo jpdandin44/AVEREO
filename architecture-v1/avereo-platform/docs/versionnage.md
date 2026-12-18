@@ -5,7 +5,7 @@ title: Numéros de version des applications AVEREO
 status: active
 version: git
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-18
 owner: jpdandin
 tags: [avereo, version, livraison]
 ---
@@ -17,12 +17,24 @@ tags: [avereo, version, livraison]
 `2026.12.09-V2.0.0 (f89f814)` : date de construction du paquet, numéro de l'application, commit.
 
 - Dans l'application, ouvrir « Mon compte » : la version est en bas du menu, précédée de « Préproduction » ou « Local » hors production.
-- Sans connexion, à l'adresse `/version.json` de l'application, par exemple `https://rapport.avereo.fr/version.json`.
-- AVEREO UNI (fichier autonome) : dans « Mon compte » également.
+- Pour les neuf paquets web, comparer avec `/version.json` sur le même site. Ce fichier identifie le paquet du serveur.
+- UNI embarque la date, le numéro et le commit dans son fichier autonome. L’ouverture du menu fonctionne sans réseau.
 
-La chaîne de livraison reprend en production le paquet de la préproduction : la même version porte donc la même date sur les deux. Les applications encore livrées sans cette chaîne (Drone, Projet, Recherche, Thermo) sont reconstruites à chaque publication : leur date est celle de la publication, comparer le numéro et le commit.
+## Identité du paquet ouvert
 
-Une application ouverte hors ligne depuis son cache n'affiche pas de version.
+La [construction commune](../../../.github/scripts/o2switch/construire.sh) contrôle les fichiers interdits, puis [prépare les pages](../../../.github/scripts/o2switch/preparer-menu.mjs) avant le calcul de l’empreinte. Chaque entrée web référence le menu par une URL qui inclut la date, le numéro et le commit. Les valeurs proviennent du même `version.json` et restent dans la page. Les sources et le répertoire de travail ne sont pas des paquets de livraison.
+
+Une page déjà ouverte ou disponible hors connexion garde son propre numéro. Après une livraison, enregistrer le travail en cours puis rouvrir l’application. Une page sans version intégrée interroge `/version.json` sans cache à l’ouverture du menu, par exemple le cockpit privé sur le site Projet. Dans ce dernier cas, le numéro du site ne prouve pas la révision du module installé séparément.
+
+Vision prépare sa page avant que Workbox calcule les révisions. Le rechargement proposé reste volontaire pour préserver le relevé en cours. Rapport prépare la même URL dans son cache hors ligne. Les requêtes d’accès et les données de compte restent hors de ce cache. Le fichier UNI doit être remplacé pour changer de version. La construction générique ne valide pas les modèles privés.
+
+## Vérification de la livraison
+
+1. Partir d’un navigateur ayant déjà ouvert la version précédente. Rouvrir l’application sans vider le cache. Comparer le bas du menu au reçu de la livraison et au numéro attendu.
+2. Vérifier les cadres et éditeurs, Light et les deux vues RGA. Dans Projet, rejouer les [contrôles du cockpit](../../avereo-app-projet/docs/preproduction-developpements.md#entrée-du-planning). Sur chaque écran, contrôler les liens juridiques en revenant à la tâche en cours.
+3. Vérifier la réouverture hors ligne de Rapport et Vision après installation, puis ouvrir le fichier UNI de démonstration hors ligne. Ne jamais présenter l’ancienne copie comme la dernière version en ligne.
+
+Les [tests communs](fonctionnalites-communes.md#vérification-locale-et-limites) séparent l’inventaire, les simulations dans le navigateur et la recette hébergée. Toute promotion autorisée reprend le paquet qualifié en préproduction avec son empreinte originale.
 
 ## Quand changer le numéro
 

@@ -5,7 +5,7 @@ title: Exigences de Vision
 status: active
 version: git
 created: 2026-11-26
-updated: 2026-11-28
+updated: 2026-12-18
 owner: jpdandin
 tags: [vision, deploiement]
 ---
@@ -137,6 +137,8 @@ R17, R36, R37 et R38 sont **en cours** : calculs et données dans `frontend/src/
 Contrat : [brief T-08](codex/briefs/T-08-deploiement-automatise.md). Implémentation : workflow racine `deploy-vision-o2switch.yml`, scripts `deploiement/`, tests `deploiement/*.test.mjs` et `tests/api/deploiement_test.php`. Préparation locale seulement ; qualification PHP 8.3/MySQL 8.4 et hébergement encore À VÉRIFIER. Résultats : [preuves locales](deploiement-automatise-verification.md).
 
 ## R49 — Menu commun et reconnexion (Lot 2D)
+
+Le [contrôle de version](../../avereo-platform/docs/versionnage.md) exige que la page et le précache Workbox désignent le même menu. Vérifier la mise à jour proposée, la conservation du relevé puis la réouverture hors réseau. Le contrôle automatique compare les deux adresses dans le paquet Vite. Qualification sur appareils installés à effectuer.
 
 Exigence liée à R02/R08 : bouton « Se reconnecter » vers le portail configuré avec `?app=vision`, menu commun avec Mes projets, Mon compte, Mes applications et déconnexion. Aucun effacement local ; durée fixe de session conservée à 30 minutes.
 

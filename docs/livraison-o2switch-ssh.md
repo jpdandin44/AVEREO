@@ -12,6 +12,8 @@ tags: [avereo, deploiement, o2switch, securite]
 
 # Livraison O2Switch par SSH — applications AVEREO et module Drupal
 
+La [vérification du menu et des versions](../architecture-v1/avereo-platform/docs/versionnage.md#vérification-de-la-livraison) fait partie des dix constructions avant prise d’empreinte. La livraison Projet préserve le cockpit installé séparément. Vérifier [son entrée depuis le planning](../architecture-v1/avereo-app-projet/docs/preproduction-developpements.md#entrée-du-planning) avec les droits de recette.
+
 Ce document remplace, pour CONNECT, Rapport, Coupe, Passeport Immo et le module Drupal (et depuis le 11/12/2026
 Thermo, Drone, Recherche et Projet), les sections FTPS et mot de passe de
 [o2switch-deployment.md](o2switch-deployment.md). Il reprend le modèle éprouvé par Vision
