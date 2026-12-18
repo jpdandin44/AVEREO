@@ -23,9 +23,13 @@ case "${CIBLE:-}" in
     [[ "${GITHUB_REF:-}" == refs/heads/* ]] || { echo 'La préproduction se livre depuis une branche.' >&2; exit 1; }
     ;;
   production)
-    [ "${ETAPE:-complet}" = complet ] || { echo 'Production individuelle complète obligatoire.' >&2; exit 1; }
     [ "${GITHUB_REF:-}" = refs/heads/main ] || { echo 'La production se livre uniquement depuis main.' >&2; exit 1; }
-    attendu="DEPLOYER $(printf '%s' "$APPLICATION" | tr '[:lower:]' '[:upper:]') EN PRODUCTION"
+    case "${ETAPE:-complet}" in
+      complet) attendu="DEPLOYER $(printf '%s' "$APPLICATION" | tr '[:lower:]' '[:upper:]') EN PRODUCTION" ;;
+      # Livraison globale : une phrase pour tout le lot, déjà contrôlée par global.mjs.
+      paquet) attendu='DEPLOYER LE LOT EN PRODUCTION' ;;
+      *) echo "Étape invalide : $ETAPE" >&2; exit 1 ;;
+    esac
     [ "${CONFIRMATION:-}" = "$attendu" ] || { echo "Confirmation attendue : $attendu" >&2; exit 1; }
     ;;
   *) echo "Cible invalide : ${CIBLE:-}" >&2; exit 1 ;;

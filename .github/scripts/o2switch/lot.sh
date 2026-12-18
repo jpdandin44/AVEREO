@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
-# Lot de préproduction (deploy-global-o2switch.yml) : une seule tâche, une seule approbation.
+# Lot de préproduction ou de production (deploy-global-o2switch.yml) : une seule tâche, une seule approbation.
 #   lot.sh controler    contrôle toutes les applications du lot sans rien publier ; liste toutes les
 #                       anomalies, puis échoue s'il y en a une
 #   lot.sh publier      sauvegarde, publie et contrôle chaque application ; s'arrête au premier échec
-# Variables : LOT (liste JSON), LIVRAISONS (dossier des paquet-<application>/), RESULTATS (dossier
+# Variables : CIBLE (preproduction|production), LOT (liste JSON), LIVRAISONS (dossier des paquet-<application>/), RESULTATS (dossier
 # des reçus et de l'état), UNI_SHA256, O2SWITCH_HOST, O2SWITCH_USER, RSYNC_RSH, CPANEL_*, GITHUB_*.
 # Les mêmes scripts que les livraisons individuelles font le travail ; les règles par application
 # (racine, configuration privée) sont celles de _livraison-o2switch.yml.
 set -euo pipefail
 S="$(cd "$(dirname "$0")" && pwd)"
 depot="$(cd "$S/../../.." && pwd)"
-: "${LOT:?}" "${LIVRAISONS:?}" "${RESULTATS:?}" "${O2SWITCH_HOST:?}" "${O2SWITCH_USER:?}" "${RSYNC_RSH:?}"
+: "${CIBLE:?}" "${LOT:?}" "${LIVRAISONS:?}" "${RESULTATS:?}" "${O2SWITCH_HOST:?}" "${O2SWITCH_USER:?}" "${RSYNC_RSH:?}"
 resume() { tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
 # shellcheck disable=SC2086
 serveur() { $RSYNC_RSH "$O2SWITCH_USER@$O2SWITCH_HOST" "$@"; }
 
 mode="${1:-}"; application="${2:-}"
-domaine="$application-preprod.avereo.fr"
+case "$CIBLE" in
+  preproduction) suffixe=-preprod ;;
+  production) suffixe='' ;;
+  *) echo "Cible invalide : $CIBLE" >&2; exit 2 ;;
+esac
+domaine="$application$suffixe.avereo.fr"
 distant="$O2SWITCH_USER@$O2SWITCH_HOST:$domaine/"
 livraison="$LIVRAISONS/paquet-$application"
 
@@ -49,20 +54,23 @@ case "$mode" in
     case "$application" in connect|passeport-immo|uni) attendu="$domaine/public" ;; *) attendu="$domaine" ;; esac
     [ "$racine" = "$attendu" ] || { echo "$application : racine web inattendue : $racine (attendu : $attendu)." >&2; exit 1; }
 
-    # La préproduction doit avoir sa propre configuration : pas de repli sur la production (N03).
-    prive=".avereo/$application-preprod"
-    if [ "$application" = connect ]; then prive=private/connect-preprod; fi
+    # Chaque cible a sa propre configuration : pas de repli de l'une sur l'autre (N03).
+    prive=".avereo/$application$suffixe"
+    if [ "$application" = connect ]; then prive="private/connect${suffixe:--production}"; fi
     serveur "test -s \"\$HOME/$prive/config.php\"" || { echo "$application : configuration privée absente ou illisible : ~/$prive/config.php" >&2; exit 1; }
     if [ "$application" = vision ]; then
-      serveur "php /dev/stdin \"\$HOME/$prive\" 'preproduction' \"\$HOME/$domaine\"" \
+      serveur "php /dev/stdin \"\$HOME/$prive\" '$CIBLE' \"\$HOME/$domaine\"" \
         < "$depot/architecture-v1/avereo-app-vision/deploiement/verifier-prive.php"
     fi
 
     if [ "$application" = uni ]; then
       [[ "${UNI_SHA256:-}" =~ ^[a-f0-9]{64}$ && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'uni : empreinte ou commit invalide.' >&2; exit 1; }
-      valeur="$(serveur "sha256sum < \"\$HOME/private/candidats-livraison/uni-preprod/$GITHUB_SHA/app.html\"" | cut -c1-64)" || valeur=''
-      [ "$valeur" = "$UNI_SHA256" ] || { echo "uni : candidat privé absent pour ce commit, ou empreinte différente." >&2; exit 1; }
-      echo 'uni : candidat privé conforme.'; exit 0
+      # Mêmes sources que publier-uni.sh : en production, le fichier installé en préproduction.
+      source="private/candidats-livraison/uni-preprod/$GITHUB_SHA/app.html"
+      if [ "$CIBLE" = production ]; then source=uni-preprod.avereo.fr/private/app.html; fi
+      valeur="$(serveur "sha256sum < \"\$HOME/$source\"" | cut -c1-64)" || valeur=''
+      [ "$valeur" = "$UNI_SHA256" ] || { echo "uni : fichier privé absent, ou empreinte différente." >&2; exit 1; }
+      echo 'uni : fichier privé conforme.'; exit 0
     fi
     valeur="$(bash "$S/publier.sh" empreinte "$livraison/paquet")"
     [ "$valeur" = "$(cat "$livraison/empreinte.txt")" ] || { echo "$application : paquet altéré entre les deux étapes." >&2; exit 1; }
@@ -80,7 +88,7 @@ case "$mode" in
     if [ "$application" = uni ]; then
       version="$(node -p "require('$depot/architecture-v1/avereo-platform/data/versions.json')['saisie-unique']")"
       [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-      serveur "bash -s -- publier $id $GITHUB_SHA $UNI_SHA256 $version preproduction" < "$S/publier-uni.sh"
+      serveur "bash -s -- publier $id $GITHUB_SHA $UNI_SHA256 $version $CIBLE" < "$S/publier-uni.sh"
       mkdir -p "$livraison"
       printf '%s\n' "$UNI_SHA256" > "$livraison/empreinte.txt"
       printf '%s\n' "$GITHUB_SHA" > "$livraison/source.txt"
@@ -88,10 +96,10 @@ case "$mode" in
       bash "$S/publier.sh" sauvegarder "$application" "$id" "$distant"
       bash "$S/publier.sh" publier "$application" "$livraison/paquet" "$distant"
     fi
-    bash "$S/verifier-public.sh" "$application" preproduction
+    bash "$S/verifier-public.sh" "$application" "$CIBLE"
     echo livree > "$RESULTATS/$application.etat"
     # Un reçu manqué ne fait pas échouer une livraison faite.
-    APPLICATION="$application" CIBLE=preproduction node "$S/recu.mjs" produire "$livraison" "$RESULTATS/$application/recu.json" \
+    APPLICATION="$application" node "$S/recu.mjs" produire "$livraison" "$RESULTATS/$application/recu.json" \
       || echo "::warning::$application : livrée, mais reçu non rédigé."
     ;;
   *) echo 'Usage : lot.sh controler | publier' >&2; exit 2 ;;

@@ -1,14 +1,26 @@
 name: Livraison AVEREO Global
 
-# Préproduction uniquement. Une seule approbation pour tout le lot, sur l'environnement lot-preprod.
-# Les paquets sont construits sans secret. Après approbation, une seule tâche contrôle toutes les
+# Une seule approbation pour tout le lot, sur l'environnement lot-preprod ou lot-prod.
+# Préproduction : les paquets sont construits sans secret. Production : ceux d'une préproduction
+# réussie sont repris sans reconstruction, depuis main et avec la phrase DEPLOYER LE LOT EN
+# PRODUCTION. Après approbation, une seule tâche contrôle toutes les
 # applications sur le serveur, puis les publie une par une, UNI en dernier (lot.sh).
 # Procédure : docs/livraison-o2switch-ssh.md.
-run-name: Livraison globale - preproduction - ${{ github.ref_name }} - ${{ github.actor }}
+run-name: Livraison globale - ${{ inputs.cible }} - ${{ github.ref_name }} - ${{ github.actor }}
 
 on:
   workflow_dispatch:
     inputs:
+      cible:
+        description: Environnement visé (la production reprend les paquets validés en préproduction)
+        type: choice
+        options: [preproduction, production]
+        default: preproduction
+      confirmation:
+        description: Production uniquement - saisir exactement DEPLOYER LE LOT EN PRODUCTION
+        type: string
+        required: false
+        default: ''
       toutes:
         description: Toutes les applications (UNI comprise, empreinte obligatoire)
         type: boolean
@@ -65,7 +77,7 @@ permissions:
   deployments: read
 
 concurrency:
-  group: livraison-globale-preproduction
+  group: livraison-globale-${{ inputs.cible }}
   cancel-in-progress: false
 
 jobs:
@@ -85,7 +97,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/o2switch/global.mjs preparer
 
-  # Construction et tests, sans secret. Un seul échec et aucune application n'est publiée.
+  # Construction et tests en préproduction, reprise du paquet validé en production. Sans secret. Un seul échec et aucune application n'est publiée.
   paquets:
     name: Préparer
     needs: plan
@@ -96,7 +108,8 @@ jobs:
     uses: ./.github/workflows/_livraison-o2switch.yml
     with:
       application: ${{ matrix.application }}
-      cible: preproduction
+      cible: ${{ inputs.cible }}
+      confirmation: ${{ inputs.confirmation }}
       etape: paquet
       uni_sha256: ${{ matrix.application == 'uni' && inputs.uni_sha256 || '' }}
 
@@ -106,14 +119,15 @@ jobs:
     needs: [plan, paquets]
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # Une seule publication de préproduction à la fois, lot ou application seule ; les autres attendent.
+    # Une seule publication à la fois par cible, lot ou application seule ; les autres attendent.
     concurrency:
-      group: publication-preproduction
+      group: publication-${{ inputs.cible }}
       queue: max
     environment:
-      name: lot-preprod
+      name: ${{ inputs.cible == 'production' && 'lot-prod' || 'lot-preprod' }}
     env:
       LOT: ${{ needs.plan.outputs.applications }}
+      CIBLE: ${{ inputs.cible }}
       UNI_SHA256: ${{ inputs.uni_sha256 }}
       O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
       O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
@@ -129,7 +143,7 @@ jobs:
           CLE: ${{ secrets.O2SWITCH_SSH_KEY }}
         run: |
           for nom in CPANEL_USERNAME CPANEL_API_TOKEN CPANEL_SERVER O2SWITCH_HOST O2SWITCH_USER CLE; do
-            [ -n "${!nom:-}" ] || { echo "Secret $nom absent de l'environnement lot-preprod (CLE : O2SWITCH_SSH_KEY)." >&2; exit 1; }
+            [ -n "${!nom:-}" ] || { echo "Secret $nom absent de l'environnement du lot (CLE : O2SWITCH_SSH_KEY)." >&2; exit 1; }
           done
 
       - name: Récupérer les paquets
@@ -171,7 +185,7 @@ jobs:
           commande="ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p $O2SWITCH_PORT"
           echo "RSYNC_RSH=$commande" >> "$GITHUB_ENV"
           echo "Clé SSH utilisée : $(ssh-add -l | cut -d' ' -f1-3)"
-          $commande "$O2SWITCH_USER@$O2SWITCH_HOST" true || { echo 'Connexion SSH refusée : vérifier O2SWITCH_SSH_KEY dans lot-preprod (empreinte ci-dessus).' >&2; exit 1; }
+          $commande "$O2SWITCH_USER@$O2SWITCH_HOST" true || { echo "Connexion SSH refusée : vérifier O2SWITCH_SSH_KEY dans l'environnement du lot (empreinte ci-dessus)." >&2; exit 1; }
 
       - name: Contrôler tout le lot avant de publier
         env:
@@ -202,7 +216,8 @@ jobs:
           retention-days: 30
           overwrite: true
 
-  # Un reçu par application livrée, même si le lot s'est arrêté ensuite : il qualifie la production.
+  # Un reçu par application livrée, même si le lot s'est arrêté ensuite. Celui de préproduction
+  # qualifie la production.
   recus:
     name: Reçu
     needs: [plan, publier]
@@ -222,7 +237,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: recu-${{ matrix.application }}-preproduction
+          name: recu-${{ matrix.application }}-${{ inputs.cible }}
           path: resultats/${{ matrix.application }}/recu.json
           if-no-files-found: ignore
           retention-days: 90

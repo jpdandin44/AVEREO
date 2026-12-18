@@ -2,7 +2,7 @@ name: Livraison O2Switch (modèle commun)
 
 # Workflow réutilisable appelé par deploy-connect-o2switch.yml, deploy-rapport-o2switch.yml,
 # deploy-coupe-o2switch.yml, deploy-passeport-immo-o2switch.yml, ceux de Thermo, Drone, Recherche et
-# Projet, Vision, UNI et, pour les paquets du lot de préproduction, deploy-global-o2switch.yml. Accès par jeton
+# Projet, Vision, UNI et, pour les paquets du lot, deploy-global-o2switch.yml. Accès par jeton
 # d'API cPanel (la double authentification refuse le mot de passe), SSH sur le port 22 avec clé d'hôte
 # épinglée, rsync avec exclusions.
 #
@@ -218,11 +218,11 @@ jobs:
     if: ${{ !cancelled() && needs.environnement.result == 'success' && inputs.etape != 'paquet' && (needs.paquet.result == 'success' || (needs.paquet.result == 'skipped' && inputs.retour_run_id != '')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Une seule publication à la fois : par site en production, pour toute la préproduction sinon, car
-    # le lot y publie plusieurs sites. Les suivantes attendent (queue: max) au lieu d'être annulées.
+    # Une seule publication à la fois par cible, car le lot publie plusieurs sites. Les suivantes
+    # attendent (queue: max) au lieu d'être annulées.
     # Le nom diffère de celui des workflows appelants : le même bloquerait le lancement sur lui-même.
     concurrency:
-      group: ${{ inputs.cible == 'production' && format('publication-{0}-production', inputs.application) || 'publication-preproduction' }}
+      group: publication-${{ inputs.cible }}
       queue: max
     environment:
       name: ${{ inputs.cible == 'production' && inputs.application || format('{0}-preprod', inputs.application) }}

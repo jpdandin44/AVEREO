@@ -383,6 +383,11 @@ verifier "entrées : UNI en production confirmée" 'entrees APPLICATION=uni UNI_
 verifier "entrées : phrase de production de Projet" 'entrees APPLICATION=projet CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER PROJET EN PRODUCTION"'
 verifier "entrées : retour_run_id non numérique refusé" '! entrees APPLICATION=rapport CIBLE=preproduction GITHUB_REF=refs/heads/x RETOUR_RUN_ID="1;rm"'
 
+lot_prod=(ETAPE=paquet CIBLE=production GITHUB_REF=refs/heads/main)
+verifier "entrées : lot de production avec sa phrase" 'entrees APPLICATION=rapport "${lot_prod[@]}" CONFIRMATION="DEPLOYER LE LOT EN PRODUCTION"'
+verifier "entrées : la phrase d’une application ne vaut pas pour le lot" '! entrees APPLICATION=rapport "${lot_prod[@]}" CONFIRMATION="DEPLOYER RAPPORT EN PRODUCTION"'
+verifier "entrées : la phrase du lot ne publie pas une application seule" '! entrees APPLICATION=rapport CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER LE LOT EN PRODUCTION"'
+verifier "entrées : lot de production refusé hors main" '! entrees APPLICATION=rapport "${lot_prod[@]}" GITHUB_REF=refs/heads/x CONFIRMATION="DEPLOYER LE LOT EN PRODUCTION"'
 verifier "entrées : phrase de production de Passeport Immo" 'entrees APPLICATION=passeport-immo CIBLE=production GITHUB_REF=refs/heads/main CONFIRMATION="DEPLOYER PASSEPORT-IMMO EN PRODUCTION"'
 
 # Les protections GitHub communes sont testées avec des réponses simulées dans o2switch-global.test.mjs.
@@ -476,7 +481,7 @@ verifier "autre refus de cPanel : échec immédiat, sans attente ni retrait" \
 verifier "place libre : aucun appel supplémentaire" \
   'autoriser "MOCK_LISTE=$restes" && [ "$(wc -l < "$T/curl.log")" = 1 ]'
 
-# ---------------------------------------------------------------- lot.sh : lot de préproduction
+# ---------------------------------------------------------------- lot.sh : lot de préproduction, puis de production
 # Serveur simulé par un dossier personnel local ; ssh, curl et l'API cPanel sont remplacés.
 L="$T/lot"; mkdir -p "$L/bin" "$L/serveur" "$L/livraisons"
 cat > "$L/bin/faux-ssh" <<'FAUX'
@@ -488,7 +493,7 @@ FAUX
 cat > "$L/bin/python3" <<'FAUX'
 #!/usr/bin/env bash
 case "$1" in
-  */cpanel-domain-docroot.py) case "$2" in connect-*|passeport-immo-*|uni-*) echo "$2/public" ;; *) echo "${RACINE:-$2}" ;; esac ;;
+  */cpanel-domain-docroot.py) case "$2" in connect[.-]*|passeport-immo[.-]*|uni[.-]*) echo "$2/public" ;; *) echo "${RACINE:-$2}" ;; esac ;;
   *) exec /usr/bin/env -S PATH=/usr/local/bin:/usr/bin:/bin python3 "$@" ;;
 esac
 FAUX
@@ -500,7 +505,8 @@ while [ "$#" -gt 1 ]; do if [ "$1" = -D ]; then entetes="$2"; fi; shift; done
 case "$url" in
   */connect/entry.php) printf 403 ;;
   */api/health.php) echo '{"authConfigured":true}' ;;
-  *) echo 'Location: https://connect-preprod.avereo.fr/' > "$entetes"; printf 303 ;;
+  *-preprod.avereo.fr/) echo 'Location: https://connect-preprod.avereo.fr/' > "$entetes"; printf 303 ;;
+  *) echo 'Location: https://connect.avereo.fr/' > "$entetes"; printf 303 ;;
 esac
 FAUX
 chmod +x "$L/bin/"*
@@ -520,7 +526,7 @@ printf '<meta name="avereo-version" content="2026.12.18-V%s">\n<script>window.__
 chmod 600 "$candidat_lot"; h_lot="$(sha256sum < "$candidat_lot" | cut -c1-64)"
 lot() { # lot <mode> <lancement> <liste JSON> VAR=valeur...
   local mode="$1" lancement="$2" liste="$3"; shift 3
-  env PATH="$L/bin:$PATH" SERVEUR="$L/serveur" LOT="$liste" LIVRAISONS="$L/livraisons" RESULTATS="$L/resultats-$lancement" \
+  env PATH="$L/bin:$PATH" SERVEUR="$L/serveur" CIBLE=preproduction LOT="$liste" LIVRAISONS="$L/livraisons" RESULTATS="$L/resultats-$lancement" \
     O2SWITCH_HOST=serveur.test O2SWITCH_USER=u RSYNC_RSH="$L/bin/faux-ssh" CPANEL_USERNAME=u CPANEL_SERVER=s CPANEL_API_TOKEN=j \
     UNI_SHA256="$h_lot" GITHUB_SHA="$sha" GITHUB_RUN_ID="$lancement" GITHUB_RUN_ATTEMPT=1 GITHUB_STEP_SUMMARY="$L/resume-$lancement" \
     "$@" bash "$S/lot.sh" "$mode" > "$L/journal" 2>&1
@@ -547,6 +553,20 @@ verifier "lot : reçu pour la seule application livrée" '[ -s "$L/resultats-703
 verifier "lot : reprise des applications restantes, UNI comprise" 'lot publier 704 "[\"thermo\",\"drone\",\"uni\"]" && [ "$(index drone)" = "nouveau drone" ] && cmp -s "$candidat_lot" "$site_lot/private/app.html"'
 verifier "lot : reçu UNI lié au commit et à l’empreinte" 'grep -Fq "$h_lot" "$L/resultats-704/uni/recu.json" && grep -Fq "$sha" "$L/resultats-704/uni/recu.json"'
 verifier "lot : sauvegarde utilisable par le retour arrière individuel" '(cd "$L/serveur" && HOME="$L/serveur" bash "$S/publier.sh" restaurer coupe 703 "$L/serveur/coupe-preprod.avereo.fr" >/dev/null) && [ "$(index coupe)" = ancien ]'
+# Production : sites et configurations distincts, UNI promue depuis le fichier installé en préproduction.
+for app in coupe uni; do mkdir -p "$L/serveur/.avereo/$app"; echo '<?php' > "$L/serveur/.avereo/$app/config.php"; done
+mkdir -p "$L/serveur/coupe.avereo.fr" "$L/serveur/uni.avereo.fr/private" "$L/serveur/uni.avereo.fr/public"
+echo ancien | tee "$L/serveur/coupe.avereo.fr/index.html" "$L/serveur/uni.avereo.fr/private/app.html" >/dev/null
+cp "$site_lot/private/gate.php" "$L/serveur/uni.avereo.fr/private/"; cp "$site_lot/public/index.php" "$L/serveur/uni.avereo.fr/public/"
+mv "$candidat_lot" "$candidat_lot.hors-ligne"
+mv "$L/serveur/.avereo/coupe/config.php" "$L/config"
+verifier "lot : pas de repli sur la configuration de préproduction" '! lot controler 710 "[\"coupe\"]" CIBLE=production && grep -Fq "~/.avereo/coupe/config.php" "$L/journal"'
+mv "$L/config" "$L/serveur/.avereo/coupe/config.php"
+verifier "lot : production contrôlée sans rien publier" 'lot controler 710 "[\"coupe\",\"uni\"]" CIBLE=production && [ "$(cat "$L/serveur/coupe.avereo.fr/index.html")" = ancien ]'
+verifier "lot : production publiée, préproduction intacte" 'lot publier 710 "[\"coupe\",\"uni\"]" CIBLE=production && [ "$(cat "$L/serveur/coupe.avereo.fr/index.html")" = "nouveau coupe" ] && [ "$(index coupe)" = ancien ]'
+verifier "lot : UNI de production identique à la préproduction installée" 'cmp -s "$site_lot/private/app.html" "$L/serveur/uni.avereo.fr/private/app.html"'
+verifier "lot : reçus de production" 'grep -Fq "\"cible\": \"production\"" "$L/resultats-710/coupe/recu.json" && grep -Fq "\"cible\": \"production\"" "$L/resultats-710/uni/recu.json"'
+verifier "lot : cible inconnue refusée" '! lot controler 711 "[\"coupe\"]" CIBLE=autre'
 verifier "lot : liste vide refusée" '! lot publier 705 "[]"'
 echo
 if [ "$echecs" -eq 0 ]; then echo "Livraison O2Switch : tous les tests réussis"; else echo "Livraison O2Switch : $echecs échec(s)"; exit 1; fi
