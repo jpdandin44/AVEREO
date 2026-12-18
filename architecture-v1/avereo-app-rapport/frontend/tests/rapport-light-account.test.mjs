@@ -19,7 +19,11 @@ test('Un portail externe, une session incertaine ou des droits Full ne peuvent p
   assert.equal(validLightSession(session, hosted), true);
   assert.equal(validLightSession(local, 'http://127.0.0.1:5199'), true);
   assert.equal(validLightSession(local, hosted), false);
+  const production = { ...session, portal: 'https://connect.avereo.fr' };
+  assert.equal(validLightSession(production, 'https://rapport.avereo.fr'), true);
   assert.equal(validLightSession(session, 'https://rapport.avereo.fr'), false);
+  assert.equal(validLightSession(local, 'https://rapport.avereo.fr'), false);
+  assert.equal(validLightSession(production, 'https://rapport.avereo.fr.example.org'), false);
   for (const change of [{ authorized: false }, { authorized: undefined }, { light: false }, { full: true },
     { portal: portal + '.example.org' }, { portal: portal + '/?url=test' }, { portal: 'https://connect.avereo.fr' }]) {
     assert.equal(validLightSession({ ...session, ...change }, hosted), false);
@@ -44,7 +48,7 @@ test('Compte, information et limites restent distincts des fonctions de Full', a
   });
   t.after(() => server.close());
   const { default: LightAccount } = await server.ssrLoadModule('/src/light/LightAccount.jsx');
-  const render = portal => renderToStaticMarkup(React.createElement(LightAccount, { portal }));
+  const render = (portal, origin) => renderToStaticMarkup(React.createElement(LightAccount, { portal, origin }));
   const html = render(portal);
   assert.match(html, /<avereo-account-menu [^>]*no-missions=""/);
   assert.ok(html.includes('portal="' + portal + '"'));
@@ -61,4 +65,9 @@ test('Compte, information et limites restent distincts des fonctions de Full', a
     assert.doesNotMatch(view, /https:\/\/connect\.avereo\.fr/);
   }
   assert.doesNotMatch(render(undefined), /avereo-account-menu/);
+  const production = render('https://connect.avereo.fr', 'https://rapport.avereo.fr');
+  assert.ok(production.includes('portal="https://connect.avereo.fr"'));
+  assert.ok(production.includes('href="https://connect.avereo.fr/mentions-legales"'));
+  assert.ok(production.includes('href="https://www.avereo.fr/politique-de-confidentialite"'));
+  assert.doesNotMatch(production, /preprod\.avereo\.fr|site de préproduction|slot="account"/);
 });

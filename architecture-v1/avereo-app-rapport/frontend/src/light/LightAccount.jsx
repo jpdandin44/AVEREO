@@ -1,13 +1,10 @@
 import React, { useRef } from 'react';
-import { lightPortal } from './lightSession.js';
+import { lightSite } from './lightSession.js';
 import './lightAccount.css';
 
-const legal = lightPortal + '/mentions-legales';
-const privacy = 'https://preprod.avereo.fr/politique-de-confidentialite';
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 
-function AccountMenu({ portal, showTerms }) {
-  const local = portal !== lightPortal;
+function AccountMenu({ portal, local, showTerms }) {
   return <avereo-account-menu portal={portal} no-save="" preprod-links="" app-name="Rapport Light"
     preferences-app="rapport-light" no-missions="" local-account="" logout-path="/light/exit.php">
     {local && <>
@@ -21,7 +18,10 @@ function AccountMenu({ portal, showTerms }) {
   </avereo-account-menu>;
 }
 
-export default function LightAccount({ portal }) {
+export default function LightAccount({ portal, origin = globalThis.location?.origin }) {
+  const site = lightSite(origin);
+  const legal = site.portal + '/mentions-legales';
+  const { privacy } = site;
   const terms = useRef(null);
   const showTerms = () => {
     terms.current.showModal();
@@ -29,7 +29,7 @@ export default function LightAccount({ portal }) {
     terms.current.scrollTop = 0;
   };
   return <div className="light-account">
-    {portal && <AccountMenu portal={portal} showTerms={showTerms}/>}
+    {portal && <AccountMenu portal={portal} local={portal !== site.portal} showTerms={showTerms}/>}
     <div className="light-links">
       <a href={legal} {...external}>Mentions légales</a>
       <button type="button" aria-haspopup="dialog" onClick={showTerms}>Conditions d’utilisation</button>
@@ -44,7 +44,7 @@ export default function LightAccount({ portal }) {
       <h3>Utilisation des données</h3>
       <p>Saisis uniquement l’adresse, sans nom ni autre renseignement personnel. La recherche interroge l’IGN. Selon l’étape, le lieu ou le repère est transmis aux services de cartographie, au RNB, à la BDNB, à l’ADEME et à Géorisques.</p>
       <p>Light ne crée ni dossier ni historique de consultation. Les services interrogés appliquent leurs propres règles. Les observations et la génération de rapports sont réservées à Rapport Full.</p>
-      <p><a href={privacy} {...external}>Politique de confidentialité</a> · Le site de préproduction peut demander une authentification.</p>
+      <p><a href={privacy} {...external}>Politique de confidentialité</a>{site.preprod && ' · Le site de préproduction peut demander une authentification.'}</p>
       <form method="dialog"><button type="submit">Fermer</button></form>
     </dialog>
   </div>;
