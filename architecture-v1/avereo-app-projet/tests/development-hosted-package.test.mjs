@@ -61,12 +61,33 @@ test('paquet privé distinct : octets/empreintes, aucun secret/suivi, défaut fe
  await writeFile(roleFile,'{"allowed":false}');
  for(const path of ['/developpements/','/developpements/api.php?route=state',proofPath,...assets])assert.equal((await get(path)).status,403,path);
 });
+test('le planning charge une seule fois le raccordement privé dans le menu de l’éditeur',async()=>{
+ const html=(await readFile(join(app,'frontend/public/legacy-app.html'),'utf8')).replace(/<!--[\s\S]*?-->/g,'');
+ const bridge='<script defer src="/developpements/module-link.js"></script>';
+ assert.equal(html.split(bridge).length,2);
+ assert.ok(html.indexOf(bridge)>html.indexOf('src="/account-menu.js"'));
+ assert.doesNotMatch(html,/href="\/developpements\//);
+});
 test('menu optionnel : aucun lien sans confirmation du propriétaire global et session signée',async()=>{
  const source=await readFile(join(app,'backend/developments/public/module-link.js'),'utf8');
- for(const data of [null,{available:true,scope:'single_global_administrator',identity:{connectRoleVerified:false,connectSsoVerified:false}},{available:true,scope:'single_global_administrator',identity:{connectRoleVerified:true,connectSsoVerified:true}}]){
+ const owner={available:true,scope:'single_global_administrator',identity:{connectRoleVerified:true,connectSsoVerified:true}};
+ for(const data of [null,{...owner,available:false},{...owner,scope:'member'},
+   {...owner,identity:{connectRoleVerified:false,connectSsoVerified:false}},
+   {...owner,identity:{...owner.identity,connectRoleVerified:false}},
+   {...owner,identity:{...owner.identity,connectSsoVerified:false}},owner]){
   const events={},nodes=new Map(),menu={append(n){nodes.set(n.id,n);}};
   const context={document:{visibilityState:'visible',getElementById:id=>id==='account-menu'?menu:nodes.get(id),createElement:()=>({remove(){nodes.delete(this.id)}}),addEventListener:(n,cb)=>events[n]=cb},window:{addEventListener(){}},fetch:async()=>({ok:!!data,json:async()=>data})};
   vm.runInNewContext(source,context);assert.equal(nodes.size,0);await events.DOMContentLoaded();
-  assert.equal(nodes.has('private-development-link'),data?.identity?.connectSsoVerified===true);
+  assert.equal(nodes.has('private-development-link'),data===owner);
+  if(data===owner){
+   const link=nodes.get('private-development-link');
+   assert.equal(link.href,'/developpements/');
+   assert.equal(link.slot,'items');
+   assert.equal(link.target,'_top');
+   assert.equal(link.textContent,'Développements');
+   context.fetch=async()=>({ok:false});
+   await events.visibilitychange();
+   assert.equal(nodes.size,0,'le retrait masque immédiatement le lien');
+  }
  }
 });

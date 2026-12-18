@@ -1,4 +1,5 @@
 import { checkSources, checkPackage } from './check-application-entries.mjs';
+import { menuUrl } from './menu-release.mjs';
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +33,11 @@ if (name) {
     const path = resolve(dist, 'assets/missions.js');
     if (app.capabilities.includes('missions')) assert.deepEqual(await readFile(path), missionScript, 'Module Missions absent ou divergent dans le livrable.');
     else await assert.rejects(access(path), {code: 'ENOENT'}, 'Un outil complémentaire embarque le générateur de missions.');
-    assert.match(await readFile(resolve(dist, 'index.html'), 'utf8'), /src="\/account-menu\.js"/);
+    const url = name === 'vision'
+      ? menuUrl(JSON.parse(await readFile(resolve(dist, 'version.json'), 'utf8')))
+      : '/account-menu.js';
+    assert.ok((await readFile(resolve(dist, 'index.html'), 'utf8')).includes('src="' + url + '"'), 'Menu inattendu dans index.html');
+    if (name === 'vision') assert.ok((await readFile(resolve(dist, 'sw.js'), 'utf8')).includes(url.slice(1)), 'Menu Vision absent du précache');
   }
   if (['coupe','projet'].includes(name)) {
     const editor = await readFile(resolve(dist, 'legacy-app.html'), 'utf8');

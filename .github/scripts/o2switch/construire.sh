@@ -104,4 +104,11 @@ case "$application" in
 esac
 
 bash "$depot/.github/scripts/o2switch/verifier-paquet.sh" "$application" "$paquet"
+# Finaliser les pages seulement après le refus des liens et fichiers interdits.
+case "$application" in
+  connect|passeport-immo) web="$paquet/public" ;;
+  uni) web="$paquet" ;;
+  *) web="$paquet/racine" ;;
+esac
+node "$depot/.github/scripts/o2switch/preparer-menu.mjs" "$application" "$web"
 echo "Paquet $application prêt : $(find "$paquet" -type f | wc -l) fichiers"

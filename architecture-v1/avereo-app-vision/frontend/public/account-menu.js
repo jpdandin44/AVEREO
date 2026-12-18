@@ -551,10 +551,13 @@
       this.trigger.setAttribute('aria-expanded', String(!!value && this.isConnected));
     }
     async showVersion() {
-      // Un fichier autonome porte son numéro dans la page ; les autres copies hors ligne n'en ont pas.
-      const embedded = document.querySelector('meta[name="avereo-version"]')?.content;
+      // La page ouverte garde son identité, même hors ligne ou après une nouvelle livraison.
+      const embedded = document.querySelector('meta[name="avereo-version"]');
       if (!embedded && (location.protocol === 'file:' || document.querySelector('meta[name="avereo-offline-appearance"]'))) return;
-      const data = embedded ? {libelle:embedded} : await loadVersion();
+      const data = embedded ? {
+        libelle: embedded.content,
+        commit: document.querySelector('meta[name="avereo-commit"]')?.content,
+      } : await loadVersion();
       if (!/^\d{4}\.\d{2}\.\d{2}-V\d+\.\d+\.\d+$/.test(data?.libelle || '')) return;
       const line = this.shadowRoot.querySelector('.version');
       const environment = /-preprod\.avereo\.fr$/.test(location.hostname) ? 'Préproduction · '

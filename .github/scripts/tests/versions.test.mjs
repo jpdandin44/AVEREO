@@ -5,10 +5,33 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { isGreater, modifiedApplications, problems } from '../check-versions.mjs';
 import { versionOf, writeVersion } from '../prepare-version.mjs';
+import { checkStamp, menuUrl, stampMenu } from '../menu-release.mjs';
 
 const apps = ['connect', 'rapport'];
 const base = { connect: '2.0.0', rapport: '2.0.0' };
 const source = 'architecture-v1/avereo-app-rapport/frontend/src/App.jsx';
+
+test('menu : une livraison ne réutilise ni la clé fixe ni celle du lot précédent', async () => {
+  const data = await versionOf('projet');
+  const previous = { ...data, commit: data.commit === 'bad0000' ? 'abc1234' : 'bad0000' };
+  const page = '<script defer src="/account-menu.js"></script>';
+  const cached = new Map([['/account-menu.js', 'ancien'], [menuUrl(previous), 'ancien']]);
+  const html = stampMenu(page, data);
+  const url = html.match(/src="([^"]+)"/)[1];
+  assert.equal(cached.has(url), false);
+  assert.equal(url, menuUrl(data));
+  assert.throws(() => checkStamp(html, previous));
+  assert.throws(() => checkStamp(html.replace(data.libelle, 'périmé'), data));
+  assert.throws(() => stampMenu(page + page, data));
+  assert.throws(() => stampMenu('<!--' + page + '-->', data));
+  assert.throws(() => stampMenu(page, { ...data, commit: 'invalide' }));
+});
+
+test('les pages protégées conservent leur garde PHP avant le menu', async () => {
+  const guard = "<?php require __DIR__ . '/guard.php'; ?>";
+  const html = stampMenu(guard + '<script defer src="/account-menu.js"></script>', await versionOf('rapport'));
+  assert.ok(html.startsWith(guard));
+});
 
 test('le libellé joint la date de Paris et le numéro', async () => {
   const data = await versionOf('rapport', new Date('2026-12-08T23:30:00Z'));

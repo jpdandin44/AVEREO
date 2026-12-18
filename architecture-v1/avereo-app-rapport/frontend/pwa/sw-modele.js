@@ -8,7 +8,7 @@ const ACCUEIL = '/';
 const EXCLUS = /^\/(?:api|connect|auth|rga|light)(?:\/|$)/;
 const RESEAU_PUIS_CACHE = /^\/(?:account-menu\.js|manifest\.webmanifest|icons\/[a-z0-9-]+\.png)$/;
 // Fichiers servis hors build (menu de compte partagé, manifeste, icône) : gardés dès l'installation si présents.
-const ANNEXES = ['/account-menu.js', '/assets/avereo-logo.png', '/manifest.webmanifest', '/icons/rapport-192.png'];
+const ANNEXES = ['__MENU__', '/assets/avereo-logo.png', '/manifest.webmanifest', '/icons/rapport-192.png'];
 
 async function memoriserAccueil(cache, reponse) {
   const type = reponse.headers.get('content-type') || '';

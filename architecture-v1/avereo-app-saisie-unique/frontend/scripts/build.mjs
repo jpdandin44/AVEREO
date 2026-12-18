@@ -62,6 +62,7 @@ if (appearanceIndex !== -1) {
   }) + '\'>';
 }
 
+const release = await versionOf('saisie-unique');
 const html = `<!doctype html>
 <html lang="fr">
 <head>
@@ -71,7 +72,8 @@ const html = `<!doctype html>
 ${appearanceMeta}
 <meta name="avereo-shell-logo" content="${AVEREO_LOGO}">
 <meta name="generator" content="AVEREO UNI ${paquet.version}">
-<meta name="avereo-version" content="${(await versionOf('saisie-unique')).libelle}">
+<meta name="avereo-version" content="${release.libelle}">
+<meta name="avereo-commit" content="${/^[0-9a-f]{7}$/.test(release.commit) ? release.commit : ''}">
 <title>AVEREO UNI</title>
 <style>${sur(css)}</style>
 </head>

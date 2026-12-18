@@ -5,13 +5,17 @@ title: Audit et recette du planning Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-12-17
+updated: 2026-12-18
 owner: jpdandin
 tags:
   - projet
   - audit
   - recette
 ---
+
+## 18 décembre — Lien depuis le planning
+
+La page livrée du planning omettait le script qui demande la capacité privée. L’accès direct du propriétaire restait possible. Le [raccordement dans le menu](preproduction-developpements.md#entrée-du-planning) fait partie de la source du planning. Aucune modification du rôle ou des données privées.
 
 ## 17 décembre — Entrée privée Développements
 

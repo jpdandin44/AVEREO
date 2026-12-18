@@ -5,7 +5,7 @@ title: Module Développements — session Projet et préparation de préproducti
 status: active
 version: git
 created: 2026-11-07
-updated: 2026-12-17
+updated: 2026-12-18
 owner: jpdandin
 tags: [projet, developpements, session, preproduction, prive]
 ---
@@ -75,15 +75,15 @@ Le lecteur PHP vérifie les signatures de l'index et de la projection, l'emprein
 
 Le même écran React sert les quatre phases ; le mode PHP utilise exclusivement cette API et présente un retour vers les projets, sans inventer une nouvelle connexion ni déconnexion du compte. Les preuves affichent commit/empreinte et validation humaine séparément. Une réponse 401/403 masque l'état privé déjà chargé.
 
-`public/developpements/module-link.js` est une **intégration optionnelle préparée**, non ajoutée automatiquement au Gantt. Ce fichier n'affiche le lien « Développements » qu'après capacité serveur positive, propriétaire/global attestés. Il retire le lien avant nouvelle vérification et ne se replie pas sur un rôle navigateur.
+## Entrée du planning
 
-Lors d'une installation autorisée, intégrer une seule inclusion de ce fichier dans le template Projet réellement courant, puis vérifier l'absence de lien chez les tiers :
+Le [planning intégré](../frontend/public/legacy-app.html) charge une fois le [raccordement du module privé](../backend/developments/public/module-link.js) après le menu commun. La livraison du planning préserve le dossier privé. Ne pas ajouter de lien statique ou de seconde inclusion lors de son installation. En l’absence du script, Apache répond 204 et le planning reste utilisable.
 
-```html
-<script defer src="/developpements/module-link.js"></script>
-```
+1. Depuis CONNECT, ouvrir Projet avec le propriétaire habilité. Dans « Mon compte », vérifier une seule action « Développements » et l’ouverture du cockpit hors du cadre du planning.
+2. Avec un autre membre, un administrateur non propriétaire puis sans session, contrôler l’absence du lien et le refus des ressources privées. Le serveur vérifie la session signée, l’identité et le rôle global pour chaque demande.
+3. Revenir au planning après expiration de session. Le script retire le lien avant de redemander les droits. Le menu du cockpit lui-même dépend du paquet privé installé séparément.
 
-Ne pas remplacer le `legacy-app.html` hébergé par une copie ancienne pour ajouter ce lien. Le paquet du module ne contient aucun fichier de planning ni modification de ce template. L'entrée privée directe fonctionne indépendamment du menu après installation qualifiée.
+L’entrée privée directe reste soumise au même contrôle serveur. La [règle de version du site](../../avereo-platform/docs/versionnage.md) ne permet pas de dater à elle seule une installation privée.
 
 ## Paquet séparé, désactivé par défaut
 
@@ -172,7 +172,7 @@ Sur une copie isolée et non servie, restaurer les fichiers du module seulement,
 
 Une récupération technique de projection utilise `restorePrevious()` et conserve le seuil anti-rejeu ; **ne jamais recopier un ancien `index.json` sur l'index actif**. Si l'index ou sa séquence haute sont perdus/corrompus, fermer le module, conserver l'incident et faire qualifier la reconstruction et le seuil depuis les reçus indépendants ; aucune réparation automatique n'est fournie. Un retour de code ne justifie pas une restauration complète d'identité, de base CONNECT ou de planning client.
 
-Après accord ciblé de retour arrière : désactiver le module, retirer uniquement son inclusion optionnelle, restaurer seulement ses points d'entrée/runtime/assets et les paramètres dédiés approuvés. Ne pas remplacer les configurations globales CONNECT/Drupal ni le Gantt par des copies anciennes. Garder privé l'historique des projections. Comparer ensuite plannings/configurations hors lot aux témoins ; compte, rôle et autres développements restent inchangés.
+Après accord ciblé de retour arrière, désactiver le module et restaurer seulement ses points d’entrée, son code et les paramètres dédiés approuvés. Le planning sait gérer l’absence du module. Ne pas remplacer les configurations globales CONNECT/Drupal ni le Gantt par des copies anciennes. Garder privé l’historique des projections. Comparer ensuite les plannings et les configurations hors lot aux témoins. Le compte, le rôle et les autres développements restent inchangés.
 
 ## Livraison publique, moindre privilège et horloges — réserves explicites
 

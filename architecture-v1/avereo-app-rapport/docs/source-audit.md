@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-17
+updated: 2026-12-18
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 18 décembre — Cache du menu
+
+La [référence du menu](../../avereo-platform/docs/versionnage.md) participe à la version du cache installable. Le précache reprend la même adresse que la page livrée. Les exclusions des API, de Light, du sas et de RGA sont conservées.
 
 ## 17 décembre — Entrée de consultation
 

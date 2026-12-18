@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkStamp } from './menu-release.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const platform = 'architecture-v1/avereo-platform/';
@@ -132,7 +133,8 @@ export function checkPackage(app, dist, technicalPages = {}) {
   for (const entry of app.entries) {
     if (!entry.output) continue;
     const page = stripComments(readFileSync(join(dist, entry.output), 'utf8'));
-    if (!app.sourceBundled) assert.match(page, menuScript, app.id + '/' + entry.output + ' : menu absent du paquet');
+    if (app.id === 'vision') checkStamp(page, JSON.parse(readFileSync(join(dist, 'version.json'), 'utf8')));
+    else if (!app.sourceBundled) assert.match(page, menuScript, app.id + '/' + entry.output + ' : menu absent du paquet');
     if (entry.output.endsWith('.php') && app.id === 'rapport') {
       assert.match(page, /^<\?php\s+require(?:_once)?\s+__DIR__\s*\.\s*['"]\/guard\.php['"]/, 'Protection absente : ' + entry.output);
     }
