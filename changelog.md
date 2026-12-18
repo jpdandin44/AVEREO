@@ -10,6 +10,10 @@ owner: jpdandin
 tags: [avereo, documentation, local]
 ---
 
+## 2026-12-18 — Contrôle des environnements et promotion privée d’UNI
+
+Les dix chaînes de livraison vérifient les approbations et la restriction à `main` en production. La [promotion d’UNI](docs/livraison-o2switch-ssh.md#promotion-privée-en-production) contrôle le reçu et l’empreinte du fichier installé en préproduction, avec sauvegarde et restauration séparées par site. Le lot global reste limité à la préproduction.
+
 ## 2026-12-17 — CONNECT et contrôle des dix paquets
 
 La [CI des paquets](docs/livraison-o2switch-ssh.md#contrôle-des-dix-paquets-en-ci) construit les dix applications, dont UNI en version générique. Le filtre vérifie `src/Config.php` de CONNECT au chemin exact et compare son contenu au commit. Les tests couvrent les variantes de casse, les altérations et la séparation des fichiers privés.

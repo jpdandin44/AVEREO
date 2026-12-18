@@ -112,13 +112,13 @@ test('sélection : ordre fixe, Passeport avant Rapport, au moins une application
 });
 
 test('environnement : relecteur exigé, lancement par le seul relecteur refusé', async () => {
-  const reponse = (regles, ok = true) => async () => ({ ok, status: ok ? 200 : 404, json: async () => ({ protection_rules: regles }) });
+  const reponse = (regles, ok = true) => async () => ({ ok, status: ok ? 200 : 404, json: async () => ({ protection_rules: regles, can_admins_bypass: false }) });
   const regle = (logins, prevent = true) => [{ type: 'required_reviewers', prevent_self_review: prevent,
     reviewers: logins.map((login) => ({ type: 'User', reviewer: { login } })) }];
   const verifier = (acteur, request) => verifierEnvironnement('o/r', acteur, 'rapport', 'jeton', request);
   await verifier('auteur', reponse(regle(['relecteur'])));
   await verifier('relecteur', reponse(regle(['relecteur', 'autre'])));
-  await verifier('relecteur', reponse(regle(['relecteur'], false)));
+  await assert.rejects(verifier('relecteur', reponse(regle(['relecteur'], false))), /auto-approbation/);
   await assert.rejects(verifier('relecteur', reponse(regle(['relecteur']))), /personne ne pourrait approuver/);
   await assert.rejects(verifier('auteur', reponse([])), /sans relecteur/);
   await assert.rejects(verifier('auteur', reponse([], false)), /absent ou illisible/);
@@ -187,4 +187,38 @@ test('les dix workflows individuels passent par le modèle, sans archive serveur
   assert.match(bloc(modele, 'livrer'), /publier-uni\.sh/);
   assert.match(modele, /verifier-prive\.php/);
   assert.doesNotMatch(global, /migrations:/);
+});
+
+test('les dix productions exigent un approbateur distinct, sans contournement et uniquement la branche main', async () => {
+  const regle = { type: 'required_reviewers', prevent_self_review: true,
+    reviewers: [{ type: 'User', reviewer: { login: 'autre' } }] };
+  const env = { protection_rules: [regle], can_admins_bypass: false,
+    deployment_branch_policy: { custom_branch_policies: true, protected_branches: false } };
+  const branches = { total_count: 1, branch_policies: [{ name: 'main', type: 'branch' }] };
+  for (const app of ORDRE) {
+    const verifier = (config = env, regles = branches) => verifierEnvironnement('o/r', 'acteur', app, 'jeton', async (url) => {
+      const prefixe = `https://api.github.com/repos/o/r/environments/${app}`;
+      assert.ok([prefixe, prefixe + '/deployment-branch-policies'].includes(url));
+      return { ok: true, json: async () => url === prefixe ? config : regles };
+    }, 'production');
+    await verifier();
+    await assert.rejects(verifier({ ...env, can_admins_bypass: true }), /contournement/);
+    await assert.rejects(verifier({ ...env, protection_rules: [] }), /sans relecteur/);
+    await assert.rejects(verifier({ ...env, deployment_branch_policy: null }), /main/);
+    await assert.rejects(verifier(env, { ...branches, total_count: 2 }), /main/);
+    await assert.rejects(verifier(env, { ...branches, branch_policies: [{ type: 'tag', name: 'main' }] }), /main/);
+    await assert.rejects(verifier(env, { ...branches, branch_policies: [{ type: 'branch', name: '*' }] }), /main/);
+  }
+  assert.match(bloc(modele, 'environnement'), /global\.mjs verifier/);
+});
+
+test('UNI en production ne télécharge que le reçu et passe par le workflow individuel', () => {
+  const individuel = lire('deploy-uni-o2switch.yml');
+  assert.match(individuel, /options: \[preproduction, production\]\s+default: preproduction/);
+  assert.match(individuel, /confirmation: \$\{\{ inputs.confirmation \}\}/);
+  const paquet = bloc(modele, 'paquet');
+  assert.match(paquet, /name: recu-uni-preproduction/);
+  assert.match(paquet, /recu\.mjs verifier-uni/);
+  assert.match(paquet, /Récupérer le paquet qualifié en préproduction\s+if: inputs.cible == 'production' && inputs.application != 'uni'/);
+  assert.match(bloc(modele, 'livrer'), /\$valeur \$version \$CIBLE/);
 });

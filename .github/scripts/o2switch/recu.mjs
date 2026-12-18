@@ -36,6 +36,7 @@ export const BLOCS = {
   'vision/preproduction': 'visionPreproduction',
   'vision/production': 'visionProduction',
   'uni/preproduction': 'uniPreproduction',
+  'uni/production': 'uniProduction',
 };
 
 const FORMATS = {
@@ -57,6 +58,15 @@ export function controler(recu) {
   }
   if (!Object.hasOwn(BLOCS, `${recu.application}/${recu.cible}`)) throw new Error('Reçu invalide : cible indisponible.');
   return recu;
+}
+
+export function verifierPromotionUni(recu, env) {
+  controler(recu);
+  if (recu.application !== 'uni' || recu.cible !== 'preproduction'
+      || recu.sourceSha !== env.GITHUB_SHA || recu.artifactSha256 !== env.UNI_SHA256
+      || recu.lancement !== `https://github.com/${DEPOT}/actions/runs/${env.PREPROD_RUN_ID}`) {
+    throw new Error('Le reçu UNI ne correspond pas à la préproduction sélectionnée.');
+  }
 }
 
 export function produire(dossier, env, maintenant = new Date()) {
@@ -174,12 +184,17 @@ function commandeIntegrer(chemin, suivi) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [mode, premier, second] = process.argv.slice(2);
   try {
-    if (mode === 'produire' && premier && second) commandeProduire(premier, second);
+    if (mode === 'verifier-uni' && premier) {
+      verifierPromotionUni(JSON.parse(readFileSync(premier, 'utf8')), process.env);
+      console.log('Reçu UNI vérifié sur le commit et le lancement de préproduction.');
+    } else if (mode === 'produire' && premier && second) commandeProduire(premier, second);
     else if (mode === 'integrer' && premier) commandeIntegrer(premier, second);
-    else throw new Error('Usage : recu.mjs produire <dossier-livraison> <recu.json> | integrer <recu.json> [suivi.json]');
+    else throw new Error('Usage : recu.mjs produire <dossier-livraison> <recu.json> | integrer <recu.json> [suivi.json] | verifier-uni <recu.json>');
   } catch (error) {
     // « ::error:: » rend l'échec visible dans le lancement, même si l'étape ne le fait pas échouer.
-    console.error(`${process.env.GITHUB_ACTIONS ? '::error::Reçu non produit. ' : ''}${error.message}`);
+    // Une erreur JSON ne doit jamais recopier un extrait de l’artefact dans le journal.
+    const message = mode === 'verifier-uni' ? 'Reçu de préproduction UNI absent, illisible ou non conforme.' : error.message;
+    console.error(`${process.env.GITHUB_ACTIONS ? '::error::' : ''}${message}`);
     process.exitCode = 1;
   }
 }

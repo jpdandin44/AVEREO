@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 # Exécuté sur le serveur par SSH. Aucun transfert du fichier privé vers le runner.
-# Arguments : action, lancement-tentative, commit, empreinte ou lancement antérieur, version.
+# Arguments : action, lancement-tentative, commit, empreinte ou lancement antérieur, version, cible.
 set -euo pipefail
 umask 077
 refuser() { echo "UNI : $1" >&2; exit 1; }
 action="$1"; id="$2"; commit="$3"; valeur="$4"; version="$5"
 [[ "$id" =~ ^[0-9]{1,20}-[0-9]{1,6}$ && "$commit" =~ ^[a-f0-9]{40}$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || refuser 'référence invalide'
 home="$(realpath -e "$HOME")"
-site="$home/uni-preprod.avereo.fr"
+case "${6:-}" in
+  preproduction) domaine=uni-preprod.avereo.fr ;;
+  production) domaine=uni.avereo.fr ;;
+  *) refuser 'cible invalide' ;;
+esac
+site="$home/$domaine"
 fichier="$site/private/app.html"
-depot="$home/private/sauvegardes-livraison/uni-preprod.avereo.fr"
+depot="$home/private/sauvegardes-livraison/$domaine"
 
 # Tous les chemins sont imposés, sans lien symbolique ni résolution vers une autre cible.
 verifier_fichier() {
-  [[ -f "$1" && -s "$1" && "$(realpath -e "$1")" == "$1" ]] || refuser 'fichier absent ou chemin inattendu'
+  [[ -f "$1" && -s "$1" && "$(stat -c %h "$1")" == 1 && "$(realpath -e "$1")" == "$1" ]] || refuser 'fichier absent ou chemin inattendu'
 }
 empreinte() { sha256sum < "$1" | cut -d' ' -f1; }
 verifier_fichier "$fichier"
@@ -23,7 +28,12 @@ verifier_fichier "$site/public/index.php"
 case "$action" in
   publier)
     [[ "$valeur" =~ ^[a-f0-9]{64}$ ]] || refuser 'empreinte invalide'
-    source="$home/private/candidats-livraison/uni-preprod/$commit/app.html"
+    if [[ "$6" == production ]]; then
+      # Aucun candidat libre en production, uniquement le fichier effectivement installé.
+      source="$home/uni-preprod.avereo.fr/private/app.html"
+    else
+      source="$home/private/candidats-livraison/uni-preprod/$commit/app.html"
+    fi
     attendu="$valeur"
     verifier_fichier "$source"
     [[ "$(stat -c %a "$source")" == 600 ]] || refuser 'le candidat doit être privé (600)'
