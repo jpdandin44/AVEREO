@@ -34,7 +34,7 @@ Le serveur FTP présente en outre une chaîne de certificats non validable (cons
 
 ## 2. Fonctionnement
 
-Les dix workflows individuels et le lancement global de préproduction utilisent [le modèle commun](../.github/workflows/_livraison-o2switch.yml). Les scripts sont dans `.github/scripts/o2switch/`. Ce tableau décrit le circuit standard. Les [particularités de Vision](#avereo-vision) et [le fichier privé UNI](#avereo-uni) sont détaillés ci-dessous.
+Les dix workflows individuels utilisent [le modèle commun](../.github/workflows/_livraison-o2switch.yml). Le lancement global s'en sert pour construire les paquets, puis publie lui-même avec [lot.sh](../.github/scripts/o2switch/lot.sh), qui appelle les mêmes scripts. Les scripts sont dans `.github/scripts/o2switch/`. Ce tableau décrit le circuit standard. Les [particularités de Vision](#avereo-vision) et [le fichier privé UNI](#avereo-uni) sont détaillés ci-dessous.
 
 | Étape | Préproduction | Production |
 |---|---|---|
@@ -57,20 +57,26 @@ Les dix workflows individuels et le lancement global de préproduction utilisent
 
 Les **migrations de Passeport Immo ne sont pas exécutées** non plus, et la nouvelle version en a besoin. Ordre : sauvegarde vérifiée de la base, puis migrations, puis livraison. En production, les scripts peuvent être lancés depuis la copie de préproduction (`~/passeport-immo-preprod.avereo.fr/outils/`) avec la configuration de production, avant la livraison : `php <script> <config.php> <base>` contrôle sans écrire, `--apply` applique. Scripts : `migrate-document-organisation.php`, `migrate-document-sharing.php`, `migrate-report-publications.php`, `migrate-report-reviews.php`.
 
-**Protection des dix applications.** Le [contrôle commun](../.github/scripts/o2switch/global.mjs) s’exécute avant de présenter une livraison à l’approbation, y compris pour un retour arrière. Il exige un environnement existant, un relecteur nominatif distinct du compte de lancement, l’interdiction de l’auto-approbation et du contournement administrateur. En production, la seule règle admise est la branche `main`. Une règle de tag du même nom est refusée. Le lancement global vérifie aussi la sélection avant toute préparation. Un contrôle illisible ou incomplet bloque la livraison.
+**Protection des dix applications.** Le [contrôle commun](../.github/scripts/o2switch/global.mjs) s’exécute avant de présenter une livraison à l’approbation, y compris pour un retour arrière. Il exige un environnement existant, un relecteur nominatif distinct du compte de lancement, l’interdiction de l’auto-approbation et du contournement administrateur. En production, la seule règle admise est la branche `main`. Une règle de tag du même nom est refusée. Le lancement global vérifie aussi la sélection et l'environnement `lot-preprod` avant toute préparation. Un contrôle illisible ou incomplet bloque la livraison.
 
 **Retour arrière** : relancer le workflow avec la même cible et `retour_run_id` = le numéro du lancement à annuler. Sa sauvegarde est republiée directement sur le serveur, après une nouvelle sauvegarde. Si le lancement a été relancé, c'est la sauvegarde de sa première tentative qui est reprise. Un dossier absent au moment de la sauvegarde n'est jamais utilisé pour effacer le site.
 
 ### Livraison AVEREO Global (préproduction)
 
-Ouvrir **Actions → Livraison AVEREO Global**, choisir la branche revue et cocher les applications à livrer. Le formulaire propose dix cases. [Le fichier du workflow](../.github/workflows/deploy-global-o2switch.yml) décrit les dépendances et [le sélecteur](../.github/scripts/o2switch/global.mjs) fixe l’ordre.
+Ouvrir **Actions → Livraison AVEREO Global**, choisir la branche revue, puis cocher les applications ou **Toutes les applications**. [Le sélecteur](../.github/scripts/o2switch/global.mjs) fixe l'ordre. **Une seule approbation engage tout le lot** : pour exclure une application, la décocher avant de lancer.
 
-1. Le lancement vérifie les environnements sélectionnés et exige un relecteur. Utiliser un compte de lancement différent du compte d’approbation. Pour UNI, fournir uniquement l’empreinte publique du candidat préparé en privé.
-2. GitHub prépare les paquets publics sans secret et teste la version générique d’UNI. Une sélection de Recherche exige aussi un domaine accessible en HTTPS. Si une préparation échoue, aucune publication ne commence.
-3. Vérifier la révision, les empreintes et les réserves du lot. Approuver chaque application séparément via **Review deployments**. La succession est CONNECT → Coupe → Passeport Immo → Rapport (Full, Light et RGA) → Thermo → Drone → Recherche → Projet → Vision → UNI. Les applications non cochées sont ignorées.
-4. Consulter le bilan par application. Un refus ou un échec interrompt la suite et les applications déjà livrées restent installées. Les contrôles privés, notamment la comparaison du candidat UNI sur le serveur, interviennent après approbation de l’application concernée. Conserver le numéro du lancement pour un éventuel retour individuel.
+1. Le lancement vérifie la sélection et l'environnement `lot-preprod`. Utiliser un compte de lancement différent du compte d'approbation. Si UNI est dans le lot, fournir l'empreinte publique du candidat préparé en privé.
+2. GitHub prépare les paquets publics sans secret et teste la version générique d'UNI. Une sélection de Recherche exige aussi un domaine accessible en HTTPS. Si une préparation échoue, aucune approbation n'est demandée.
+3. Relire la révision et les versions dans le résumé **Lot à approuver**, puis approuver une fois via **Review deployments**.
+4. Une seule tâche contrôle toutes les applications sur le serveur : racine du site, configuration privée, empreinte du paquet ou du candidat UNI, suppressions et pertes de réglages. Toutes les anomalies sont listées. S'il y en a une, rien n'est publié.
+5. Elle publie ensuite dans l'ordre CONNECT → Coupe → Passeport Immo → Rapport (Full, Light et RGA) → Thermo → Drone → Recherche → Projet → Vision → UNI. Chaque application est sauvegardée, publiée, puis contrôlée. Le premier échec arrête la suite ; les applications déjà livrées restent installées et gardent leur reçu.
+6. Le bilan nomme les applications à relancer. Conserver le numéro du lancement pour un éventuel retour individuel.
 
-Une exception pour une suppression ou un remplacement se décide après examen de la simulation, application par application. La production reste individuelle. Le lancement global reste limité à la préproduction, y compris pour UNI.
+Une exception pour une suppression ou un remplacement se décide dans le workflow individuel de l'application, après examen de la simulation. La production reste individuelle.
+
+**Environnement `lot-preprod`, à créer une fois par le responsable** : les six secrets de préproduction du [tableau des environnements](#32-github-settings--environments-settings--variables), un relecteur distinct, l'auto-approbation et le contournement administrateur interdits. Sans lui, le lancement global s'arrête avant de construire.
+
+**Promotion** : un déploiement `lot-preprod` qualifie une application pour la production si son reçu existe dans ce lancement. UNI exige en plus que le lot entier ait réussi.
 
 #### Contrôle des dix paquets en CI
 
@@ -99,7 +105,7 @@ Cocher Recherche ne crée aucune tuile. Avant une première livraison, suivre le
 
 La [CI Vision](../.github/workflows/ci-vision.yml) vérifie aussi le paquet avec les [règles communes](#contrôle-des-dix-paquets-en-ci) et les tests sur base temporaire.
 
-Le workflow individuel `deploy-vision-o2switch.yml` et le lancement global appellent le même modèle. Le candidat conserve les tests PHP, MySQL jetable et Node, les contrôles du dossier privé de médias et les tests HTTPS propres à Vision. Les sauvegardes demeurent sur le serveur. Les migrations sont exclues du lancement global et désactivées par défaut en individuel. Avant une migration autorisée, vérifier la sauvegarde de la base et les accès dédiés. Un retour de fichiers ne restaure aucune donnée métier. Pour Vision, la production exige le commit exact de préproduction, y compris si seuls les suivis ont évolué.
+Le workflow individuel `deploy-vision-o2switch.yml` et le lancement global utilisent le même modèle de construction et les mêmes scripts de publication. Le candidat conserve les tests PHP, MySQL jetable et Node, les contrôles du dossier privé de médias et les tests HTTPS propres à Vision. Les sauvegardes demeurent sur le serveur. Les migrations sont exclues du lancement global et désactivées par défaut en individuel. Avant une migration autorisée, vérifier la sauvegarde de la base et les accès dédiés. Un retour de fichiers ne restaure aucune donnée métier. Pour Vision, la production exige le commit exact de préproduction, y compris si seuls les suivis ont évolué.
 
 #### AVEREO UNI
 
@@ -133,7 +139,7 @@ Contrôler le refus d’une empreinte invalide, d’un candidat générique ou l
 
 **Dans tous les workflows de cette chaîne** (global ou par application) :
 
-- une seule publication à la fois par application et par cible ;
+- une seule publication à la fois pour toute la préproduction, lot ou application seule, et par application en production ; les suivantes attendent leur tour ;
 - « Annuler » arrête désormais la publication en cours. L'autorisation SSH du runner est tout de même retirée. Si l'annulation tombe pendant la publication, relivrer ou revenir en arrière.
 
 ### Reçu de livraison et suivi du cockpit
@@ -229,6 +235,7 @@ La première simulation d'une cible installée à la main peut lister des suppre
 | Environnement | Secrets | Protection |
 |---|---|---|
 | `<application>-preprod` | `CPANEL_USERNAME`, `CPANEL_SERVER`, `CPANEL_API_TOKEN`, `O2SWITCH_HOST`, `O2SWITCH_USER`, `O2SWITCH_SSH_KEY` | relecteur distinct, auto-approbation et contournement administrateur interdits |
+| `lot-preprod` | mêmes six noms, valeurs de préproduction | mêmes protections |
 | `<application>` | mêmes noms, valeurs de production à qualifier séparément | mêmes protections et branche `main` exclusivement |
 
 Les dix noms sont `connect`, `coupe`, `passeport-immo`, `rapport`, `thermo`, `drone`, `recherche`, `projet`, `vision` et `uni`. Contrôler l’origine des six secrets de chaque cible et la variable `O2SWITCH_HOST_KEY`. La présence d’un nom hérité du dépôt ne prouve ni l’autorisation de la clé SSH ni la conformité du compte. Vision conserve des accès séparés pour les migrations lorsqu’elles sont autorisées.

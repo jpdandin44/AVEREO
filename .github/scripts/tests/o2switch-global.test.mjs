@@ -24,70 +24,36 @@ function condition(texte, job, { inputs = {}, needs = {}, annule = false }) {
   return Boolean(new Function('inputs', 'needs', `return (${source});`)(inputs, needs));
 }
 
-// Rejoue la chaîne des publications comme GitHub : un job dont la condition est fausse est ignoré.
-function rejouer(inputs, { paquets = 'success', echecs = [] } = {}) {
-  const needs = { paquets: { result: paquets } };
-  for (const application of ORDRE) {
-    const job = `publier-${application}`;
-    const lance = condition(global, job, { inputs, needs });
-    needs[job] = { result: lance ? (echecs.includes(application) ? 'failure' : 'success') : 'skipped' };
-  }
-  return Object.fromEntries(ORDRE.map((a) => [a, needs[`publier-${a}`].result]));
-}
-
-const combinaisons = Array.from({ length: 2 ** ORDRE.length }, (_, n) => Object.fromEntries(
-  ORDRE.map((a, i) => [a.replace('-', '_'), Boolean(n & (1 << i))])));
-
-test('sans échec, toutes les applications cochées sont publiées, et elles seules', () => {
-  for (const inputs of combinaisons) {
-    for (const [application, resultat] of Object.entries(rejouer(inputs))) {
-      assert.equal(resultat, inputs[application.replace('-', '_')] ? 'success' : 'skipped', `${application} ${JSON.stringify(inputs)}`);
-    }
-  }
+test('livraison globale : une seule tâche protégée, donc une seule approbation, après tous les paquets', () => {
+  assert.deepEqual(global.match(/^    environment:\n      name: (.*)$/gm), ['    environment:\n      name: lot-preprod']);
+  const publier = bloc(global, 'publier');
+  assert.match(publier, /environment:\n      name: lot-preprod\n/);
+  // Sans « if », GitHub ignore la tâche si un paquet échoue ou si le lancement est annulé.
+  assert.match(publier, /needs: \[plan, paquets\]\n/);
+  assert.doesNotMatch(publier, /^    if:/m);
+  assert.ok(publier.indexOf('lot.sh controler') > 0 && publier.indexOf('lot.sh controler') < publier.indexOf('lot.sh publier'));
 });
 
-test('un échec arrête toutes les publications suivantes, quelle que soit la sélection', () => {
-  for (const inputs of combinaisons) {
-    for (const [rang, fautive] of ORDRE.entries()) {
-      if (!inputs[fautive.replace('-', '_')]) continue;
-      const resultats = rejouer(inputs, { echecs: [fautive] });
-      for (const suivante of ORDRE.slice(rang + 1)) {
-        assert.equal(resultats[suivante], 'skipped', `${suivante} après l'échec de ${fautive}`);
-      }
-    }
-  }
+test('livraison globale : préproduction seulement, secrets réservés à la tâche approuvée', () => {
+  assert.deepEqual(global.match(/cible: .*/g), ['cible: preproduction']);
+  assert.match(bloc(global, 'paquets'), /etape: paquet\n/);
+  assert.doesNotMatch(global, /secrets: inherit/);
+  for (const job of ['plan', 'paquets', 'recus', 'bilan']) assert.doesNotMatch(bloc(global, job), /secrets\./);
+  // Dépôt public : seuls les reçus et l'état du lot deviennent des artefacts.
+  assert.equal(global.match(/actions\/upload-artifact/g).length, 2);
 });
 
-test('un paquet en échec ou un lancement annulé : rien n’est publié', () => {
-  const tout = combinaisons.at(-1);
-  for (const paquets of ['failure', 'cancelled', 'skipped']) {
-    assert.deepEqual(Object.values(rejouer(tout, { paquets })), ORDRE.map(() => 'skipped'));
-  }
-  const needs = Object.fromEntries(['paquets', ...ORDRE.map((a) => `publier-${a}`)].map((j) => [j, { result: 'success' }]));
-  for (const application of ORDRE) {
-    assert.equal(condition(global, `publier-${application}`, { inputs: tout, needs, annule: true }), false);
-  }
-});
-
-test('le workflow global publie en préproduction seulement, secrets transmis à la publication seule', () => {
-  assert.doesNotMatch(global, /cible: (?!preproduction\b)/);
-  assert.equal(global.match(/cible: preproduction/g).length, ORDRE.length + 1);
-  assert.doesNotMatch(bloc(global, 'paquets'), /secrets:/);
-  for (const application of ORDRE) {
-    const publication = bloc(global, `publier-${application}`);
-    assert.match(publication, new RegExp(`application: ${application}\\n`));
-    assert.match(publication, /etape: livraison\n/);
-    assert.match(publication, /secrets: inherit/);
-  }
+test('une publication de préproduction à la fois, lot et applications seules confondus, sans annulation', () => {
+  assert.match(bloc(global, 'publier'), /group: publication-preproduction\n      queue: max\n/);
+  assert.match(bloc(modele, 'livrer'), /format\('publication-\{0\}-production', inputs\.application\) \|\| 'publication-preproduction' \}\}\n      queue: max\n/);
 });
 
 const attendu = (etape, retour, paquet, livrer) => ({ etape, retour, paquet, livrer });
-test('modèle commun : « complet » est inchangé, « paquet » ne publie pas, « livraison » ne reconstruit pas', () => {
+test('modèle commun : « complet » est inchangé, « paquet » ne publie pas', () => {
   const cas = [
     attendu('complet', '', true, true),
     attendu('complet', '123', false, true),
     attendu('paquet', '', true, false),
-    attendu('livraison', '', false, true),
   ];
   for (const { etape, retour, paquet, livrer } of cas) {
     const inputs = { etape, retour_run_id: retour };
@@ -103,12 +69,13 @@ test('modèle commun : ni environnement refusé, ni paquet en échec, ni annulat
   assert.equal(condition(modele, 'livrer', { inputs, needs: { ...ok, environnement: { result: 'failure' } } }), false);
   assert.equal(condition(modele, 'livrer', { inputs, needs: { ...ok, paquet: { result: 'failure' } } }), false);
   assert.equal(condition(modele, 'livrer', { inputs, needs: ok, annule: true }), false);
-  assert.match(bloc(modele, 'livrer'), /group: publication-\$\{\{ inputs\.application \}\}-\$\{\{ inputs\.cible \}\}/);
 });
 
 test('sélection : ordre fixe, Passeport avant Rapport, au moins une application', () => {
   assert.deepEqual(selectionner({ rapport: true, passeport_immo: true, connect: false, coupe: 'false' }), ['passeport-immo', 'rapport']);
   assert.throws(() => selectionner({ connect: false }), /au moins une application/);
+  assert.deepEqual(selectionner({ toutes: true, uni_sha256: 'b'.repeat(64) }), ORDRE);
+  assert.throws(() => selectionner({ toutes: true }), /empreinte/i);
 });
 
 test('environnement : relecteur exigé, lancement par le seul relecteur refusé', async () => {
@@ -122,23 +89,28 @@ test('environnement : relecteur exigé, lancement par le seul relecteur refusé'
   await assert.rejects(verifier('relecteur', reponse(regle(['relecteur']))), /personne ne pourrait approuver/);
   await assert.rejects(verifier('auteur', reponse([])), /sans relecteur/);
   await assert.rejects(verifier('auteur', reponse([], false)), /absent ou illisible/);
+  let adresse;
+  await verifierEnvironnement('o/r', 'auteur', 'lot', 'jeton', async (url) => { adresse = url; return reponse(regle(['relecteur']))(); });
+  assert.match(adresse, /\/environments\/lot-preprod$/);
+  await assert.rejects(verifierEnvironnement('o/r', 'auteur', 'lot', 'jeton', reponse(regle(['relecteur'])), 'production'), /Cible inconnue/);
 });
 
 test('bilan : un lot partiel n’est jamais annoncé comme réussi', () => {
   const versions = { connect: '2.0.0', coupe: '2.0.1', rapport: '2.1.0' };
   const contexte = { sha: 'a'.repeat(40), run: '42' };
-  const partiel = bilan(['connect', 'coupe', 'rapport'], versions, {
-    paquets: { result: 'success' }, 'publier-connect': { result: 'success' },
-    'publier-coupe': { result: 'failure' }, 'publier-rapport': { result: 'skipped' },
-  }, contexte);
+  const paquets = { result: 'success' };
+  const partiel = bilan(['connect', 'coupe', 'rapport'], versions, { paquets, publier: { result: 'failure' } },
+    { connect: 'livree', coupe: 'commencee' }, contexte);
   assert.match(partiel, /Lot incomplet/);
   assert.match(partiel, /\| CONNECT \| 2\.0\.0 \| livrée et contrôlée \|/);
   assert.match(partiel, /\| Coupe \| 2\.0\.1 \| \*\*échec/);
   assert.match(partiel, /\| Passeport Immo \| — \| non sélectionnée \|/);
   assert.match(partiel, /\| Rapport \| 2\.1\.0 \| non commencée \|/);
+  assert.match(partiel, /À relancer après correction : Coupe, Rapport\./);
   assert.match(partiel, /retour_run_id=42/);
-  assert.match(bilan(['connect'], versions, { paquets: { result: 'success' }, 'publier-connect': { result: 'success' } }, contexte), /Lot livré en entier/);
-  assert.match(bilan(['connect'], versions, { paquets: { result: 'failure' } }, contexte), /tous les paquets n’étaient pas prêts/);
+  assert.match(bilan(['connect'], versions, { paquets, publier: { result: 'success' } }, { connect: 'livree' }, contexte), /Lot livré en entier/);
+  assert.match(bilan(['connect'], versions, { paquets, publier: { result: 'failure' } }, {}, contexte), /Lot incomplet[\s\S]*non commencée/);
+  assert.match(bilan(['connect'], versions, { paquets: { result: 'failure' } }, {}, contexte), /tous les paquets n’étaient pas prêts/);
 });
 
 test('dix cases alignées sur les versions, avec RGA intégré et UNI privé', () => {
@@ -149,7 +121,7 @@ test('dix cases alignées sur les versions, avec RGA intégré et UNI privé', (
   const choix = { uni: true, uni_sha256: 'b'.repeat(64), rapport: true, vision: true };
   const selection = selectionner(choix);
   assert.deepEqual(selection, ['rapport', 'vision', 'uni']);
-  const resume = bilan(selection, versions, { paquets: { result: 'success' } }, { sha: 'a'.repeat(40), run: '1' });
+  const resume = bilan(selection, versions, { paquets: { result: 'success' } }, {}, { sha: 'a'.repeat(40), run: '1' });
   assert.ok(resume.includes('| AVEREO UNI | ' + versions['saisie-unique'] + ' |'));
   assert.match(resume, /RGA/);
   assert.throws(() => selectionner({ uni: true }), /empreinte/i);
