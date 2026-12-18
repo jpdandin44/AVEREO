@@ -33,6 +33,38 @@
       "artifactSha256": "77191022a4106896cafb19fad1abaeaf416a6a709ee6bcd453b828b181dc0e3f",
       "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50157783776",
       "observedAt": "2026-12-17T21:35:40Z"
+    },
+    "thermoPreproduction": {
+      "application": "thermo",
+      "cible": "preproduction",
+      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
+      "artifactSha256": "301e362c793d84c824fe4db9ecf832f935daf1d2f74bff439f540270910f7ea4",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50254602645",
+      "observedAt": "2026-12-18T08:15:24Z"
+    },
+    "dronePreproduction": {
+      "application": "drone",
+      "cible": "preproduction",
+      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
+      "artifactSha256": "7200d7acd449c15e2aeee4221cf776427a9127384cd36d4934f35775e2d4f685",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50254602645",
+      "observedAt": "2026-12-18T08:17:56Z"
+    },
+    "recherchePreproduction": {
+      "application": "recherche",
+      "cible": "preproduction",
+      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
+      "artifactSha256": "3978713987282aad576827b57167f61e2e4654ef4875c4f7f957fb2386bd6041",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50254602645",
+      "observedAt": "2026-12-18T08:19:19Z"
+    },
+    "projetPreproduction": {
+      "application": "projet",
+      "cible": "preproduction",
+      "sourceSha": "96b42350e59e36061cbe8c5280f441fcc4a14087",
+      "artifactSha256": "fc95be7bd07693b5940d45c0382e2fd82ed938228c0745a5a43afad2438f6fb4",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50254602645",
+      "observedAt": "2026-12-18T08:20:26Z"
     }
   }
 }
