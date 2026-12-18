@@ -73,6 +73,14 @@
       "artifactSha256": "60385f774ea1a44025ce1f9ab9d1825ae502e342bc5ead383b51ffe0e06d3323",
       "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50259507100",
       "observedAt": "2026-12-18T08:47:36Z"
+    },
+    "uniPreproduction": {
+      "application": "uni",
+      "cible": "preproduction",
+      "sourceSha": "07fc56287d38f864468b351a3c7648dc4faca798",
+      "artifactSha256": "9da4e540739204ef39674b6bd5a4928a4695f1b278c2f3ff46dd8f863fe049c7",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/50306258971",
+      "observedAt": "2026-12-18T13:37:07Z"
     }
   }
 }
