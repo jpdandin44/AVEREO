@@ -94,3 +94,20 @@ test('Vision refuse un autre commit même pour un simple changement de suivi', a
   const request = api({ 'deployments?environment=vision-preprod&sha=': [] });
   await assert.rejects(trouverPreproduction('o/r', SHA, 'vision', 'jeton', request), /commit exact/);
 });
+
+test('UNI exige le commit exact et un lancement de livraison réussi du même dépôt', async () => {
+  const deploy = { id: 8, sha: SHA, environment: 'uni-preprod' };
+  const lancement = { id: 12, head_sha: SHA, event: 'workflow_dispatch', conclusion: 'success',
+    head_repository: { full_name: 'o/r' }, path: '.github/workflows/deploy-global-o2switch.yml' };
+  const essayer = (delta, dep = deploy) => trouverPreproduction('o/r', SHA, 'uni', 't', api({
+    'deployments?environment=uni-preprod': [dep], 'deployments/8/statuses': run(12),
+    'actions/runs/12': { ...lancement, ...delta },
+  }));
+  assert.deepEqual(await essayer({}), { runId: '12', sha: SHA });
+  await essayer({ path: '.github/workflows/deploy-uni-o2switch.yml' });
+  await assert.rejects(essayer({}, { ...deploy, sha: AVANT }), /commit exact/);
+  for (const delta of [{ id: 11 }, { conclusion: 'failure' }, { head_sha: AVANT },
+    { path: '.github/workflows/ci.yml' }, { event: 'pull_request' }, { head_repository: null }]) {
+    await assert.rejects(essayer(delta), /non qualifié/);
+  }
+});

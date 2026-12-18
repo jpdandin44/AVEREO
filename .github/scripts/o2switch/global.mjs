@@ -1,5 +1,5 @@
-// Livraison AVEREO Global (préproduction) : choix du lot, contrôle des environnements avant toute
-// construction, et bilan. La publication reste dans _livraison-o2switch.yml.
+// Contrôle des environnements pour les deux cibles et sélection du lot de préproduction.
+//   node global.mjs verifier   (APPLICATION, CIBLE, GH_TOKEN, variables GitHub Actions)
 //   node global.mjs preparer   (CHOIX=toJSON(inputs), GH_TOKEN, variables GitHub Actions)
 //   node global.mjs bilan      (CHOIX=toJSON(inputs), RESULTATS=toJSON(needs))
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -24,17 +24,35 @@ export function selectionner(choix) {
 
 // Avant de construire : l'environnement existe, exige un relecteur, et quelqu'un d'autre que l'auteur
 // du lancement peut approuver (sinon le lancement resterait bloqué).
-export async function verifierEnvironnement(repository, acteur, application, token, request = fetch) {
-  const nom = `${application}-preprod`;
-  const reponse = await request(`https://api.github.com/repos/${repository}/environments/${nom}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!reponse.ok) throw new Error(`Environnement GitHub « ${nom} » absent ou illisible (HTTP ${reponse.status}).`);
-  const regle = (await reponse.json()).protection_rules?.find((r) => r.type === 'required_reviewers');
-  if (!regle?.reviewers?.length) throw new Error(`Environnement GitHub « ${nom} » sans relecteur obligatoire : l'ajouter avant de livrer.`);
-  if (regle.prevent_self_review && regle.reviewers.every((r) => r.reviewer?.login === acteur)) {
-    throw new Error(`Lancement par le compte d'approbation (${acteur}) : personne ne pourrait approuver ${NOMS[application]}. Relancer avec l'autre compte.`);
+export async function verifierEnvironnement(repository, acteur, application, token, request = fetch, cible = 'preproduction') {
+  if (!ORDRE.includes(application) || !['preproduction', 'production'].includes(cible)) throw new Error('Cible inconnue.');
+  const nom = cible === 'production' ? application : `${application}-preprod`;
+  async function lire(suite = '') {
+    const reponse = await request(`https://api.github.com/repos/${repository}/environments/${nom}${suite}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!reponse.ok) throw new Error(`Environnement GitHub « ${nom} » absent ou illisible (HTTP ${reponse.status}).`);
+    return reponse.json();
+  }
+  const env = await lire();
+  const regle = env.protection_rules?.find((r) => r.type === 'required_reviewers');
+  if (!regle?.reviewers?.length) throw new Error(`Environnement GitHub « ${nom} » sans relecteur obligatoire.`);
+  if (regle.prevent_self_review !== true || env.can_admins_bypass !== false) {
+    throw new Error(`${nom} : interdire l’auto-approbation et le contournement administrateur.`);
+  }
+  if (!regle.reviewers.some((r) => r.type === 'User' && r.reviewer?.login && r.reviewer.login !== acteur)) {
+    throw new Error(`Lancement par le compte d'approbation : personne ne pourrait approuver ${NOMS[application]}.`);
+  }
+  if (cible === 'production') {
+    const politique = env.deployment_branch_policy;
+    const branches = await lire('/deployment-branch-policies');
+    const [seule] = branches.branch_policies ?? [];
+    if (politique?.custom_branch_policies !== true || politique.protected_branches !== false
+        || branches.total_count !== 1 || branches.branch_policies?.length !== 1
+        || seule?.type !== 'branch' || seule.name !== 'main') {
+      throw new Error(`${nom} : seule la branche main doit être autorisée.`);
+    }
   }
 }
 
@@ -85,9 +103,12 @@ function ecrireBilan(env) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    if (process.argv[2] === 'preparer') await preparer(process.env);
+    if (process.argv[2] === 'verifier') {
+      const env = process.env;
+      await verifierEnvironnement(env.GITHUB_REPOSITORY, env.GITHUB_ACTOR, env.APPLICATION, env.GH_TOKEN, fetch, env.CIBLE);
+    } else if (process.argv[2] === 'preparer') await preparer(process.env);
     else if (process.argv[2] === 'bilan') ecrireBilan(process.env);
-    else throw new Error('Usage : global.mjs preparer | bilan');
+    else throw new Error('Usage : global.mjs verifier | preparer | bilan');
   } catch (error) {
     console.error(`${process.env.GITHUB_ACTIONS ? '::error::' : ''}${error.message}`);
     process.exitCode = 1;

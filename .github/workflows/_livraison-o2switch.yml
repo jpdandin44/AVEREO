@@ -7,7 +7,7 @@ name: Livraison O2Switch (modèle commun)
 # épinglée, rsync avec exclusions.
 #
 # Préproduction : construction et tests sans secret, paquet conservé avec son empreinte, publication.
-# UNI : tests génériques sur GitHub, fichier et sauvegarde uniquement sur le serveur privé.
+# UNI : tests génériques et reçu sur GitHub. Fichier et sauvegarde sur le serveur uniquement.
 # Production    : aucune reconstruction ; le paquet exact du lancement de préproduction réussi sur le
 #                 même commit (ou antérieur, si seuls les suivis de livraison ont changé) est promu,
 #                 après contrôle de son empreinte.
@@ -75,11 +75,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Exiger un relecteur obligatoire
+      - name: Vérifier les protections de livraison
         env:
           GH_TOKEN: ${{ github.token }}
-          NOM: ${{ inputs.cible == 'production' && inputs.application || format('{0}-preprod', inputs.application) }}
-        run: bash .github/scripts/o2switch/verifier-environnement.sh "$NOM"
+          APPLICATION: ${{ inputs.application }}
+          CIBLE: ${{ inputs.cible }}
+        run: node .github/scripts/o2switch/global.mjs verifier
 
       - name: Vérifier les options avant toute approbation
         env:
@@ -89,6 +90,7 @@ jobs:
           RETOUR_RUN_ID: ${{ inputs.retour_run_id }}
           UNI_SHA256: ${{ inputs.uni_sha256 }}
           MIGRATIONS: ${{ inputs.migrations }}
+          ETAPE: ${{ inputs.etape }}
         run: bash .github/scripts/o2switch/controler-entrees.sh
 
       - name: Vérifier le domaine de Recherche avant les publications
@@ -138,8 +140,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/o2switch/verifier-promotion.mjs
 
+      # UNI ne transmet que le reçu. Le HTML et les modèles ne quittent jamais l’hébergement.
+      - name: Récupérer le reçu de préproduction UNI
+        if: inputs.cible == 'production' && inputs.application == 'uni'
+        uses: actions/download-artifact@v4
+        with:
+          name: recu-uni-preproduction
+          path: ${{ runner.temp }}/preuve-uni
+          run-id: ${{ steps.promotion.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Vérifier le lancement, le commit et l’empreinte UNI avant approbation
+        if: inputs.cible == 'production' && inputs.application == 'uni'
+        env:
+          UNI_SHA256: ${{ inputs.uni_sha256 }}
+          PREPROD_RUN_ID: ${{ steps.promotion.outputs.run_id }}
+        run: node .github/scripts/o2switch/recu.mjs verifier-uni "$RUNNER_TEMP/preuve-uni/recu.json"
+
       - name: Récupérer le paquet qualifié en préproduction
-        if: inputs.cible == 'production'
+        if: inputs.cible == 'production' && inputs.application != 'uni'
         uses: actions/download-artifact@v4
         with:
           name: paquet-${{ inputs.application }}
@@ -334,7 +353,7 @@ jobs:
           version="$(node -p "require('./architecture-v1/avereo-platform/data/versions.json')['saisie-unique']")"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           $RSYNC_RSH "$O2SWITCH_USER@$O2SWITCH_HOST" \
-            "bash -s -- $action $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT $GITHUB_SHA $valeur $version" \
+            "bash -s -- $action $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT $GITHUB_SHA $valeur $version $CIBLE" \
             < .github/scripts/o2switch/publier-uni.sh
           if [ "$action" = publier ]; then
             mkdir -p "$RUNNER_TEMP/livraison"
