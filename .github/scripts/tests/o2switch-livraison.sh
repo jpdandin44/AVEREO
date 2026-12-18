@@ -254,12 +254,21 @@ chmod 600 "$candidat"
 hash_uni() { sha256sum < "$candidat" | cut -d' ' -f1; }
 essai_uni() { bash "$S/publier-uni.sh" "$1" "$2" "$sha" "$3" "$4" > "$T/uni.log" 2>&1; }
 verifier "UNI : candidat générique refusé" '! essai_uni publier 600-1 "$(hash_uni)" 2.2.0'
-echo '<script>window.__AVEREO_UNI_TEMPLATES__={"test":"exemple-fictif"};</script>' >> "$candidat"
+# Comme dans le HTML assemblé, un script sur une très longue ligne relit la balise.
+printf '%s%2097152s%s\n' '<script>window.__AVEREO_UNI_TEMPLATES__={"test":"exemple-fictif"};' '' \
+  'document.querySelector(`meta[name="avereo-version"]`);</script>' > "$T/uni-script"
+cat "$T/uni-script" > "$candidat"
+verifier "UNI : version absente refusée" '! essai_uni publier 600-1 "$(hash_uni)" 2.2.0 && grep -Fq "version inattendue" "$T/uni.log"'
+echo '<meta name="avereo-version" content="2026.12.17-V2.2.00">' > "$candidat"
+cat "$T/uni-script" >> "$candidat"
+verifier "UNI : préfixe de version refusé" '! essai_uni publier 600-1 "$(hash_uni)" 2.2.0 && grep -Fq "version inattendue" "$T/uni.log"'
+echo '<meta name="avereo-version" content="2026.12.17-V2.2.0">' > "$candidat"
+cat "$T/uni-script" >> "$candidat"
 h="$(hash_uni)"
 verifier "UNI : mauvaise version refusée" '! essai_uni publier 600-1 "$h" 2.1.0'
 verifier "UNI : mauvaise empreinte refusée" '! essai_uni publier 600-1 "$(printf "b%.0s" {1..64})" 2.2.0'
 verifier "UNI : pas de modification en cas de refus" '[ "$(cat "$site_uni/private/app.html")" = ancien ]'
-essai_uni publier 600-1 "$h" 2.2.0
+verifier "UNI : version exacte acceptée malgré la longue ligne du script" 'essai_uni publier 600-1 "$h" 2.2.0'
 verifier "UNI : seul le fichier privé change" 'cmp -s "$site_uni/private/app.html" "$candidat" && [ "$(stat -c %a "$site_uni/private/app.html")" = 600 ] && [ "$(cat "$site_uni/private/gate.php")" = portail ] && [ "$(cat "$site_uni/public/index.php")" = public ]'
 verifier "UNI : contenu absent du journal" '! grep -q exemple-fictif "$T/uni.log"'
 verifier "UNI : pas de réutilisation de la sauvegarde" '! essai_uni publier 600-1 "$h" 2.2.0'

@@ -52,7 +52,11 @@ cat "$source" > "$temporaire"
 [[ "$(empreinte "$temporaire")" == "$attendu" ]] || refuser 'empreinte différente'
 if [[ "$action" == publier ]]; then
   grep -Fq 'window.__AVEREO_UNI_TEMPLATES__=' "$temporaire" || refuser 'modèles privés absents'
-  grep -F 'name="avereo-version"' "$temporaire" | grep -Eq -- "-V${version//./\\.}[\" ]" || refuser 'version inattendue'
+  # Lire directement la balise générée. Un second grep -q fermait le tube pendant
+  # l’écriture de la longue ligne JavaScript qui référence aussi avereo-version.
+  motif_version="${version//./\\.}"
+  grep -Ex "[[:space:]]*<meta name=\"avereo-version\" content=\"[0-9]{4}\.[0-9]{2}\.[0-9]{2}-V$motif_version\">[[:space:]]*" \
+    "$temporaire" >/dev/null || refuser 'version inattendue'
 fi
 # Le retour arrière est lui-même réversible. Ne jamais écraser une sauvegarde précédente.
 mkdir -p "$depot"
