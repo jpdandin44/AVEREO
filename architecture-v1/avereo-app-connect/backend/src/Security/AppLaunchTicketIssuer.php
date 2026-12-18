@@ -17,9 +17,8 @@ final class AppLaunchTicketIssuer
     {
         if ($applicationCode === 'rapport-light') {
             if ($this->config->environment !== 'local' && (
-                !in_array($this->config->environment, ['preprod', 'preproduction'], true)
-                || $this->config->lightOrganizationId < 1
-                || $this->config->appLaunchEntryUrl($applicationCode) !== 'https://rapport-preprod.avereo.fr/light/entry.php'
+                $this->config->lightOrganizationId < 1
+                || !LightAccess::isEntryFor($this->config->environment, $this->config->appLaunchEntryUrl($applicationCode))
             )) return false;
             foreach ($this->config->appLaunchSecrets as $other => $key) {
                 if ($other !== $applicationCode && hash_equals(trim($key), $this->config->appLaunchSecret($applicationCode))) return false;

@@ -16,21 +16,27 @@ function light_config(): array
     $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
     $local = PHP_SAPI === 'cli-server' && ($_SERVER['REMOTE_ADDR'] ?? '') === '127.0.0.1'
         && preg_match('/^127\.0\.0\.1:\d+$/D', $host);
-    if (!$local && ($host !== 'rapport-preprod.avereo.fr'
+    // Chaque site a son propre fichier privé, son environnement et son portail. Sans fichier, Light reste fermé.
+    [$directory, $environment, $portal] = match ($host) {
+        'rapport-preprod.avereo.fr' => ['rapport-preprod', 'preprod', 'https://connect-preprod.avereo.fr'],
+        'rapport.avereo.fr' => ['rapport', 'production', 'https://connect.avereo.fr'],
+        default => ['', 'local', ''],
+    };
+    if (!$local && ($directory === ''
         || !in_array($_SERVER['HTTPS'] ?? '', ['on','1'], true))) light_reject();
     $file = $local ? (string)getenv('AVEREO_LIGHT_CONFIG_FILE')
-        : avereo_gate_home_from_path(__DIR__) . '/.avereo/rapport-preprod/light.php';
+        : avereo_gate_home_from_path(__DIR__) . '/.avereo/' . $directory . '/light.php';
     $private = realpath($file);
     $root = realpath($_SERVER['DOCUMENT_ROOT']);
     if (!$file || !$root || !$private || !is_file($private) || is_link($file)
         || str_starts_with($private, $root . DIRECTORY_SEPARATOR)) light_reject(503);
     $config = require $private;
-    if (($config['environment'] ?? '') !== ($local ? 'local' : 'preprod')
+    if (($config['environment'] ?? '') !== $environment
         || !is_int($config['organization'] ?? null) || $config['organization'] < 1
         || !($config['allows'] ?? null) instanceof Closure
         || strlen(trim($config['connect_launch_secret'] ?? '')) < 32
         || empty($config['connect_trial_access_file']) || is_link($config['connect_trial_access_file'])
-        || (!$local && avereo_gate_portal($config) !== 'https://connect-preprod.avereo.fr')) light_reject(503);
+        || (!$local && avereo_gate_portal($config) !== $portal)) light_reject(503);
     return array_replace($config, [
         'connect_gate_cookie' => 'AVEREO_RAPPORT_LIGHT_' . $config['organization'],
         'connect_launch_nonce_directory' => dirname($private) . '/light-nonces',

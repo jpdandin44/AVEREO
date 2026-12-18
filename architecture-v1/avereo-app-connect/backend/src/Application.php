@@ -570,7 +570,7 @@ final class Application
         if ($code !== 'rapport-light' || ($this->config->environment === 'local' && !$this->config->lightOrganizationId)) {
             return $this->repository->canLaunchApplication($userId, $code);
         }
-        // The private review targets one organization. A grant elsewhere is insufficient.
+        // Light targets one configured organization. A grant elsewhere is insufficient.
         return $this->config->lightOrganizationId > 0 && $this->repository instanceof PdoConnectRepository
             && $this->repository->hasApplicationAccess($userId, $code, $this->config->lightOrganizationId);
     }

@@ -5,12 +5,16 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-17
+updated: 2026-12-18
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 18 décembre — Rapport Light accepte le site de production (2.6.0, candidat)
+
+Light peut fonctionner sur `rapport.avereo.fr` avec le portail et les pages légales de production. Il reste fermé tant que sa [configuration privée de production](docs/essai-rapport-light.md#mise-en-production) n’est pas posée. Aucun changement pour Full, les dossiers ou la base.
 
 ## 17 décembre — Menu commun et Rapport Light (2.5.0, candidat local)
 
