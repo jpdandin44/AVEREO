@@ -11,7 +11,10 @@ case "$cible" in
 esac
 site="https://${application}${suffixe}.avereo.fr"
 portail="https://connect${suffixe}.avereo.fr/"
-curl_strict=(curl -sS --max-time 20 --proto '=https' --tlsv1.2)
+# Juste après la publication, l'hébergement peut répondre 503 quelques secondes (Vision puis Rapport,
+# 18/12/2026) : jusqu'à six reprises espacées de 5 s. Un 503 durable reste un échec.
+reprise=(--retry 6 --retry-delay 5)
+curl_strict=(curl -sS "${reprise[@]}" --max-time 20 --proto '=https' --tlsv1.2)
 
 echec() { echo "ÉCHEC : $*" >&2; exit 1; }
 ok() { echo "OK   $*"; }
@@ -27,6 +30,8 @@ case "$application" in
     ok "sonde de santé : status ok"
     ;;
   vision)
+    # Attend la fin d'un éventuel 503 passager ; les contrôles stricts suivent.
+    "${curl_strict[@]}" -o /dev/null "$site/" || echec "$site/ injoignable"
     node "$(dirname "$0")/../../../architecture-v1/avereo-app-vision/deploiement/verifier-public.mjs" "${site#https://}"
     ;;
   rapport|coupe|thermo|drone|recherche|projet|uni)

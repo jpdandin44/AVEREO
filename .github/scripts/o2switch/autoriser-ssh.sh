@@ -42,12 +42,13 @@ autres_livraisons() { # nombre d'autres lancements de livraison en cours ; écho
   [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ] && [ -n "${GITHUB_RUN_ID:-}" ] || return 1
   local reponse
   reponse="$(api_github "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?status=in_progress&per_page=100")" || return 1
+  # Réponses GitHub lues sur l'entrée standard : trop longues pour un argument de commande.
   python3 -c '
 import json, sys
-runs = json.loads(sys.argv[1])["workflow_runs"]
+runs = json.load(sys.stdin)["workflow_runs"]
 print(sum(1 for r in runs
-          if str(r["id"]) != sys.argv[2] and r.get("path", "").startswith(".github/workflows/deploy-")))
-' "$reponse" "$GITHUB_RUN_ID"
+          if str(r["id"]) != sys.argv[1] and r.get("path", "").startswith(".github/workflows/deploy-")))
+' "$GITHUB_RUN_ID" <<< "$reponse"
 }
 
 retirer_restes() { # retire les adresses de runners GitHub de la liste ; affiche leur nombre
@@ -57,17 +58,17 @@ retirer_restes() { # retire les adresses de runners GitHub de la liste ; affiche
     "https://${CPANEL_SERVER}:2083/execute/SshWhitelist/list")" || return 1
   adresses="$(python3 -c '
 import ipaddress, json, re, sys
-plages = [ipaddress.ip_network(p) for p in json.loads(sys.argv[1])["actions"] if ":" not in p]
+plages = [ipaddress.ip_network(p) for p in json.load(sys.stdin)["actions"] if ":" not in p]
 vues = set()
-for texte in re.findall(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])", sys.argv[2]):
+for texte in re.findall(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])", sys.argv[1]):
     try:
         ip = ipaddress.ip_address(texte)
     except ValueError:
         continue
-    if texte != sys.argv[3] and any(ip in p for p in plages):
+    if texte != sys.argv[2] and any(ip in p for p in plages):
         vues.add(texte)
 print("\n".join(sorted(vues)))
-' "$plages" "$liste" "$RUNNER_IPV4")" || return 1
+' "$liste" "$RUNNER_IPV4" <<< "$plages")" || return 1
   for adresse in $adresses; do
     # 8888 : port utilisé par les anciens workflows.
     for p in 22 8888; do
