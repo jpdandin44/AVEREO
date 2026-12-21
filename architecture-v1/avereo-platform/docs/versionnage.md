@@ -49,3 +49,7 @@ Les numéros sont dans [versions.json](../data/versions.json), un par applicatio
 Toute PR qui modifie les fichiers publiés d'une application augmente son numéro. Un changement dans `architecture-v1/avereo-platform/shared/` concerne toutes les applications. La documentation, les tests et les fichiers de suivi ne comptent pas. La CI refuse la PR sinon (`.github/scripts/check-versions.mjs`).
 
 Deux PR ouvertes sur la même application demandent le même numéro : la seconde à être fusionnée doit l'augmenter à nouveau.
+
+## Remise à 1.0.0 du 21 décembre 2026
+
+Aucun utilisateur n'étant en production, toutes les applications repartent de 1.0.0. Les anciens numéros sont conservés dans [versions-reinitialisation.json](../data/versions-reinitialisation.json). C'est la seule baisse admise par la CI : elle exige que la PR ajoute ce fichier avec les numéros exacts de la base, et refuse ensuite toute modification du fichier. Les reçus de livraison antérieurs gardent leurs numéros 2.x : jusqu'à la livraison suivante de chaque application, le cockpit peut afficher une production en 2.x et une préproduction en 1.x.
