@@ -5,7 +5,8 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createDevelopmentStore } from '../../../architecture-v1/avereo-app-projet/workflows/development-store.mjs';
-import { BLOCS, integrer, produire, verifierPromotionUni } from '../o2switch/recu.mjs';
+import { execFileSync } from 'node:child_process';
+import { BLOCS, integrer, produire, verifierPromotionUni, versionAuCommit } from '../o2switch/recu.mjs';
 
 const depot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const suiviReel = readFileSync(join(depot, 'architecture-v1/avereo-platform/data/suivi-livraisons.json'), 'utf8').replace(/\r\n/g, '\n');
@@ -83,7 +84,7 @@ test('le cockpit lit chaque bloc produit comme une livraison documentée', async
   let texte = suiviReel;
   const attendus = Object.keys(BLOCS).map((nom, rang) => {
     const [application, cible] = nom.split('/');
-    texte = integrer(texte, recu(application, cible, { lancement: `https://github.com/jpdandin44/AVEREO/actions/runs/${1000 + rang}` })).texte;
+    texte = integrer(texte, recu(application, cible, { lancement: `https://github.com/jpdandin44/AVEREO/actions/runs/${1000 + rang}`, version: '2.7.1' })).texte;
     return { id: `bloc-${rang}`, application: 'Livraisons AVEREO', applicationIds: [application], root: racine, file: 'data/suivi-livraisons.json', dataPath: BLOCS[nom], deliveryEnvironment: cible, writable: false };
   });
   writeFileSync(join(racine, 'data/suivi-livraisons.json'), texte);
@@ -93,8 +94,45 @@ test('le cockpit lit chaque bloc produit comme une livraison documentée', async
     assert.equal(declaration.environment, entree.deliveryEnvironment, entree.dataPath);
     assert.equal(declaration.verification.status, 'documented', entree.dataPath);
     assert.equal(declaration.artifactSha256, 'c'.repeat(64), entree.dataPath);
+    assert.equal(declaration.version, '2.7.1', entree.dataPath);
   }
   rmSync(racine, { recursive: true, force: true });
+});
+
+test('le numéro de version est lu dans versions.json au commit livré, jamais deviné', () => {
+  const tete = execFileSync('git', ['-C', depot, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const versions = JSON.parse(execFileSync('git', ['-C', depot, 'show', `${tete}:architecture-v1/avereo-platform/data/versions.json`], { encoding: 'utf8' }));
+  assert.equal(versionAuCommit(depot, tete, 'coupe'), versions.coupe);
+  assert.equal(versionAuCommit(depot, tete, 'uni'), versions['saisie-unique']);
+  assert.equal(versionAuCommit(depot, 'f'.repeat(40), 'coupe'), null);
+  const dossier = dossierLivraison(tete, 'c'.repeat(64));
+  const env = { APPLICATION: 'coupe', CIBLE: 'preproduction', GITHUB_RUN_ID: '999' };
+  assert.equal(produire(dossier, env, new Date('2027-01-02T10:11:12Z'), depot).version, versions.coupe);
+  rmSync(dossier, { recursive: true, force: true });
+});
+
+test('la version est facultative, contrôlée et écrite dans la livraison', () => {
+  assert.throws(() => integrer(suiviReel, recu('coupe', 'production', { version: 'v2' })), /version/);
+  assert.throws(() => integrer(suiviReel, recu('coupe', 'production', { version: 2 })), /version/);
+  const avec = JSON.parse(integrer(suiviReel, recu('coupe', 'production', { version: '2.3.1' })).texte);
+  assert.equal(avec.coupeProduction.delivery.version, '2.3.1');
+  assert.equal(avec.coupeProduction.checks[0].version, undefined);
+  const sans = JSON.parse(integrer(suiviReel, recu('coupe', 'production')).texte);
+  assert.equal(Object.hasOwn(sans.coupeProduction.delivery, 'version'), false);
+});
+
+test('un reçu déjà intégré sans version ne reçoit que son numéro', () => {
+  const premier = integrer(suiviReel, recu('rapport', 'production')).texte;
+  const relu = JSON.parse(premier);
+  relu.rapportProduction.status = 'validated_by_owner';
+  relu.rapportProduction.openItems = [];
+  const revu = `${JSON.stringify(relu, null, 2)}\n`;
+  const { texte, inchange } = integrer(revu, recu('rapport', 'production', { version: '2.5.1' }));
+  assert.equal(inchange, false);
+  const apres = JSON.parse(texte);
+  assert.deepEqual(apres.rapportProduction, { ...relu.rapportProduction, delivery: { ...relu.rapportProduction.delivery, version: '2.5.1' } });
+  assert.equal(integrer(texte, recu('rapport', 'production', { version: '2.5.1' })).inchange, true);
+  assert.equal(integrer(revu, recu('rapport', 'production', { version: '2.5.1', sourceSha: 'b'.repeat(40) })).inchange, true);
 });
 
 test('UNI : le reçu de préproduction est lié au lancement, au commit et à l’empreinte', () => {
