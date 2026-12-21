@@ -1,12 +1,12 @@
 {
-  "connect": "2.3.1",
-  "coupe": "2.3.1",
-  "drone": "2.2.1",
-  "passeport-immo": "2.2.1",
-  "projet": "2.3.1",
-  "rapport": "2.5.1",
-  "recherche": "2.2.1",
-  "saisie-unique": "2.2.1",
-  "thermo": "2.2.1",
-  "vision": "2.2.1"
+  "connect": "1.0.0",
+  "coupe": "1.0.0",
+  "drone": "1.0.0",
+  "passeport-immo": "1.0.0",
+  "projet": "1.0.0",
+  "rapport": "1.0.0",
+  "recherche": "1.0.0",
+  "saisie-unique": "1.0.0",
+  "thermo": "1.0.0",
+  "vision": "1.0.0"
 }
