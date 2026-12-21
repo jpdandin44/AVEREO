@@ -77,3 +77,12 @@ test('la vue d’ensemble montre les versions préprod et prod et renvoie le dé
  const summary=texts.join(' ');
  for(const text of ['Qualité du suivi','À relier','Pièces','PHASE','Versions, preuves et sources','2.3.1'])assert(summary.includes(text),text);
 });
+
+test('un site sans reçu affiche l’état daté du dernier constat, pas une version',async()=>{
+ const f=await componentContext(undefined),texts=[];
+ f.ctx.h=(type,props,...children)=>{if(typeof type==='function')return type({...props,children});for(const c of children.flat(Infinity))if(typeof c==='string'||typeof c==='number')texts.push(String(c));return{type,props,children};};
+ f.ctx.siteObservationBadge=reference=>reference?.state==='online'?{tone:'green',label:'En ligne au dernier constat',explanation:'',shape:'dot',observedAt:'2026-11-24T08:04:12Z'}:{tone:'gray',label:'État à vérifier',explanation:'',shape:'dot',observedAt:null};
+ f.ctx.apps=[{id:'tc-longages',name:'TC Longages',category:'Site',iterations:[],local:{status:'unknown'},github:null,unqualifiedDeliveries:[],environmentReferences:{preproduction:{},production:{state:'online'}}}];
+ vm.runInContext('DevelopmentPortfolio({applications:apps,onOpen:()=>{}});',f.ctx);
+ assert(texts.includes('en ligne · 24/11'));assert(texts.includes('à vérifier'));assert(!texts.includes('—'));
+});

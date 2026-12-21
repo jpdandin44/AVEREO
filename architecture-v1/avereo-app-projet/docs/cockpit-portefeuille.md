@@ -12,7 +12,7 @@ tags: [cockpit, portefeuille, versions, lecture-seule, local]
 
 ## 21 décembre — Vue d’ensemble resserrée et numéros de version
 
-Chaque carte montre la catégorie, le nom, un seul signal, les versions **Préprod** et **Prod**, la phase et la prochaine action du premier suivi, puis « Ouvrir le suivi ». Le numéro vient du reçu de livraison (`delivery.version`) ; sans numéro, les sept premiers caractères du commit livré s’affichent en gris, sans livraison, un tiret. La pastille garde la couleur et la forme des badges ci-dessous ; son libellé reste lu par les lecteurs d’écran et au survol. « Préprod en attente de prod » signale une préproduction plus récente que la production, avec un autre numéro ; le filtre du même nom les regroupe.
+Chaque carte montre la catégorie, le nom, un seul signal, les versions **Préprod** et **Prod**, la phase et la prochaine action du premier suivi, puis « Ouvrir le suivi ». Le numéro vient du reçu de livraison (`delivery.version`) ; sans numéro, les sept premiers caractères du commit livré s’affichent en gris, sans livraison, un tiret. Les sites sans reçu (Site AVEREO, TC Longages) affichent l’état du dernier constat HTTP et sa date (« en ligne · 24/11 »), jamais présenté comme une version. La pastille garde la couleur et la forme des badges ci-dessous ; son libellé reste lu par les lecteurs d’écran et au survol. « Préprod en attente de prod » signale une préproduction plus récente que la production, avec un autre numéro ; le filtre du même nom les regroupe.
 
 Les critères, pièces à relier, compteurs de suivis et de phases, ainsi que le volet « Versions, preuves et sources », sont passés dans le bloc « Qualité du suivi » en tête du suivi de l’application. Leurs calculs sont inchangés.
 

@@ -8,11 +8,14 @@ const phases=['Cadrage','Développement local','Préproduction','Mise en product
 const environments=[['preproduction','Préprod'],['production','Prod']];
 // Numéro de version du reçu ; à défaut, début du SHA livré (affiché en gris) ; sinon tiret.
 const versionOf=value=>value?.version||(value?.sourceSha||value?.artifactSha256||'').slice(0,7)||'—';
+// Sites sans reçu : état du dernier constat HTTP daté, jamais présenté comme une version.
+const siteStates={'Accès protégé':'protégée','Maintenance constatée':'maintenance','En ligne au dernier constat':'en ligne'};
+const siteState=status=>(siteStates[status.label]||'à vérifier')+(status.observedAt?' · '+new Date(status.observedAt).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'');
 const ahead=app=>!!app.preproduction&&versionOf(app.preproduction)!==versionOf(app.production)&&(Date.parse(app.preproduction.observedAt)||0)>(Date.parse(app.production?.observedAt)||0);
 function VersionChips({app}){
   return <div className="portfolio-versions">{environments.map(([environment,name])=>{
     const value=app[environment],status=app.environmentReferences?siteObservationBadge(app.environmentReferences[environment]):environmentBadge(environment,value,app.iterations);
-    return <span key={environment} className={'portfolio-version '+status.tone} title={status.label+' — '+status.explanation}><svg viewBox="0 0 16 16" aria-hidden="true">{status.shape==='triangle'?<path d="M8 1 15 14H1Z"/>:<circle cx="8" cy="8" r="5"/>}</svg>{name} <code className={value?.version?'':'portfolio-version-sha'}>{versionOf(value)}</code><span className="portfolio-sr"> — {status.label}</span></span>;
+    return <span key={environment} className={'portfolio-version '+status.tone} title={status.label+' — '+status.explanation}><svg viewBox="0 0 16 16" aria-hidden="true">{status.shape==='triangle'?<path d="M8 1 15 14H1Z"/>:<circle cx="8" cy="8" r="5"/>}</svg>{name} {app.environmentReferences?<span className="portfolio-site-state">{siteState(status)}</span>:<code className={value?.version?'':'portfolio-version-sha'}>{versionOf(value)}</code>}<span className="portfolio-sr"> — {status.label}</span></span>;
   })}{ahead(app)&&<span className="portfolio-ahead">↑ préprod en attente de prod</span>}</div>;
 }
 function StatusBadge({status}){
