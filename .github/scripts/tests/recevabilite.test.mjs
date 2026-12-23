@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { commitConforme, rapportMarkdown, resume, selection, verdicts } from '../recevabilite/campagne.mjs';
+import { aReprendre, commitConforme, delaiReprise, rapportMarkdown, resume, selection, verdicts } from '../recevabilite/campagne.mjs';
 import { verifierRecevabilite } from '../o2switch/verifier-promotion.mjs';
 
 const SHA = 'a'.repeat(40);
@@ -28,6 +28,19 @@ test('verdicts : une réserve ne bloque pas, un échec bloque, sans CONNECT tout
   assert.deepEqual(lignes.map((l) => [l.application, l.recevable]), [['connect', true], ['rapport', true], ['coupe', false]]);
   const sansSession = verdicts([{ application: 'connect', libelle: 'connexion', ok: false }, { application: 'thermo', libelle: 'x', ok: true }]);
   assert.ok(sansSession.every((l) => !l.recevable));
+});
+
+test('limitation de l\'hébergeur : 429 et 503 repris, Retry-After respecté et plafonné', () => {
+  assert.equal(aReprendre(429), true);
+  assert.equal(aReprendre(503), true);
+  assert.equal(aReprendre(404), false);
+  assert.equal(delaiReprise(0, '7'), 7000);
+  assert.equal(delaiReprise(0, '900'), 60000);
+  assert.deepEqual([0, 1, 2].map((e) => delaiReprise(e)), [5000, 10000, 20000]);
+});
+
+test('rapport de calibration sans commit attendu', () => {
+  assert.match(rapportMarkdown([], { commit: '', date: 'd' }), /Calibration : commit publié non vérifié/);
 });
 
 test('rapport lisible, sans adresse ni contenu long', () => {

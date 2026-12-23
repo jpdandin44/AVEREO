@@ -31,6 +31,8 @@ Une préproduction n'est recevable que si un compte de test peut se connecter et
 
 Une **réserve** est signalée sans bloquer. Un **échec** rend l'application non recevable. Si la connexion CONNECT échoue, aucune application n'est recevable.
 
+L'hébergeur limite le débit par adresse : la campagne marque une pause entre deux appels et reprend jusqu'à quatre fois une réponse 429 ou 503, en respectant `Retry-After`. Un refus persistant est signalé comme tel.
+
 Les données écrites portent la marque `RECETTE-AUTO` et sont supprimées en fin de contrôle, même en cas d'échec intermédiaire. Le rapport, sans identifiant ni contenu de page, reste 90 jours dans l'artefact `recevabilite-preproduction`.
 
 ## Compte de test et réglages
