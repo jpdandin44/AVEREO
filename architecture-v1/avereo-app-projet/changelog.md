@@ -5,12 +5,16 @@ title: Changelog de Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-12-11
+updated: 2026-12-21
 owner: jpdandin
 tags:
   - projet
   - changelog
 ---
+
+## 2026-12-21 — Vue d’ensemble du cockpit resserrée (2.4.0)
+
+Les cartes du cockpit affichent les numéros de version en préproduction et en production à côté du nom de l’application ; le détail qualité (critères, pièces, phases, sources) passe en tête du suivi de chaque application. [Lecture des cartes](docs/cockpit-portefeuille.md). Aucun calcul, droit ni livraison modifié.
 
 ## 2026-12-12 — Consignation automatique des versions livrées (2.1.0)
 

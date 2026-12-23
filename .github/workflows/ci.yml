@@ -236,6 +236,7 @@ jobs:
         run: |
           php architecture-v1/avereo-app-rapport/tests/light-building.php
           php architecture-v1/avereo-app-rapport/tests/rapport-modes.php
+          php architecture-v1/avereo-app-rapport/tests/light-hosts.php
           python3 architecture-v1/avereo-app-connect/backend/tests/light-http.py --package
           node --test architecture-v1/avereo-app-rapport/frontend/tests/rapport-light-*.test.mjs
 

@@ -186,8 +186,8 @@ paths:
       summary: Ouvrir une application au moyen d'un ticket CONNECT signe
       description: >-
         Le ticket est lié au code demandé. rapport-light ouvre la consultation du générateur Rapport
-        avec un droit nominatif indépendant. En préproduction, le serveur vérifie et signe aussi l’organisation
-        de recette configurée. Le lancement Light est désactivé en production. Le code rapport reste requis
+        avec un droit nominatif indépendant. En préproduction comme en production, le serveur vérifie et
+        signe aussi l’organisation configurée. Sans ce réglage, Light reste fermé. Le code rapport reste requis
         pour les dossiers et rga pour la carte autonome.
       parameters:
         - name: applicationCode

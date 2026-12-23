@@ -50,6 +50,15 @@ case "$application" in
       done
       ok "Light et RGA refusent les accès directs sans session"
     fi
+    # En production, Light répond 503 tant que sa configuration privée n'est pas posée, puis 403 sans session.
+    # Pas de reprise ici : ce 503 est un refus normal.
+    if [ "$application" = rapport ] && [ "$cible" = production ]; then
+      for route in light/ light/entry.php; do
+        code="$("${curl_strict[@]}" --retry 0 -o /dev/null -w '%{http_code}' "$site/$route")" || echec "entrée $route injoignable"
+        case "$code" in 403|503) ;; *) echec "$route répond $code sans session (403 ou 503 attendu)" ;; esac
+      done
+      ok "Light refuse les accès directs en production"
+    fi
     # Thermo, Drone, Recherche et Projet n'ont pas de sonde de santé : le secret de lancement ne se
     # vérifie qu'en ouvrant l'application depuis CONNECT, pendant la recette.
     case "$application" in rapport|coupe) ;; *) exit 0 ;; esac

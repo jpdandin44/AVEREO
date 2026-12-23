@@ -5,10 +5,14 @@ title: Évolutions CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-12-17
+updated: 2026-12-18
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 18 décembre — Lancement de Rapport Light en production (2.4.0, candidat)
+
+CONNECT peut signer le lancement de Light vers l’entrée de son propre environnement. Sans réglage dédié, la tuile reste absente. Aucune migration.
 
 ## 17 décembre — Rapport Light depuis CONNECT
 

@@ -5,6 +5,7 @@ import {relative,isAbsolute} from 'node:path';
 const exec=promisify(execFile);
 const sha=value=>typeof value==='string'&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(value)?value:null;
 const text=value=>typeof value==='string'?value:null;
+const semver=value=>typeof value==='string'&&/^\d+\.\d+\.\d+$/.test(value)?value:null;
 export function latestDeclaredDate(data){
   const values=[data.updatedAt,data.observedAt,data.updated,data.github?.observedAt,data.candidate?.observedAt,data.delivery?.observedAt,...(Array.isArray(data.checks)?data.checks.map(c=>c.observedAt):[])];
   return values.filter(v=>typeof v==='string'&&!Number.isNaN(Date.parse(v))).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
@@ -28,7 +29,7 @@ export function projectDevelopmentVersions(data,source){
   const declarations=[];
   // Une phase/CI réussie ne prouve pas une livraison. L'environnement est
   // explicitement qualifié dans le registre, jamais déduit d'un nom de domaine.
-  if(source.deliveryEnvironment&&['delivered','delivered_verified'].includes(d.status))declarations.push({environment:source.deliveryEnvironment,sourceSha:sha(d.sourceSha),artifactSha256:sha(d.artifactSha256),observedAt:text(d.observedAt),target:text(d.target),evidence:text(d.evidence),scope:'declared_lot_not_full_application'});
+  if(source.deliveryEnvironment&&['delivered','delivered_verified'].includes(d.status))declarations.push({environment:source.deliveryEnvironment,version:semver(d.version),sourceSha:sha(d.sourceSha),artifactSha256:sha(d.artifactSha256),observedAt:text(d.observedAt),target:text(d.target),evidence:text(d.evidence),scope:'declared_lot_not_full_application'});
   const m=data.preproduction?.deployment;
   if(source.deliveryAdapter==='missions-preproduction'&&source.deliveryEnvironment==='preproduction'&&m?.status==='installed_and_verified')declarations.push({environment:'preproduction',applicationIds:source.deliveryApplicationIds||[],sourceSha:sha(g.codeSourceSha),artifactSha256:sha(m.artifactSha256)||sha(data.preproduction.artifactSha256),observedAt:text(m.observedAt),target:'Lot Missions — cibles déclarées dans la source',evidence:text(m.evidence),scope:'declared_lot_not_full_application'});
   for(const declaration of declarations){

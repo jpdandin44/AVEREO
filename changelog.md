@@ -14,6 +14,10 @@ tags: [avereo, documentation, local]
 
 Sans utilisateur en production, les dix numéros de `versions.json` passent à 1.0.0. La [règle de version](architecture-v1/avereo-platform/docs/versionnage.md#remise-à-100-du-21-décembre-2026) décrit l'exception unique admise par la CI et conserve les anciens numéros. À fusionner après la mise en production du lot en cours ; les numéros 1.0.0 apparaîtront à la livraison suivante de chaque application.
 
+## 2026-12-21 — Numéro de version dans les reçus de livraison
+
+Le [reçu de livraison](docs/livraison-o2switch-ssh.md#reçu-de-livraison-et-suivi-du-cockpit) porte le numéro lu dans `versions.json` au commit livré, champ facultatif : les reçus antérieurs restent valables et le reprennent du dépôt local à l’intégration. Le cockpit Projet l’affiche sur ses cartes. Aucun changement du workflow de livraison ni du serveur.
+
 ## 2026-12-18 — Menu et versions des dix applications
 
 Le planning Projet charge le lien du [cockpit privé](architecture-v1/avereo-app-projet/docs/preproduction-developpements.md#entrée-du-planning) après contrôle des droits. Les [paquets](architecture-v1/avereo-platform/docs/versionnage.md) identifient le menu et la version de la page ouverte. Les tests couvrent un cache antérieur et UNI hors connexion. Recette hébergée à réaliser.
