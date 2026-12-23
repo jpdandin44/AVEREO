@@ -272,7 +272,8 @@ jobs:
     name: Recevabilité
     needs: [plan, publier]
     if: ${{ inputs.cible == 'preproduction' && needs.publier.result == 'success' }}
-    runs-on: ubuntu-latest
+    # Playwright 1.56.0 ne prend pas en charge Ubuntu 26.04 (ubuntu-latest) : même image que la CI UNI.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     environment: recette-preprod
     concurrency:
