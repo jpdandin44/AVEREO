@@ -309,9 +309,10 @@ while [ "$#" -gt 1 ]; do
 done
 case "$1" in
   */rga/carte.php) printf '%s' "${CARTE:-403}" ;;
-  */light/|*/rga/|*/entry.php) printf 403 ;;
+  */light/) printf '%s' "${LIGHT:-403}" ;;
+  */rga/|*/entry.php) printf 403 ;;
   */api/health.php) echo '{"authConfigured":true,"databaseConfigured":true}' ;;
-  https://rapport-preprod.avereo.fr/|https://uni-preprod.avereo.fr/|https://uni.avereo.fr/) printf 303 ;;
+  https://rapport-preprod.avereo.fr/|https://rapport.avereo.fr/|https://uni-preprod.avereo.fr/|https://uni.avereo.fr/) printf 303 ;;
   *) exit 1 ;;
 esac
 HTTP
@@ -320,6 +321,10 @@ public() { PATH="$T/https:$PATH" CARTE="$2" bash "$S/verifier-public.sh" "$1" pr
 verifier "Rapport : protection des entrées Light et RGA" 'public rapport 403 && grep -q "Light et RGA" "$T/https/test"'
 verifier "RGA : accès direct ouvert refusé" '! public rapport 200'
 verifier "UNI : retour CONNECT et refus sans ticket" 'public uni 403'
+public_production() { PATH="$T/https:$PATH" SUFFIXE='' LIGHT="$1" bash "$S/verifier-public.sh" rapport production > "$T/https/test" 2>&1; }
+verifier "Rapport en production : Light configuré refuse sans session" 'public_production 403 && grep -q "Light refuse" "$T/https/test"'
+verifier "Rapport en production : Light non configuré reste fermé" 'public_production 503'
+verifier "Rapport en production : Light ouvert sans session refusé" '! public_production 200'
 
 # 503 passager juste après la publication : vrai curl, serveur local, délais réduits.
 cat > "$T/https/serveur.py" <<'PY'

@@ -5,7 +5,7 @@ title: Rapport Light — Recherche libre et contrôle du bâtiment
 status: active
 version: git
 created: 2026-12-16
-updated: 2026-12-17
+updated: 2026-12-18
 owner: jpdandin
 tags: [rapport, slh, bdnb, dpe, localisation, georisques, rga]
 ---
@@ -236,4 +236,16 @@ Retirer l’autorisation Light du compte de recette et vérifier la projection, 
 
 ## Mise en production
 
-Non engagée. Aucun déploiement, droit, abonnement ou changement de stockage.
+À partir de Rapport 2.6.0 et CONNECT 2.4.0, Light accepte aussi `rapport.avereo.fr`. La livraison ne l’ouvre pas : sans configuration privée de production, `/light/` répond 503 et la tuile reste absente. L’ouverture est une opération distincte, soumise à accord.
+
+Chaque environnement est cloisonné par le [garde de Rapport](../frontend/public/light/guard.php) et par [CONNECT](../../avereo-app-connect/backend/src/Security/LightAccess.php). Une configuration de préproduction est refusée en production, et inversement. Le [test des hôtes](../tests/light-hosts.php) le vérifie sur le paquet.
+
+Avant d’ouvrir Light :
+
+1. Terminer la recette de préproduction, y compris les points ouverts sur les mentions légales, la politique de confidentialité et les CGU, encore signalées « à publier » dans la notice.
+2. Vérifier que la gestion des accès par compte est active dans CONNECT de production : `IDENTITY_ACCOUNT_PROVISIONING_URL`, `IDENTITY_ACCOUNT_PROVISIONING_SECRET` et `TRIAL_ACCESS_POLICY_FILE`, avec le pont correspondant sur le site AVEREO. Sans elle, le droit Light ne peut pas être attribué.
+3. Définir dans `connect-production/config.php` `RAPPORT_LIGHT_ORGANIZATION_ID`, `APP_LAUNCH_RAPPORT_LIGHT_URL` à `https://rapport.avereo.fr/light/entry.php` et une clé `APP_LAUNCH_RAPPORT_LIGHT_SECRET` nouvelle, différente de celle de préproduction.
+4. Créer `$HOME/.avereo/rapport/light.php` sur le modèle de la préproduction, avec le code de CONNECT de production et `LightAccess::production('/CHEMIN_PRIVE/connect-production/config.php')`.
+5. Sauvegarder la base CONNECT, ajouter `rapport-light` au catalogue avec l’adresse de production, d’abord en prévisualisation, puis attribuer le droit à un seul compte et rejouer la recette.
+
+Pour refermer Light, retirer `light.php`. Les dossiers et Rapport Full ne sont pas concernés.
