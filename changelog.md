@@ -10,6 +10,10 @@ owner: jpdandin
 tags: [avereo, documentation, local]
 ---
 
+## 2026-12-21 — Toutes les applications repartent de 1.0.0
+
+Sans utilisateur en production, les dix numéros de `versions.json` passent à 1.0.0. La [règle de version](architecture-v1/avereo-platform/docs/versionnage.md#remise-à-100-du-21-décembre-2026) décrit l'exception unique admise par la CI et conserve les anciens numéros. À fusionner après la mise en production du lot en cours ; les numéros 1.0.0 apparaîtront à la livraison suivante de chaque application.
+
 ## 2026-12-21 — Numéro de version dans les reçus de livraison
 
 Le [reçu de livraison](docs/livraison-o2switch-ssh.md#reçu-de-livraison-et-suivi-du-cockpit) porte le numéro lu dans `versions.json` au commit livré, champ facultatif : les reçus antérieurs restent valables et le reprennent du dépôt local à l’intégration. Le cockpit Projet l’affiche sur ses cartes. Aucun changement du workflow de livraison ni du serveur.

@@ -78,3 +78,15 @@ test('une application modifiée doit augmenter son numéro', () => {
   assert.match(problems([], { ...base, rapport: '2.1' }, base).join(), /numéro invalide/);
   assert.deepEqual(problems([source], base, null), []);
 });
+
+test('la remise à 1.0.0 est admise une seule fois, avec les anciens numéros exacts', () => {
+  const base = { connect: '2.3.1', rapport: '2.5.1' }, apres = { connect: '1.0.0', rapport: '1.0.0' };
+  const reset = { date: '2026-12-21', avant: { rapport: '2.5.1', connect: '2.3.1' } };
+  assert.deepEqual(problems([], apres, base, reset), []);
+  assert.match(problems([], apres, base).join(), /numéro en baisse/);
+  assert.match(problems([], apres, base, { ...reset, avant: { connect: '2.3.0', rapport: '2.5.1' } }).join(), /anciens numéros/);
+  assert.match(problems([], apres, base, { avant: reset.avant }).join(), /date/);
+  assert.match(problems([], { ...apres, rapport: '1.2.0' }, base, reset).join(), /rapport : la remise à zéro demande 1\.0\.0/);
+  assert.match(problems([], { connect: '1.0.0' }, base, reset).join(), /rapport : .*supprimé/);
+  assert.match(problems([], apres, apres, 'modifie').join(), /ne plus le modifier/);
+});
