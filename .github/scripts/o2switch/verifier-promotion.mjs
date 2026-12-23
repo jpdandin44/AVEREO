@@ -1,6 +1,7 @@
 // Production : retrouve le lancement du paquet ou du reçu privé UNI à promouvoir (sans
 // reconstruction), sur le même commit ou sur un commit antérieur après lequel seuls les suivis de
-// livraison ont changé. Sorties dans GITHUB_OUTPUT : run_id et source_sha (commit du paquet).
+// livraison ont changé. La campagne de recevabilité doit avoir validé cette préproduction.
+// Sorties dans GITHUB_OUTPUT : run_id et source_sha (commit du paquet).
 // Usage (GitHub Actions) : APPLICATION=rapport GH_TOKEN=… node verifier-promotion.mjs
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -113,11 +114,40 @@ export async function trouverPreproduction(repository, sha, application, token, 
   throw new Error(`Production refusée : ce commit doit avoir été livré avec succès en préproduction (${environnement}), ou n'en différer que par les suivis de livraison.${motif}`);
 }
 
+const CAMPAGNE = '.github/workflows/recevabilite-preprod.yml';
+
+/** Production refusée tant qu'une campagne de recevabilité réussie n'a pas validé la préproduction retenue :
+ *  celle du lot lui-même, ou une campagne lancée seule sur le même commit, après la livraison. */
+export async function verifierRecevabilite(repository, runId, sha, token, request = fetch) {
+  const lire = async (chemin) => {
+    const reponse = await request(`https://api.github.com/repos/${repository}/${chemin}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!reponse.ok) throw new Error(`Contrôle de recevabilité impossible : HTTP ${reponse.status}`);
+    return reponse.json();
+  };
+  const livraison = await lire(`actions/runs/${runId}`);
+  if (livraison.path === '.github/workflows/deploy-global-o2switch.yml') {
+    const { jobs = [] } = await lire(`actions/runs/${runId}/jobs?per_page=100`);
+    if (jobs.some((job) => job.name.startsWith('Recevabilité') && job.conclusion === 'success')) return;
+  }
+  const { workflow_runs: campagnes = [] } = await lire(
+    `actions/workflows/${CAMPAGNE.split('/').pop()}/runs?head_sha=${encodeURIComponent(sha)}&status=success&per_page=100`);
+  const valide = campagnes.some((c) => c.path === CAMPAGNE && c.head_sha === sha && c.conclusion === 'success'
+    && c.head_repository?.full_name === repository && !/calibration/i.test(c.display_title ?? '')
+    && Date.parse(c.created_at) >= Date.parse(livraison.created_at));
+  if (!valide) {
+    throw new Error(`Production refusée : aucune campagne de recevabilité réussie après la préproduction du commit ${sha.slice(0, 7)} (lancement ${runId}). Relancer la préproduction par lot, ou la campagne « Recevabilité de la préproduction » sur ce commit.`);
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const { runId, sha } = await trouverPreproduction(process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA,
       process.env.APPLICATION, process.env.GH_TOKEN);
-    console.log(`Préproduction qualifiée : lancement ${runId}, commit ${sha}`);
+    await verifierRecevabilite(process.env.GITHUB_REPOSITORY, runId, sha, process.env.GH_TOKEN);
+    console.log(`Préproduction qualifiée et recevable : lancement ${runId}, commit ${sha}`);
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `run_id=${runId}\nsource_sha=${sha}\n`);
   } catch (error) {
     console.error(error.message);

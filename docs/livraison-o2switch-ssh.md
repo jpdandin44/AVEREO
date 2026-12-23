@@ -5,7 +5,7 @@ title: Livraison O2Switch par SSH — applications AVEREO et module Drupal
 status: active
 version: git
 created: 2026-12-01
-updated: 2026-12-18
+updated: 2026-12-23
 owner: jpdandin
 tags: [avereo, deploiement, o2switch, securite]
 ---
@@ -71,13 +71,14 @@ Ouvrir **Actions → Livraison AVEREO Global**, choisir la branche revue, puis c
 4. Une seule tâche contrôle toutes les applications sur le serveur : racine du site, configuration privée, empreinte du paquet ou du candidat UNI, suppressions et pertes de réglages. Toutes les anomalies sont listées. S'il y en a une, rien n'est publié.
 5. Elle publie ensuite dans l'ordre CONNECT → Coupe → Passeport Immo → Rapport (Full, Light et RGA) → Thermo → Drone → Recherche → Projet → Vision → UNI. Chaque application est sauvegardée, publiée, puis contrôlée. Le premier échec arrête la suite ; les applications déjà livrées restent installées et gardent leur reçu.
 6. Le bilan nomme les applications à relancer. Conserver le numéro du lancement pour un éventuel retour individuel.
+7. En préproduction, la [campagne de recevabilité](recevabilite-preproduction.md) se lance ensuite d'elle-même sur les applications publiées, sans nouvelle approbation. Son verdict s'affiche dans le résumé du lancement.
 
 Une exception pour une suppression ou un remplacement se décide dans le workflow individuel de l'application, après examen de la simulation.
 
 **En production**, trois différences :
 
 - le lancement part de `main`, avec la phrase exacte `DEPLOYER LE LOT EN PRODUCTION` ;
-- aucun paquet n'est reconstruit : chacun vient d'une [préproduction réussie](#promotion-après-un-reçu). S'il en manque une seule, aucune approbation n'est demandée. UNI reprend le fichier installé en préproduction, avec la même empreinte ;
+- aucun paquet n'est reconstruit : chacun vient d'une [préproduction réussie](#promotion-après-un-reçu), validée par une [campagne de recevabilité](recevabilite-preproduction.md) réussie. S'il en manque une seule, aucune approbation n'est demandée. UNI reprend le fichier installé en préproduction, avec la même empreinte ;
 - les **migrations de CONNECT, Passeport Immo et Vision ne sont pas exécutées**. Les traiter et vérifier la sauvegarde de la base avant d'approuver.
 
 **Environnements `lot-preprod` et `lot-prod`, à créer une fois par le responsable** : les six secrets de la cible du [tableau des environnements](#32-github-settings--environments-settings--variables), un relecteur distinct, l'auto-approbation et le contournement administrateur interdits. `lot-prod` n'autorise que la branche `main`. Sans l'environnement de la cible, le lancement global s'arrête avant de construire.
@@ -244,6 +245,7 @@ La première simulation d'une cible installée à la main peut lister des suppre
 | `lot-preprod` | mêmes six noms, valeurs de préproduction | mêmes protections |
 | `lot-prod` | mêmes six noms, valeurs de production | mêmes protections et branche `main` exclusivement |
 | `<application>` | mêmes noms, valeurs de production à qualifier séparément | mêmes protections et branche `main` exclusivement |
+| `recette-preprod` | `RECETTE_IDENTIFIANT`, `RECETTE_MOT_DE_PASSE` : compte de test de la [campagne de recevabilité](recevabilite-preproduction.md) | aucun relecteur, branche `main` exclusivement |
 
 Les dix noms sont `connect`, `coupe`, `passeport-immo`, `rapport`, `thermo`, `drone`, `recherche`, `projet`, `vision` et `uni`. Contrôler l’origine des six secrets de chaque cible et la variable `O2SWITCH_HOST_KEY`. La présence d’un nom hérité du dépôt ne prouve ni l’autorisation de la clé SSH ni la conformité du compte. Vision conserve des accès séparés pour les migrations lorsqu’elles sont autorisées.
 

@@ -104,7 +104,7 @@ jobs:
           set -euo pipefail
           for script in .github/scripts/o2switch/*.sh .github/scripts/tests/o2switch-livraison.sh; do bash -n "$script"; done
           bash .github/scripts/tests/o2switch-livraison.sh
-          node --test .github/scripts/tests/o2switch-verifier-promotion.test.mjs .github/scripts/tests/o2switch-recu.test.mjs .github/scripts/tests/o2switch-global.test.mjs
+          node --test .github/scripts/tests/o2switch-verifier-promotion.test.mjs .github/scripts/tests/o2switch-recu.test.mjs .github/scripts/tests/o2switch-global.test.mjs .github/scripts/tests/recevabilite.test.mjs
           # All ten applications use the shared SSH model: no FTPS,
           # no cPanel password, no host key learned with ssh-keyscan.
           # Without explicit transmission, the reusable workflow sees no secret at all, not even its

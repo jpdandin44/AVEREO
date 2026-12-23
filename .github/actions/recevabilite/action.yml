@@ -1,0 +1,46 @@
+name: Campagne de recevabilité
+description: Connecte le compte de test à la préproduction et exerce les fonctions critiques.
+inputs:
+  applications:
+    description: Liste JSON des applications ; vide pour toutes
+    default: '[]'
+  commit:
+    description: Commit attendu sur les sites ; vide en calibration
+    default: ''
+  identifiant:
+    description: Identifiant du compte de test
+    required: true
+  mot-de-passe:
+    description: Mot de passe du compte de test
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: .github/scripts/recevabilite/package-lock.json
+    - shell: bash
+      working-directory: .github/scripts/recevabilite
+      run: |
+        npm ci --ignore-scripts
+        npx playwright install --with-deps chromium
+    - name: Exercer les fonctions critiques
+      shell: bash
+      working-directory: .github/scripts/recevabilite
+      env:
+        APPLICATIONS: ${{ inputs.applications }}
+        COMMIT_ATTENDU: ${{ inputs.commit }}
+        RECETTE_IDENTIFIANT: ${{ inputs.identifiant }}
+        RECETTE_MOT_DE_PASSE: ${{ inputs.mot-de-passe }}
+        SORTIE: ${{ runner.temp }}/recevabilite
+      run: node campagne.mjs
+    - name: Conserver le rapport
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: recevabilite-preproduction
+        path: ${{ runner.temp }}/recevabilite
+        if-no-files-found: ignore
+        retention-days: 90

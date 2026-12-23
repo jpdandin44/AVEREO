@@ -1,0 +1,38 @@
+name: Recevabilité de la préproduction
+run-name: Recevabilité de la préproduction${{ inputs.calibration && ' (calibration)' || '' }} - ${{ github.ref_name }}
+
+# Campagne seule, sur toutes les applications. La livraison globale en préproduction lance la
+# même campagne sur son lot. Un compte de test dédié se connecte et exerce les fonctions critiques ;
+# seules des données marquées RECETTE-AUTO sont écrites, puis effacées. Sans campagne réussie sur
+# le commit de la préproduction, la production est refusée (verifier-promotion.mjs).
+on:
+  workflow_dispatch:
+    inputs:
+      calibration:
+        description: Calibration - ne vérifie pas le commit publié et ne qualifie pas la production
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  campagne:
+    name: Campagne
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Environnement sans approbation, limité à main : il ne porte que le compte de test.
+    environment: recette-preprod
+    # Une seule campagne à la fois : elles partagent le compte de test.
+    concurrency:
+      group: recevabilite-preproduction
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/recevabilite
+        with:
+          commit: ${{ !inputs.calibration && github.sha || '' }}
+          identifiant: ${{ secrets.RECETTE_IDENTIFIANT }}
+          mot-de-passe: ${{ secrets.RECETTE_MOT_DE_PASSE }}
