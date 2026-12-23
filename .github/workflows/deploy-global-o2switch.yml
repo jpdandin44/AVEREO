@@ -264,3 +264,27 @@ jobs:
           BESOINS: ${{ toJSON(needs) }}
           RESULTATS: ${{ runner.temp }}/resultats
         run: node .github/scripts/o2switch/global.mjs bilan
+
+  # Préproduction seulement : campagne de recevabilité sur les sites tout juste livrés. Son succès
+  # conditionne la mise en production (verifier-promotion.mjs). Seul secret : le compte de test,
+  # porté par l'environnement recette-preprod, sans approbation supplémentaire.
+  recevabilite:
+    name: Recevabilité
+    needs: [plan, publier]
+    if: ${{ inputs.cible == 'preproduction' && needs.publier.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: recette-preprod
+    concurrency:
+      group: recevabilite-preproduction
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/recevabilite
+        with:
+          applications: ${{ needs.plan.outputs.applications }}
+          commit: ${{ github.sha }}
+          identifiant: ${{ secrets.RECETTE_IDENTIFIANT }}
+          mot-de-passe: ${{ secrets.RECETTE_MOT_DE_PASSE }}

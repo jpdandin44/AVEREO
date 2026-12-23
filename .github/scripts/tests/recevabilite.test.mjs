@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { commitConforme, rapportMarkdown, resume, selection, verdicts } from '../recevabilite/campagne.mjs';
+import { verifierRecevabilite } from '../o2switch/verifier-promotion.mjs';
+
+const SHA = 'a'.repeat(40);
+
+test('sélection : CONNECT toujours contrôlée, ordre de livraison, applications inconnues refusées', () => {
+  assert.deepEqual(selection('["vision","rapport"]'), ['connect', 'rapport', 'vision']);
+  assert.equal(selection('').length, 10);
+  assert.throws(() => selection('["inconnue"]'), /inconnue/);
+  assert.throws(() => selection('{"a":1}'), /liste JSON/);
+});
+
+test('commit publié comparé au commit attendu', () => {
+  assert.equal(commitConforme('aaaaaaa', SHA), true);
+  assert.equal(commitConforme('bbbbbbb', SHA), false);
+  assert.equal(commitConforme('', SHA), false);
+  assert.equal(commitConforme('aaa', SHA), false);
+});
+
+test('verdicts : une réserve ne bloque pas, un échec bloque, sans CONNECT tout est irrecevable', () => {
+  const lignes = verdicts([
+    { application: 'connect', libelle: 'connexion', ok: true },
+    { application: 'rapport', libelle: 'light', ok: false, avertissement: true },
+    { application: 'coupe', libelle: 'ouverture', ok: false },
+  ]);
+  assert.deepEqual(lignes.map((l) => [l.application, l.recevable]), [['connect', true], ['rapport', true], ['coupe', false]]);
+  const sansSession = verdicts([{ application: 'connect', libelle: 'connexion', ok: false }, { application: 'thermo', libelle: 'x', ok: true }]);
+  assert.ok(sansSession.every((l) => !l.recevable));
+});
+
+test('rapport lisible, sans adresse ni contenu long', () => {
+  const md = rapportMarkdown(verdicts([{ application: 'coupe', libelle: 'ouverture', ok: false, detail: 'HTTP 403' }]), { commit: SHA, date: 'd' });
+  assert.match(md, /non recevable/);
+  assert.match(md, /\| Coupe \| \*\*non recevable\*\* \| 0\/1 \| échec : ouverture \(HTTP 403\) \|/);
+  assert.equal(resume('refus pour jean.dupont+recette@gmail.com'), 'refus pour [adresse]');
+  assert.equal(resume('x'.repeat(500)).length, 160);
+});
+
+function api(routes) {
+  return async (url) => {
+    const chemin = new URL(url).pathname.replace('/repos/o/r/', '') + new URL(url).search;
+    const corps = Object.entries(routes).find(([cle]) => chemin.startsWith(cle))?.[1];
+    return corps === undefined ? { ok: false, status: 404, json: async () => ({}) } : { ok: true, status: 200, json: async () => corps };
+  };
+}
+const lot = { path: '.github/workflows/deploy-global-o2switch.yml', created_at: '2026-12-23T10:00:00Z' };
+const individuel = { path: '.github/workflows/deploy-rapport-o2switch.yml', created_at: '2026-12-23T10:00:00Z' };
+const campagne = (extra = {}) => ({ path: '.github/workflows/recevabilite-preprod.yml', head_sha: SHA, conclusion: 'success',
+  head_repository: { full_name: 'o/r' }, display_title: 'Recevabilité de la préproduction', created_at: '2026-12-23T11:00:00Z', ...extra });
+const verifier = (routes) => verifierRecevabilite('o/r', '9', SHA, 't', api(routes));
+const sansCampagne = { 'actions/workflows/recevabilite-preprod.yml/runs': { workflow_runs: [] } };
+
+test('recevabilité : le lot qualifié par sa propre campagne réussie', async () => {
+  await verifier({ 'actions/runs/9/jobs': { jobs: [{ name: 'Recevabilité / Campagne', conclusion: 'success' }] }, 'actions/runs/9': lot });
+});
+
+test('recevabilité : refusée si la campagne du lot a échoué ou n\'a pas eu lieu', async () => {
+  for (const jobs of [[{ name: 'Recevabilité / Campagne', conclusion: 'failure' }], [{ name: 'Bilan du lot', conclusion: 'success' }]]) {
+    await assert.rejects(verifier({ 'actions/runs/9/jobs': { jobs }, 'actions/runs/9': lot, ...sansCampagne }), /aucune campagne de recevabilité/);
+  }
+});
+
+test('recevabilité : une campagne seule, sur le même commit et après la livraison, suffit', async () => {
+  const avec = (c) => ({ 'actions/runs/9': individuel, 'actions/workflows/recevabilite-preprod.yml/runs': { workflow_runs: [c] } });
+  await verifier(avec(campagne()));
+  for (const refus of [campagne({ head_sha: 'b'.repeat(40) }), campagne({ created_at: '2026-12-23T09:00:00Z' }),
+    campagne({ display_title: 'Recevabilité de la préproduction (calibration)' }), campagne({ head_repository: { full_name: 'x/r' } })]) {
+    await assert.rejects(verifier(avec(refus)), /Production refusée/);
+  }
+});

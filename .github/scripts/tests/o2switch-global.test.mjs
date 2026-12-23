@@ -25,7 +25,10 @@ function condition(texte, job, { inputs = {}, needs = {}, annule = false }) {
 }
 
 test('livraison globale : une seule tâche protégée, donc une seule approbation, après tous les paquets', () => {
-  assert.equal(global.match(/^    environment:/gm).length, 1);
+  // Seul autre environnement : recette-preprod, sans approbation, réservé à la campagne de recevabilité.
+  assert.equal(global.match(/^    environment:/gm).length, 2);
+  assert.equal(global.match(/^    environment: recette-preprod$/gm).length, 1);
+  assert.match(bloc(global, 'recevabilite'), /^    environment: recette-preprod$/m);
   const publier = bloc(global, 'publier');
   assert.ok(publier.includes("environment:\n      name: ${{ inputs.cible == 'production' && 'lot-prod' || 'lot-preprod' }}\n"));
   // Sans « if », GitHub ignore la tâche si un paquet échoue ou si le lancement est annulé.
@@ -46,6 +49,16 @@ test('livraison globale : préproduction par défaut, secrets réservés à la t
   for (const job of ['plan', 'paquets', 'recus', 'bilan']) assert.doesNotMatch(bloc(global, job), /secrets\./);
   // Dépôt public : seuls les reçus et l'état du lot deviennent des artefacts.
   assert.equal(global.match(/actions\/upload-artifact/g).length, 2);
+});
+
+test('recevabilité : préproduction publiée seulement, sans autre secret que le compte de test', () => {
+  const recevabilite = bloc(global, 'recevabilite');
+  for (const [inputs, publier, attendu] of [['preproduction', 'success', true], ['production', 'success', false],
+    ['preproduction', 'failure', false], ['preproduction', 'skipped', false]]) {
+    assert.equal(condition(global, 'recevabilite', { inputs: { cible: inputs }, needs: { publier: { result: publier } } }), attendu);
+  }
+  assert.deepEqual(recevabilite.match(/secrets\.[A-Z_]+/g), ['secrets.RECETTE_IDENTIFIANT', 'secrets.RECETTE_MOT_DE_PASSE']);
+  assert.match(recevabilite, /commit: \$\{\{ github\.sha \}\}\n/);
 });
 
 test('une publication à la fois par cible, lot et applications seules confondus, sans annulation', () => {

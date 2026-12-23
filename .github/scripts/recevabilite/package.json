@@ -1,0 +1,12 @@
+{
+  "name": "avereo-recevabilite",
+  "private": true,
+  "type": "module",
+  "description": "Campagne de recevabilité de la préproduction AVEREO",
+  "scripts": {
+    "test": "node --test ../tests/recevabilite.test.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.56.0"
+  }
+}
