@@ -47,12 +47,30 @@ const FORMATS = {
   lancement: new RegExp(`^https://github\\.com/${DEPOT}/actions/runs/[0-9]{1,20}$`),
   observedAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/,
 };
+// Numéro lu dans versions.json au commit livré. Facultatif : les reçus antérieurs n'en ont pas.
+const VERSION = /^\d+\.\d+\.\d+$/;
+const VERSIONS = 'architecture-v1/avereo-platform/data/versions.json';
+const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+
+// Version de l'application dans versions.json au commit donné, ou null si le commit ou le numéro est
+// introuvable (clone superficiel, application sans numéro) : aucune valeur n'est devinée.
+export function versionAuCommit(racine, sha, application) {
+  try {
+    const versions = JSON.parse(execFileSync('git', ['-C', racine, 'show', `${sha}:${VERSIONS}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    const version = versions[application === 'uni' ? 'saisie-unique' : application];
+    return typeof version === 'string' && VERSION.test(version) ? version : null;
+  } catch {
+    return null;
+  }
+}
 
 export function controler(recu) {
   const champs = Object.keys(FORMATS);
-  if (!recu || typeof recu !== 'object' || !isDeepStrictEqual(Object.keys(recu).sort(), [...champs].sort())) {
-    throw new Error(`Reçu invalide : champs attendus ${champs.join(', ')}.`);
+  const attendus = recu && Object.hasOwn(recu, 'version') ? [...champs, 'version'] : champs;
+  if (!recu || typeof recu !== 'object' || !isDeepStrictEqual(Object.keys(recu).sort(), [...attendus].sort())) {
+    throw new Error(`Reçu invalide : champs attendus ${champs.join(', ')} (version facultative).`);
   }
+  if (Object.hasOwn(recu, 'version') && (typeof recu.version !== 'string' || !VERSION.test(recu.version))) throw new Error('Reçu invalide : version.');
   for (const champ of champs) {
     if (typeof recu[champ] !== 'string' || !FORMATS[champ].test(recu[champ])) throw new Error(`Reçu invalide : ${champ}.`);
   }
@@ -69,20 +87,23 @@ export function verifierPromotionUni(recu, env) {
   }
 }
 
-export function produire(dossier, env, maintenant = new Date()) {
+export function produire(dossier, env, maintenant = new Date(), racine = RACINE) {
   const lire = (nom) => readFileSync(join(dossier, nom), 'utf8').trim();
+  const sourceSha = lire('source.txt');
+  const version = FORMATS.sourceSha.test(sourceSha) ? versionAuCommit(racine, sourceSha, env.APPLICATION) : null;
   return controler({
     application: env.APPLICATION,
     cible: env.CIBLE,
-    sourceSha: lire('source.txt'),
+    sourceSha,
     artifactSha256: lire('empreinte.txt'),
     lancement: `https://github.com/${DEPOT}/actions/runs/${env.GITHUB_RUN_ID}`,
     observedAt: maintenant.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    ...(version ? { version } : {}),
   });
 }
 
 function construireBloc(recu, ancien, prUrl) {
-  const { application, cible, sourceSha, artifactSha256, lancement, observedAt } = recu;
+  const { application, cible, sourceSha, artifactSha256, lancement, observedAt, version } = recu;
   const production = cible === 'production';
   const target = `https://${application}${production ? '' : '-preprod'}.avereo.fr/`;
   const run = lancement.split('/').pop();
@@ -96,7 +117,7 @@ function construireBloc(recu, ancien, prUrl) {
     status: 'installed_awaiting_human_review',
     updatedAt: observedAt.slice(0, 10),
     candidate: { sourceSha, artifactSha256 },
-    delivery: { status: 'delivered_verified', ...preuve },
+    delivery: { status: 'delivered_verified', ...preuve, ...(version ? { version } : {}) },
     checks: [{ id: `${application}-${cible}-run-${run}`, title: 'Publication par SSH et contrôles HTTPS publics réussis', kind: cible, status: 'passed', ...preuve }],
     ...(prUrl ? { github: { prUrl } } : {}),
     // Les points déjà notés sont gardés : seul le responsable retire ceux qui sont réglés.
@@ -113,11 +134,14 @@ export function integrer(texte, recu, prUrl = null) {
   let suite = texte.replace(/\r\n/g, '\n');
   const suivi = JSON.parse(suite);
   const ancien = suivi[cle];
-  if (ancien?.delivery?.evidence === recu.lancement) return { texte, cle, nouveau: false, inchange: true };
+  const memeLancement = ancien?.delivery?.evidence === recu.lancement;
+  // Même lancement déjà intégré : seul le numéro de version manquant peut être ajouté, le reste du
+  // bloc (statut, points ouverts relus par le responsable) n'est pas touché.
+  if (memeLancement && (ancien.delivery.version || !recu.version || ancien.delivery.sourceSha !== recu.sourceSha)) return { texte, cle, nouveau: false, inchange: true };
   if (Date.parse(ancien?.delivery?.observedAt) > Date.parse(recu.observedAt)) {
     throw new Error(`Reçu refusé : le bloc ${cle} décrit déjà une livraison plus récente.`);
   }
-  const bloc = construireBloc(recu, ancien, prUrl);
+  const bloc = memeLancement ? { ...ancien, delivery: { ...ancien.delivery, version: recu.version } } : construireBloc(recu, ancien, prUrl);
   const ecrit = `  "${cle}": ${JSON.stringify(bloc, null, 2).replace(/\n/g, '\n  ')}`;
   if (ancien) {
     const debut = suite.indexOf(`\n  "${cle}": {`);
@@ -166,7 +190,10 @@ function commandeProduire(dossier, sortie) {
 function commandeIntegrer(chemin, suivi) {
   const racine = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
   const fichier = suivi ?? join(racine, SUIVI);
-  const recu = controler(JSON.parse(readFileSync(chemin, 'utf8')));
+  const lu = controler(JSON.parse(readFileSync(chemin, 'utf8')));
+  // Un reçu sans numéro (antérieur, ou commit absent du clone de livraison) le reprend du dépôt local.
+  const version = lu.version ?? versionAuCommit(racine, lu.sourceSha, lu.application);
+  const recu = version ? { ...lu, version } : lu;
   const resultat = integrer(readFileSync(fichier, 'utf8'), recu, pullRequest(racine, recu.sourceSha));
   if (resultat.inchange) {
     console.log(`Rien à faire : le bloc ${resultat.cle} contient déjà ce lancement.`);

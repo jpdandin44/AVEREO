@@ -5,10 +5,14 @@ title: Changelog du dépôt AVEREO
 status: active
 version: git
 created: 2026-10-03
-updated: 2026-12-18
+updated: 2026-12-21
 owner: jpdandin
 tags: [avereo, documentation, local]
 ---
+
+## 2026-12-21 — Numéro de version dans les reçus de livraison
+
+Le [reçu de livraison](docs/livraison-o2switch-ssh.md#reçu-de-livraison-et-suivi-du-cockpit) porte le numéro lu dans `versions.json` au commit livré, champ facultatif : les reçus antérieurs restent valables et le reprennent du dépôt local à l’intégration. Le cockpit Projet l’affiche sur ses cartes. Aucun changement du workflow de livraison ni du serveur.
 
 ## 2026-12-18 — Menu et versions des dix applications
 

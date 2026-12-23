@@ -39,9 +39,9 @@ test('refus d’une séquence concurrente ou d’un second ajout du même suivi'
  assert.throws(()=>extendReferenceSnapshot(previous(),iteration(),catalogue(),{sequence:11}));const old=previous();old.iterations.push(iteration());assert.throws(()=>extendReferenceSnapshot(old,iteration(),catalogue(),{sequence:10}));const writable=iteration();writable.writable=true;assert.throws(()=>extendReferenceSnapshot(previous(),writable,catalogue(),{sequence:10}));
 });
 async function componentContext(clipboard){
- const source=(await readFile(new URL('../frontend/src/developments/DevelopmentPortfolio.jsx',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace('export function LocalFolder','function LocalFolder').replace('export default function DevelopmentPortfolio','function DevelopmentPortfolio');
+ const source=(await readFile(new URL('../frontend/src/developments/DevelopmentPortfolio.jsx',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace('export function LocalFolder','function LocalFolder').replace('export function ApplicationSummary','function ApplicationSummary').replace('export default function DevelopmentPortfolio','function DevelopmentPortfolio');
  const built=await transformWithEsbuild(source,'DevelopmentPortfolio.jsx',{loader:'jsx',jsxFactory:'h',jsxFragment:'Fragment'}),nodes=[],writes=[];
- const ctx={useState:initial=>[initial,v=>writes.push(v)],h:(type,props,...children)=>{const node={type,props,children};nodes.push(node);return node;},Fragment:'fragment',navigator:{clipboard},environmentBadge:()=>({}),applicationQuality,console};
+ const ctx={useState:initial=>[initial,v=>writes.push(v)],h:(type,props,...children)=>{const node={type,props,children};nodes.push(node);return node;},Fragment:'fragment',navigator:{clipboard},environmentBadge:()=>({}),siteObservationBadge:()=>({}),applicationQuality,console};
  vm.createContext(ctx);vm.runInContext(built.code,ctx);return{ctx,nodes,writes};
 }
 test('le bouton copie le chemin seul sans navigation ni exécution',async()=>{
@@ -60,4 +60,29 @@ test('le clone et l’ancienne archive ont des libellés distincts dans l’inte
 test('un refus asynchrone conserve la sélection après libération de currentTarget par React',async()=>{
  let selected=false;const event={currentTarget:{parentElement:{querySelector:()=>({focus(){},select(){selected=true;}})}}};
  const f=await componentContext({writeText:async()=>{await Promise.resolve();event.currentTarget=null;throw Error('refused');}});vm.runInContext(`LocalFolder({directory:'C:\\\\reference',label:'Sources'});`,f.ctx);await f.nodes.find(n=>n.type==='button').props.onClick(event);assert(selected);assert(f.writes.some(v=>v.includes('Chemin sélectionné')));
+});
+
+test('la vue d’ensemble montre les versions préprod et prod et renvoie le détail qualité au suivi',async()=>{
+ const f=await componentContext(undefined),texts=[];
+ // Rendu complet des sous-composants ; seul le texte affiché est comparé, pas les données passées en props.
+ f.ctx.h=(type,props,...children)=>{if(typeof type==='function')return type({...props,children});for(const c of children.flat(Infinity))if(typeof c==='string'||typeof c==='number')texts.push(String(c));return{type,props,children};};
+ f.ctx.environmentBadge=()=>({tone:'gray',label:'À qualifier',explanation:'',shape:'dot'});
+ f.ctx.apps=[{id:'coupe',name:'Coupe',category:'Application',iterations:[],local:{status:'unknown'},github:null,unqualifiedDeliveries:[],
+  preproduction:{version:'2.3.1',sourceSha:'a'.repeat(40),observedAt:'2026-12-20T10:00:00Z'},production:{sourceSha:'b'.repeat(40),observedAt:'2026-12-01T10:00:00Z'}}];
+ vm.runInContext('DevelopmentPortfolio({applications:apps,onOpen:()=>{}});',f.ctx);
+ const overview=texts.join(' ');
+ assert(overview.includes('2.3.1'));assert(texts.includes('bbbbbbb'));assert(!overview.includes('b'.repeat(8)));assert(overview.includes('préprod en attente de prod'));
+ for(const text of ['Versions, preuves et sources','À relier','PHASE','validés par décision','consultables'])assert(!overview.includes(text),text);
+ texts.length=0;vm.runInContext('ApplicationSummary({app:apps[0],iterations:[]});',f.ctx);
+ const summary=texts.join(' ');
+ for(const text of ['Qualité du suivi','À relier','Pièces','PHASE','Versions, preuves et sources','2.3.1'])assert(summary.includes(text),text);
+});
+
+test('un site sans reçu affiche l’état daté du dernier constat, pas une version',async()=>{
+ const f=await componentContext(undefined),texts=[];
+ f.ctx.h=(type,props,...children)=>{if(typeof type==='function')return type({...props,children});for(const c of children.flat(Infinity))if(typeof c==='string'||typeof c==='number')texts.push(String(c));return{type,props,children};};
+ f.ctx.siteObservationBadge=reference=>reference?.state==='online'?{tone:'green',label:'En ligne au dernier constat',explanation:'',shape:'dot',observedAt:'2026-11-24T08:04:12Z'}:{tone:'gray',label:'État à vérifier',explanation:'',shape:'dot',observedAt:null};
+ f.ctx.apps=[{id:'tc-longages',name:'TC Longages',category:'Site',iterations:[],local:{status:'unknown'},github:null,unqualifiedDeliveries:[],environmentReferences:{preproduction:{},production:{state:'online'}}}];
+ vm.runInContext('DevelopmentPortfolio({applications:apps,onOpen:()=>{}});',f.ctx);
+ assert(texts.includes('en ligne · 24/11'));assert(texts.includes('à vérifier'));assert(!texts.includes('—'));
 });

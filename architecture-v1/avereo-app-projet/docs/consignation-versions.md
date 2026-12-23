@@ -16,7 +16,7 @@ tags: [projet, cockpit, livraison, versions]
 
 ## Fonctionnement
 
-1. Une livraison réussie rédige son reçu (six champs contrôlés, voir `.github/scripts/o2switch/recu.mjs`).
+1. Une livraison réussie rédige son reçu (six champs contrôlés et le numéro de version facultatif, voir `.github/scripts/o2switch/recu.mjs`).
 2. Le workflow « Journal des livraisons » l'écrit sur la branche `suivi/recus` (`recus.json`, dernier reçu de chaque application et de chaque cible ; l'historique des commits garde les précédents). Il s'exécute depuis `main`, sans secret ni accès au serveur.
 3. Le publicateur du cockpit, déjà planifié toutes les cinq minutes, lit le suivi de `main`, les reçus et les fichiers `version.json` des sites. Il publie seulement si quelque chose a changé.
 

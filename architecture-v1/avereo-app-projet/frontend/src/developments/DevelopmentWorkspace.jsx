@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import './development.css';
-import DevelopmentPortfolio from './DevelopmentPortfolio.jsx';
+import DevelopmentPortfolio,{ApplicationSummary} from './DevelopmentPortfolio.jsx';
 import DevelopmentPatrimony from './DevelopmentPatrimony.jsx';
 import DevelopmentGantt from './DevelopmentGantt.jsx';
 import DevelopmentGithubInventory from './DevelopmentGithubInventory.jsx';
@@ -108,6 +108,7 @@ export default function DevelopmentWorkspace({hosted=false}={}){
     {state&&ganttOpen&&<DevelopmentGantt state={{...state,portfolio:projectApplications}} request={request} onAccessFailure={failure=>{sequence.current++;discard();setAccessFailure(failure.status);setError(failure.message);}} onOpen={openApplication}/>}
     {state&&patrimonyOpen&&!ganttOpen&&<DevelopmentPatrimony data={state.patrimony} applications={state.portfolio||[]} onOpen={openApplication}/>}
     {state&&overview&&!patrimonyOpen&&!ganttOpen&&!inventoryOpen&&<DevelopmentPortfolio applications={projects.main} historicalApplications={projects.history} iterations={state.iterations||[]} onOpen={openApplication}/>}
+    {state&&!overview&&!patrimonyOpen&&!ganttOpen&&!inventoryOpen&&selectedApplication&&<ApplicationSummary app={selectedApplication} iterations={state.iterations||[]}/>}
     {state&&!overview&&!patrimonyOpen&&!ganttOpen&&!inventoryOpen&&<div className="development-layout"><aside className="development-sources"><h2>Applications et itérations</h2><label>Application<select value={applicationId} onChange={e=>{const app=navigationApplications.find(a=>a.id===e.target.value);if(app)openApplication(app);else{setApplicationId('');setSelected('');}}}><option value="">Toutes les applications</option>{navigationApplications.map(app=><option key={app.id} value={app.id}>{app.name}</option>)}</select></label>{visibleIterations.map(item=><button key={item.id} disabled={busy||item.unavailable} aria-pressed={selected===item.id} onClick={()=>{setSelected(item.id);setPhase(item.currentPhase??1);}}><span>{item.application||'Source'}</span><strong>{item.title}</strong><small>{item.unavailable?'Source indisponible':item.currentPhase===null?'Phase à qualifier':item.phases[item.currentPhase]?.label}</small></button>)}{!visibleIterations.length&&<p>Aucun suivi qualifié pour cette application. Sa version locale reste visible dans la vue d’ensemble.</p>}</aside>
       <section className="development-detail">{detail?<>
         <div className="development-title"><h2>{detail.title}</h2><p>{detail.nextAction||'Prochaine action non renseignée.'}</p><small>Lu {new Date(detail.readAt).toLocaleString('fr-FR')} · Date GitHub déclarée dans la source {detail.githubObservedAt?new Date(detail.githubObservedAt).toLocaleString('fr-FR'):'non renseignée'}</small><details><summary>Version du candidat</summary><code>Source : {detail.candidate.sourceSha||'Non renseignée'}<br/>Artefact : {detail.candidate.artifactSha256||'Non renseigné'}<br/>Commit déclaré dans le suivi de PR : {detail.versions?.github.headSha||'Non renseigné'}</code></details></div>

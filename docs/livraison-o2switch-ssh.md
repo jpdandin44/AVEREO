@@ -150,7 +150,7 @@ Contrôler le refus d’une empreinte invalide, d’un candidat générique ou l
 
 ### Reçu de livraison et suivi du cockpit
 
-Le cockpit affiche le dernier lot **déclaré** dans `architecture-v1/avereo-platform/data/suivi-livraisons.json`, pas l'état des serveurs. Une livraison réussie rédige donc son reçu (`recu.mjs produire`) : application, cible, commit du paquet, empreinte, adresse du lancement et heure. Rien d'autre, et rien n'est lu sur le serveur. Le workflow n'écrit pas dans le dépôt.
+Le cockpit affiche le dernier lot **déclaré** dans `architecture-v1/avereo-platform/data/suivi-livraisons.json`, pas l'état des serveurs. Une livraison réussie rédige donc son reçu (`recu.mjs produire`) : application, cible, commit du paquet, empreinte, adresse du lancement et heure, plus le numéro de version lu dans `versions.json` à ce commit quand le clone de livraison le contient. Rien d'autre, et rien n'est lu sur le serveur. Le workflow n'écrit pas dans le dépôt.
 
 Pour l'intégrer, depuis une branche neuve à jour de `main` (le résumé du lancement donne les deux commandes avec le bon numéro) :
 
@@ -162,7 +162,7 @@ gh run download <lancement> -R jpdandin44/AVEREO -n recu-<application>-<cible> -
 node .github/scripts/o2switch/recu.mjs integrer ../recu-<lancement>/recu.json
 ```
 
-La commande remplace un seul bloc, fixe pour chaque application et chaque cible. Les points ouverts déjà notés sont conservés : retirer à la relecture ceux qui sont réglés. Un reçu plus ancien que le bloc est refusé. Ouvrir ensuite une PR qui ne modifie que le suivi, **sans entrée de changelog**. Après la fusion, l'envoi des suivis au cockpit reste manuel.
+La commande remplace un seul bloc, fixe pour chaque application et chaque cible. Les points ouverts déjà notés sont conservés : retirer à la relecture ceux qui sont réglés. Un reçu plus ancien que le bloc est refusé. Un reçu sans numéro de version le reprend du dépôt local, au commit livré ; réintégrer un reçu déjà intégré sans numéro ajoute seulement ce numéro, sans toucher au reste du bloc. Ouvrir ensuite une PR qui ne modifie que le suivi, **sans entrée de changelog**. Après la fusion, l'envoi des suivis au cockpit reste manuel.
 
 | Bloc | Application, cible | Registre privé du cockpit |
 |---|---|---|
