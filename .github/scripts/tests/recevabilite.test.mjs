@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aReprendre, commitConforme, delaiReprise, rapportMarkdown, resume, selection, verdicts } from '../recevabilite/campagne.mjs';
+import { aReprendre, commitConforme, delaiReprise, erreurRetour, rapportMarkdown, resume, selection, verdicts } from '../recevabilite/campagne.mjs';
 import { verifierRecevabilite } from '../o2switch/verifier-promotion.mjs';
 
 const SHA = 'a'.repeat(40);
@@ -37,6 +37,12 @@ test('limitation de l\'hébergeur : 429 et 503 repris, Retry-After respecté et 
   assert.equal(delaiReprise(0, '7'), 7000);
   assert.equal(delaiReprise(0, '900'), 60000);
   assert.deepEqual([0, 1, 2].map((e) => delaiReprise(e)), [5000, 10000, 20000]);
+});
+
+test('retour de connexion refusé par CONNECT : code lu dans l\'adresse, rien d\'autre', () => {
+  assert.equal(erreurRetour('https://connect-preprod.avereo.fr/?auth_error=INVALID_STATE'), 'INVALID_STATE');
+  assert.equal(erreurRetour('https://connect-preprod.avereo.fr/'), '');
+  assert.equal(erreurRetour('https://connect-preprod.avereo.fr/?auth_error=%3Cscript%3E'), 'code illisible');
 });
 
 test('rapport de calibration sans commit attendu', () => {
