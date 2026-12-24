@@ -27,6 +27,19 @@ export const APPLICATIONS = {
 
 export const site = (application) => `https://${application}-preprod.${DOMAINE}`;
 
+// L'hébergeur limite le débit par adresse (HTTP 429) : pause entre deux appels, reprises espacées.
+export const PAUSE_MS = 1500;
+export const REPRISES = 4;
+export const patienter = (ms) => new Promise((fin) => setTimeout(fin, ms));
+
+/** Délai avant reprise d'une réponse 429/503 : Retry-After s'il est donné (plafonné), sinon croissant. */
+export function delaiReprise(essai, retryAfter) {
+  const secondes = Number.parseInt(retryAfter ?? '', 10);
+  if (Number.isFinite(secondes) && secondes >= 0) return Math.min(secondes, 60) * 1000;
+  return 5000 * 2 ** essai;
+}
+export const aReprendre = (status) => status === 429 || status === 503;
+
 /** Liste des applications à contrôler, dans l'ordre de livraison ; CONNECT toujours en tête. */
 export function selection(brut) {
   let liste = [];
@@ -69,7 +82,7 @@ export function rapportMarkdown(lignes, contexte) {
       ? `**Préproduction recevable** : ${total} application(s) sur ${lignes.length}.`
       : `**Préproduction non recevable** : ${lignes.length - total} application(s) en échec sur ${lignes.length}. La production est refusée tant qu'une campagne réussie n'a pas validé ce commit.`,
     '',
-    `Commit attendu : \`${(contexte.commit || 'non vérifié').slice(0, 7)}\` · lancement du ${contexte.date}`,
+    `${contexte.commit ? `Commit attendu : \`${contexte.commit.slice(0, 7)}\`` : 'Calibration : commit publié non vérifié'} · lancement du ${contexte.date}`,
     '',
     '| Application | Verdict | Contrôles réussis | Détail des échecs ou réserves |',
     '| --- | --- | --- | --- |',
@@ -107,9 +120,28 @@ async function campagne({ applications, commit, identifiant, motDePasse, sortie 
     }
   }
   const lireJson = async (url) => {
-    const reponse = await page.request.get(url, { failOnStatusCode: false, timeout: 20000 });
-    if (!reponse.ok()) throw new Error(`HTTP ${reponse.status()}`);
-    return reponse.json();
+    for (let essai = 0; ; essai += 1) {
+      await patienter(PAUSE_MS);
+      const reponse = await page.request.get(url, { failOnStatusCode: false, timeout: 20000 });
+      if (aReprendre(reponse.status()) && essai < REPRISES) {
+        await patienter(delaiReprise(essai, reponse.headers()['retry-after']));
+        continue;
+      }
+      if (!reponse.ok()) throw new Error(`HTTP ${reponse.status()}${aReprendre(reponse.status()) ? ' après reprises (limitation de l\'hébergeur)' : ''}`);
+      return reponse.json();
+    }
+  };
+  // Navigation avec les mêmes reprises : une page refusée par l'hébergeur est rechargée plus tard.
+  const ouvrir = async (url, options) => {
+    for (let essai = 0; ; essai += 1) {
+      await patienter(PAUSE_MS);
+      const reponse = await page.goto(url, options);
+      if (reponse && aReprendre(reponse.status()) && essai < REPRISES) {
+        await patienter(delaiReprise(essai, reponse.headers()['retry-after']));
+        continue;
+      }
+      return reponse;
+    }
   };
   // Requête lancée depuis la page de l'application : même origine et mêmes cookies qu'un utilisateur.
   const appeler = (url, options = {}) => page.evaluate(async ([cible, opts]) => {
@@ -136,7 +168,11 @@ async function campagne({ applications, commit, identifiant, motDePasse, sortie 
     // 2. Connexion du compte de test, par le parcours réel CONNECT → Drupal → CONNECT.
     session = await controle('connect', 'connexion du compte de test', async () => {
       if (!identifiant || !motDePasse) throw new Error('secrets RECETTE_IDENTIFIANT ou RECETTE_MOT_DE_PASSE absents');
-      await page.goto(`${connect}/api/v1/auth/login`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      const accueil = await ouvrir(`${connect}/api/v1/auth/login`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      if (!accueil || accueil.status() >= 400) throw new Error(`page de connexion HTTP ${accueil?.status() ?? 'sans réponse'} sur ${new URL(page.url()).hostname}`);
+      if (!(await page.locator('#edit-name').count())) {
+        throw new Error(`formulaire de connexion absent sur ${new URL(page.url()).hostname} (page « ${resume(await page.title())} »)`);
+      }
       await page.locator('#edit-name').fill(identifiant);
       await page.locator('#edit-pass').fill(motDePasse);
       await Promise.all([page.waitForLoadState('domcontentloaded'), page.locator('#edit-submit').click()]);
@@ -172,7 +208,7 @@ async function campagne({ applications, commit, identifiant, motDePasse, sortie 
           if (!entree) throw new Error('absente du catalogue du compte de test (droit manquant)');
           if (!entree.available) throw new Error(`indisponible au catalogue (${entree.status})`);
           erreursPage.length = 0;
-          const reponse = await page.goto(`${connect}/api/v1/apps/${encodeURIComponent(code)}/launch`, { waitUntil: 'load', timeout: 45000 });
+          const reponse = await ouvrir(`${connect}/api/v1/apps/${encodeURIComponent(code)}/launch`, { waitUntil: 'load', timeout: 45000 });
           const arrivee = new URL(page.url());
           if (arrivee.hostname !== new URL(site(application)).hostname) throw new Error(`arrivée sur ${arrivee.hostname}`);
           if (!reponse || reponse.status() >= 400) throw new Error(`HTTP ${reponse?.status() ?? 'sans réponse'}`);
@@ -188,7 +224,7 @@ async function campagne({ applications, commit, identifiant, motDePasse, sortie 
     // 4. Déconnexion : la session de test ne reste pas ouverte.
     if (session) {
       await controle('connect', 'déconnexion', async () => {
-        await page.goto(connect, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await ouvrir(connect, { waitUntil: 'domcontentloaded', timeout: 30000 });
         const { csrfToken } = (await lireJson(`${connect}/api/v1/session`)).data ?? {};
         const reponse = await page.request.post(`${connect}/api/v1/auth/logout`, {
           headers: { 'X-CSRF-Token': csrfToken ?? '', Origin: connect }, failOnStatusCode: false,
@@ -210,7 +246,7 @@ async function campagne({ applications, commit, identifiant, motDePasse, sortie 
     let id = '';
     // Retour dans Rapport complet : Light et RGA ont leur propre session.
     const ouvert = await controle('rapport', 'retour dans Rapport pour les dossiers', async () => {
-      await page.goto(`${site('connect')}/api/v1/apps/rapport/launch`, { waitUntil: 'load', timeout: 45000 });
+      await ouvrir(`${site('connect')}/api/v1/apps/rapport/launch`, { waitUntil: 'load', timeout: 45000 });
       if (new URL(page.url()).hostname !== new URL(site('rapport')).hostname) throw new Error(`arrivée sur ${new URL(page.url()).hostname}`);
     });
     if (!ouvert) return;
