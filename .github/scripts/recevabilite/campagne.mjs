@@ -41,6 +41,20 @@ export function delaiReprise(essai, retryAfter) {
 export const aReprendre = (status) => status === 429 || status === 503;
 
 /** Code d'erreur que CONNECT place dans l'adresse quand il refuse un retour de connexion. */
+/** Étape du parcours de connexion, sans paramètre d'adresse (jetons, codes OAuth). */
+export function etape(adresse, status) {
+  const url = new URL(adresse);
+  return `${url.hostname.split('.')[0]}${url.pathname} ${status}`;
+}
+
+/** Code d'erreur d'une réponse JSON de CONNECT (`{"error":{"code":…}}`), sinon chaîne vide. */
+export function codeErreurJson(texte) {
+  try {
+    const code = JSON.parse(texte)?.error?.code ?? '';
+    return /^[A-Z0-9_]{1,64}$/.test(code) ? code : '';
+  } catch { return ''; }
+}
+
 export function erreurRetour(adresse) {
   const code = new URL(adresse).searchParams.get('auth_error') ?? '';
   return /^[A-Z0-9_]{1,64}$/.test(code) ? code : (code ? 'code illisible' : '');
@@ -103,7 +117,7 @@ export function rapportMarkdown(lignes, contexte) {
 
 // Les détails remontés ne doivent jamais contenir d'identifiant ni de contenu de page complet.
 export function resume(valeur) {
-  return String(valeur ?? '').replace(/\s+/g, ' ').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[adresse]').slice(0, 160);
+  return String(valeur ?? '').replace(/\s+/g, ' ').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[adresse]').slice(0, 400);
 }
 
 async function campagne({ applications, commit, identifiant, motDePasse, sortie }) {
@@ -181,17 +195,27 @@ async function campagne({ applications, commit, identifiant, motDePasse, sortie 
       }
       await page.locator('#edit-name').fill(identifiant);
       await page.locator('#edit-pass').fill(motDePasse);
+      // Parcours de la page principale après l'envoi : chaque adresse traversée et son code HTTP.
+      const parcours = [];
+      page.on('response', (reponse) => {
+        if (reponse.request().isNavigationRequest() && reponse.frame() === page.mainFrame()) parcours.push(etape(reponse.url(), reponse.status()));
+      });
+      const echec = async (motif) => {
+        const corps = await page.locator('body').innerText().catch(() => '');
+        const code = codeErreurJson(corps);
+        return new Error(`${motif}${code ? ` ; code CONNECT ${code}` : ''} ; parcours : ${parcours.slice(-6).join(' > ') || 'aucune navigation'}`);
+      };
       await Promise.all([page.waitForLoadState('domcontentloaded'), page.locator('#edit-submit').click()]);
       // Retour complet : le rappel /api/v1/auth/callback ouvre la session puis redirige vers l'accueil.
       const retour = (url) => url.hostname === new URL(connect).hostname && !url.pathname.startsWith('/api/v1/auth/');
       await page.waitForURL(retour, { timeout: 30000 }).catch(async () => {
-        const message = await page.locator('.messages--error, [role="alert"]').first().innerText().catch(() => '');
-        throw new Error(message ? `refus de connexion : ${message}` : `connexion non revenue sur CONNECT (${new URL(page.url()).hostname})`);
+        const message = await page.locator('.messages--error').first().innerText({ timeout: 2000 }).catch(() => '');
+        throw await echec(message ? `refus de connexion : ${message}` : 'connexion non revenue sur l\'accueil CONNECT');
       });
       const codeErreur = erreurRetour(page.url());
-      if (codeErreur) throw new Error(`CONNECT a refusé le retour de connexion : ${codeErreur}`);
+      if (codeErreur) throw await echec(`CONNECT a refusé le retour de connexion : ${codeErreur}`);
       const etat = await lireJson(`${connect}/api/v1/session`);
-      if (!etat.data?.authenticated) throw new Error(`session CONNECT non ouverte au retour sur ${new URL(page.url()).pathname}`);
+      if (!etat.data?.authenticated) throw await echec('session CONNECT non ouverte');
       if (!etat.data?.approved) throw new Error(`compte non approuvé (${etat.data?.accountStatus ?? 'statut inconnu'})`);
     });
 

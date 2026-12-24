@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aReprendre, commitConforme, delaiReprise, erreurRetour, rapportMarkdown, resume, selection, verdicts } from '../recevabilite/campagne.mjs';
+import { aReprendre, codeErreurJson, commitConforme, delaiReprise, erreurRetour, etape, rapportMarkdown, resume, selection, verdicts } from '../recevabilite/campagne.mjs';
 import { verifierRecevabilite } from '../o2switch/verifier-promotion.mjs';
 
 const SHA = 'a'.repeat(40);
@@ -45,6 +45,13 @@ test('retour de connexion refusé par CONNECT : code lu dans l\'adresse, rien d\
   assert.equal(erreurRetour('https://connect-preprod.avereo.fr/?auth_error=%3Cscript%3E'), 'code illisible');
 });
 
+test('parcours de connexion : adresse sans paramètres, code d\'erreur JSON de CONNECT', () => {
+  assert.equal(etape('https://connect-preprod.avereo.fr/api/v1/auth/callback?code=SECRET&state=X', 400), 'connect-preprod/api/v1/auth/callback 400');
+  assert.equal(codeErreurJson('{"error":{"code":"OAUTH_STATE_INVALID","message":"x"}}'), 'OAUTH_STATE_INVALID');
+  assert.equal(codeErreurJson('<html>'), '');
+  assert.equal(codeErreurJson('{"error":{"code":"<b>"}}'), '');
+});
+
 test('rapport de calibration sans commit attendu', () => {
   assert.match(rapportMarkdown([], { commit: '', date: 'd' }), /Calibration : commit publié non vérifié/);
 });
@@ -54,7 +61,7 @@ test('rapport lisible, sans adresse ni contenu long', () => {
   assert.match(md, /non recevable/);
   assert.match(md, /\| Coupe \| \*\*non recevable\*\* \| 0\/1 \| échec : ouverture \(HTTP 403\) \|/);
   assert.equal(resume('refus pour jean.dupont+recette@gmail.com'), 'refus pour [adresse]');
-  assert.equal(resume('x'.repeat(500)).length, 160);
+  assert.equal(resume('x'.repeat(500)).length, 400);
 });
 
 function api(routes) {
