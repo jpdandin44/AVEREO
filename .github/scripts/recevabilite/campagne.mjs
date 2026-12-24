@@ -40,6 +40,12 @@ export function delaiReprise(essai, retryAfter) {
 }
 export const aReprendre = (status) => status === 429 || status === 503;
 
+/** Code d'erreur que CONNECT place dans l'adresse quand il refuse un retour de connexion. */
+export function erreurRetour(adresse) {
+  const code = new URL(adresse).searchParams.get('auth_error') ?? '';
+  return /^[A-Z0-9_]{1,64}$/.test(code) ? code : (code ? 'code illisible' : '');
+}
+
 /** Liste des applications à contrôler, dans l'ordre de livraison ; CONNECT toujours en tête. */
 export function selection(brut) {
   let liste = [];
@@ -176,12 +182,16 @@ async function campagne({ applications, commit, identifiant, motDePasse, sortie 
       await page.locator('#edit-name').fill(identifiant);
       await page.locator('#edit-pass').fill(motDePasse);
       await Promise.all([page.waitForLoadState('domcontentloaded'), page.locator('#edit-submit').click()]);
-      await page.waitForURL((url) => url.hostname === new URL(connect).hostname, { timeout: 30000 }).catch(async () => {
+      // Retour complet : le rappel /api/v1/auth/callback ouvre la session puis redirige vers l'accueil.
+      const retour = (url) => url.hostname === new URL(connect).hostname && !url.pathname.startsWith('/api/v1/auth/');
+      await page.waitForURL(retour, { timeout: 30000 }).catch(async () => {
         const message = await page.locator('.messages--error, [role="alert"]').first().innerText().catch(() => '');
         throw new Error(message ? `refus de connexion : ${message}` : `connexion non revenue sur CONNECT (${new URL(page.url()).hostname})`);
       });
+      const codeErreur = erreurRetour(page.url());
+      if (codeErreur) throw new Error(`CONNECT a refusé le retour de connexion : ${codeErreur}`);
       const etat = await lireJson(`${connect}/api/v1/session`);
-      if (!etat.data?.authenticated) throw new Error('session CONNECT non ouverte');
+      if (!etat.data?.authenticated) throw new Error(`session CONNECT non ouverte au retour sur ${new URL(page.url()).pathname}`);
       if (!etat.data?.approved) throw new Error(`compte non approuvé (${etat.data?.accountStatus ?? 'statut inconnu'})`);
     });
 
