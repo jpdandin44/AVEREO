@@ -12,6 +12,8 @@ tags: [avereo, recette, preproduction, livraison]
 
 # Campagne de recevabilité de la préproduction
 
+> **Provisoire depuis le 25/12/2026 : la campagne ne bloque pas la production.** Lancée sur les machines de GitHub, elle est bridée par l'hébergeur. Elle tourne toujours et signale son verdict, mais la production repose sur la recette manuelle. Elle redeviendra bloquante à la bascule sur un VPS dédié (`RECEVABILITE_BLOQUANTE` à `true`, et retrait de `continue-on-error` dans la tâche Recevabilité).
+
 Une préproduction n'est recevable que si un compte de test peut se connecter et utiliser les fonctions critiques de chaque application. La campagne le vérifie automatiquement. **Sans campagne réussie sur le commit de la préproduction, la mise en production est refusée** avant toute approbation ([contrôle de promotion](../.github/scripts/o2switch/verifier-promotion.mjs)).
 
 ## Quand elle tourne

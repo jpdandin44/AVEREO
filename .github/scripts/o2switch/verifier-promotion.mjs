@@ -116,6 +116,11 @@ export async function trouverPreproduction(repository, sha, application, token, 
 
 const CAMPAGNE = '.github/workflows/recevabilite-preprod.yml';
 
+// PROVISOIRE (25/12/2026) : la campagne ne bloque pas la production tant qu'elle tourne sur les machines
+// de GitHub, que l'hébergeur bride. Repasser à true à la bascule sur le VPS (docs/recevabilite-preproduction.md),
+// en retirant aussi « continue-on-error » de la tâche Recevabilité de deploy-global-o2switch.yml.
+export const RECEVABILITE_BLOQUANTE = false;
+
 /** Production refusée tant qu'une campagne de recevabilité réussie n'a pas validé la préproduction retenue :
  *  celle du lot lui-même, ou une campagne lancée seule sur le même commit, après la livraison. */
 export async function verifierRecevabilite(repository, runId, sha, token, request = fetch) {
@@ -146,8 +151,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     const { runId, sha } = await trouverPreproduction(process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA,
       process.env.APPLICATION, process.env.GH_TOKEN);
-    await verifierRecevabilite(process.env.GITHUB_REPOSITORY, runId, sha, process.env.GH_TOKEN);
-    console.log(`Préproduction qualifiée et recevable : lancement ${runId}, commit ${sha}`);
+    try {
+      await verifierRecevabilite(process.env.GITHUB_REPOSITORY, runId, sha, process.env.GH_TOKEN);
+      console.log(`Préproduction qualifiée et recevable : lancement ${runId}, commit ${sha}`);
+    } catch (erreur) {
+      if (RECEVABILITE_BLOQUANTE) throw erreur;
+      console.log(`::warning title=Recevabilité non bloquante::${erreur.message} La production repose sur la recette manuelle.`);
+      console.log(`Préproduction qualifiée sans campagne réussie : lancement ${runId}, commit ${sha}`);
+    }
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `run_id=${runId}\nsource_sha=${sha}\n`);
   } catch (error) {
     console.error(error.message);
