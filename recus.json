@@ -91,6 +91,96 @@
       "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51769127171",
       "observedAt": "2026-12-25T11:35:31Z",
       "version": "1.0.0"
+    },
+    "connectProduction": {
+      "application": "connect",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "c828abf31d70be61b08b01b43680a9fd1bf1c29c300155d1be95bc7943919f9b",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:27:26Z",
+      "version": "1.0.0"
+    },
+    "coupeProduction": {
+      "application": "coupe",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "dd175566214aeae6a7dc83abe7c450b14c2a87c74fbd54262f73321f34d532ac",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:27:31Z",
+      "version": "1.0.0"
+    },
+    "passeportImmoProduction": {
+      "application": "passeport-immo",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "2910a6a886ac4a39460dc6b17122efb2a33f055abc0f59b0aeae3e0265d9df35",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:27:43Z",
+      "version": "1.0.0"
+    },
+    "rapportProduction": {
+      "application": "rapport",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "131365cbccb35d2c8153cc47dddeaf2d0df077910133f1b791eaeeb4ca42bf0b",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:27:59Z",
+      "version": "1.0.0"
+    },
+    "thermoProduction": {
+      "application": "thermo",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "b604566f07b9fea5ab2b92dd747c83ef211e9c475af69c059f0619a31c99fe27",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:28:08Z",
+      "version": "1.0.0"
+    },
+    "droneProduction": {
+      "application": "drone",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "cd1fd98674ce3ecd5019d764faa471298587ac555b7652ff427f0b35b40b596f",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:28:16Z",
+      "version": "1.0.0"
+    },
+    "rechercheProduction": {
+      "application": "recherche",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "a365a2c01a039c3e9dda2469d75d3a24df7903b1e63175f894f737671a16e685",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:28:24Z",
+      "version": "1.0.0"
+    },
+    "projetProduction": {
+      "application": "projet",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "012cd10217e6442dc4b3e32c67a648eeb0e47a0c8da2eca6e00519534df26732",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:28:31Z",
+      "version": "1.0.0"
+    },
+    "visionProduction": {
+      "application": "vision",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "a194e1e1a3e73e2b126fe80163df2c92ca533685954113eea09bd93daf17e30f",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:28:42Z",
+      "version": "1.0.0"
+    },
+    "uniProduction": {
+      "application": "uni",
+      "cible": "production",
+      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
+      "artifactSha256": "830326d99b57575c5a297e2bb70f0fa5a23ef5b8965cfb220bacb92ded4ea131",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51849206374",
+      "observedAt": "2026-12-25T21:28:45Z",
+      "version": "1.0.0"
     }
   }
 }
