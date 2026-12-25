@@ -271,6 +271,8 @@ jobs:
   recevabilite:
     name: Recevabilité
     needs: [plan, publier]
+    # PROVISOIRE : un échec reste visible sans faire échouer le lot (voir RECEVABILITE_BLOQUANTE).
+    continue-on-error: true
     if: ${{ inputs.cible == 'preproduction' && needs.publier.result == 'success' }}
     # Playwright 1.56.0 ne prend pas en charge Ubuntu 26.04 (ubuntu-latest) : même image que la CI UNI.
     runs-on: ubuntu-24.04

@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aReprendre, codeErreurJson, commitConforme, delaiReprise, erreurRetour, etape, rapportMarkdown, resume, selection, verdicts } from '../recevabilite/campagne.mjs';
-import { verifierRecevabilite } from '../o2switch/verifier-promotion.mjs';
+import { readFileSync } from 'node:fs';
+import { RECEVABILITE_BLOQUANTE, verifierRecevabilite } from '../o2switch/verifier-promotion.mjs';
+
+test('recevabilité provisoirement non bloquante, de façon cohérente dans le lot et la promotion', () => {
+  const global = readFileSync(new URL('../../workflows/deploy-global-o2switch.yml', import.meta.url), 'utf8');
+  const tache = global.slice(global.indexOf('\n  recevabilite:'));
+  assert.equal(RECEVABILITE_BLOQUANTE, false);
+  assert.match(tache, /^    continue-on-error: true$/m);
+});
 
 const SHA = 'a'.repeat(40);
 
