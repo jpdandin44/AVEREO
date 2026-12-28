@@ -68,10 +68,10 @@
     "projetPreproduction": {
       "application": "projet",
       "cible": "preproduction",
-      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
-      "artifactSha256": "012cd10217e6442dc4b3e32c67a648eeb0e47a0c8da2eca6e00519534df26732",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51769127171",
-      "observedAt": "2026-12-25T11:35:21Z",
+      "sourceSha": "58d5c1c909bc5bb088ae08b7e1ee3267118bd36d",
+      "artifactSha256": "25590f3dd5d43ca46d0a153ad9b58b2ec8bc3e89f2bb68c287c74f4c7dacdbbd",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/52352750453",
+      "observedAt": "2026-12-28T18:20:04Z",
       "version": "1.0.0"
     },
     "visionPreproduction": {
