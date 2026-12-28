@@ -5,13 +5,17 @@ title: Decisions structurantes de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-17
+updated: 2026-12-28
 owner: jpdandin
 tags:
   - rapport
   - decisions
   - architecture
 ---
+
+## 28 décembre — Conservation du visuel du Club
+
+Le dépôt est public et le kit graphique reste privé. Conserver le PNG approuvé séparément sur chaque site et vérifier son empreinte avant de le servir. Ce choix permet de livrer le même paquet avec ou sans le visuel. Un changement de fichier nécessite une nouvelle vérification du visuel et de son empreinte.
 
 ## 17 décembre — Rapport Light depuis CONNECT
 

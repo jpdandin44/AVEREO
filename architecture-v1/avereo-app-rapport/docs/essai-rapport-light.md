@@ -5,7 +5,7 @@ title: Rapport Light — Recherche libre et contrôle du bâtiment
 status: active
 version: git
 created: 2026-12-16
-updated: 2026-12-18
+updated: 2026-12-28
 owner: jpdandin
 tags: [rapport, slh, bdnb, dpe, localisation, georisques, rga]
 ---
@@ -183,6 +183,16 @@ Le mode distinct `connect` exige une configuration PHP privée hors dépôt indi
 - Depuis la racine de l’application, `php tests/rapport-modes.php` vérifie [22 cas synthétiques](../tests/rapport-modes.php), dont refus, révocation, droits cumulés, profils non gérés et droits sur une autre application. Les [tests du repère](../frontend/tests/rapport-light-building.test.mjs) couvrent les paramètres transmis et leur invalidation.
 - L’essai utilise des comptes fictifs. La configuration hébergée de l’entrée Light, l’organisation active, le retrait ciblé sur plusieurs appareils et l’isolation des brouillons sur un navigateur partagé restent à qualifier. Aucun compte réel modifié.
 
+<a id="logo-club"></a>
+## Logo du Club dans le paquet Rapport
+
+Le bandeau affiche le logo sur deux lignes « Le Club » et « SOIGNER L’HABITAT » sous l’identité AVEREO. Seule la variante `club-slh` reçue de la session le demande. Le fragment de l’URL reste sans effet dans le paquet hébergé.
+
+1. Après accord pour le site concerné, vérifier le réglage privé `club_slh` à `true`. Installer le fichier d’origine `logo-club.png` dans le même répertoire privé que le fichier `light.php` de ce site. Limiter sa lecture au service. Ne placer ni l’image ni le kit dans Git, le répertoire web ou le paquet de livraison.
+2. Le [contrôle du visuel](../frontend/public/light/guard.php) vérifie le PNG de 489 × 144 pixels et 7 280 octets par son empreinte. Un autre fichier, un lien symbolique ou une image inaccessible laisse le nom du Club en texte. Le [service du logo](../frontend/public/light/club.php) exige une session Light active.
+3. En local, le serveur d’aperçu utilise toujours `frontend/.cache/logo-club.png`. Pour tester le paquet PHP isolé, copier ce même fichier à côté du `light.php` temporaire de l’essai. Ouvrir Light depuis le portail membre. Contrôler le rendu et « Retour à CONNECT » à 320, 360 et 1 280 pixels. Tester le thème AVEREO sans logo secondaire, la perte de session et le repli texte.
+4. Le [test PHP](../tests/light-hosts.php) vérifie l’isolement des deux sites et le refus d’un fichier différent. Avec le PNG disponible dans le cache d’essai, il contrôle aussi sa reconnaissance. Le [test navigateur](../tests/rapport-light-account.browser.mjs) simule le chargement, l’échec de l’image et le changement de variante.
+
 ## Préproduction
 
 La première installation conjointe de CONNECT 2.2.0 et Rapport 2.4.0 a permis un essai privé le 17 décembre. La tuile et le parcours de consultation ont été essayés, avec une réserve sur le compte et les informations légales. La [PR commune nº 259](https://github.com/jpdandin44/AVEREO/pull/259) intègre le correctif 2.4.1 à Rapport 2.5.0. Aucune livraison intermédiaire de 2.4.1 n’est prévue. Le [catalogue](../../avereo-platform/data/versions.json) donne les versions candidates pour chaque application. Conserver les réglages existants. La procédure d’installation conjointe ci-dessous concerne une première mise en place.
@@ -198,7 +208,7 @@ La première installation conjointe de CONNECT 2.2.0 et Rapport 2.4.0 a permis u
 
 1. Vérifier la branche et le même identifiant de commit avant chaque action manuelle, avec `cible=preproduction`. Livrer [Rapport](../../../.github/workflows/deploy-rapport-o2switch.yml) en premier. Vérifier Full et le refus de `/light/` sans configuration. Livrer ensuite [CONNECT](../../../.github/workflows/deploy-connect-o2switch.yml). Comparer les versions installées aux deux paquets et contrôler le portail existant. Ne pas changer la configuration Full pour tester Light.
 2. Dans la configuration privée `connect-preprod/config.php` hors site, vérifier `APP_ENV` à `preprod` ou `preproduction`, la base de recette et les réglages existants `IDENTITY_ACCOUNT_PROVISIONING_URL` et `IDENTITY_ACCOUNT_PROVISIONING_SECRET`. Contrôler le fichier privé partagé `TRIAL_ACCESS_POLICY_FILE` au format v1, lisible, sans lien symbolique et actualisable par CONNECT. Définir `RAPPORT_LIGHT_ORGANIZATION_ID` avec l’identifiant numérique vérifié et `APP_LAUNCH_RAPPORT_LIGHT_URL` à `https://rapport-preprod.avereo.fr/light/entry.php`. Générer hors dépôt une clé aléatoire `APP_LAUNCH_RAPPORT_LIGHT_SECRET` d’au moins 32 caractères, réservée à cette entrée.
-3. Préparer `$HOME/.avereo/rapport-preprod/light.php` hors site avec les chemins absolus constatés. Le répertoire `src` est voisin du répertoire `public` de CONNECT. Protéger ce fichier, vérifier que le sous-répertoire privé `light-nonces` sera accessible en écriture et que le fichier des accès est lisible. Le réglage facultatif `club_slh` ajoute la mention et les couleurs secondaires du Club sous l’identité AVEREO.
+3. Préparer `$HOME/.avereo/rapport-preprod/light.php` hors site avec les chemins absolus constatés. Le répertoire `src` est voisin du répertoire `public` de CONNECT. Protéger ce fichier, vérifier que le sous-répertoire privé `light-nonces` sera accessible en écriture et que le fichier des accès est lisible. Le réglage facultatif `club_slh` active les couleurs du Club et son [logo ou libellé](#logo-club).
 
 ```php
 <?php

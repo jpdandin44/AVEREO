@@ -5,13 +5,20 @@ title: API de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-17
+updated: 2026-12-28
 owner: jpdandin
 tags:
   - rapport
   - api
   - php
 ---
+
+<a id="logo-light"></a>
+## 28 décembre — Logo de Rapport Light
+
+La [session](../frontend/public/light/session.php) ajoute le booléen `clubLogo`. Sa valeur est vraie uniquement si le thème du Club est actif et le fichier conforme. Le chemin privé reste côté serveur.
+
+`GET /light/club.php` exige la session Light du site et renvoie le PNG autorisé avec `Cache-Control: no-store` et `Cross-Origin-Resource-Policy: same-origin`. Le serveur refuse une session non autorisée (403), une configuration absente (503) et une autre méthode (405 après autorisation). Si le visuel est indisponible ou désactivé, la réponse est 404. Aucun paramètre ne sélectionne de fichier.
 
 ## 17 décembre — Rapport Light depuis CONNECT
 

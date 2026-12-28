@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-18
+updated: 2026-12-28
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 28 décembre — Marque secondaire de Light
+
+La compilation de préproduction excluait le visuel de l’aperçu local. La [variante Club](essai-rapport-light.md#logo-club) du paquet prend maintenant en charge un PNG vérifié, disponible uniquement après le contrôle de session. Le [test navigateur](../tests/rapport-light-account.browser.mjs) emploie une image fictive.
 
 ## 18 décembre — Cache du menu
 

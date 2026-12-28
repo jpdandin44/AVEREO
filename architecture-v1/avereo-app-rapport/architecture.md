@@ -5,12 +5,16 @@ title: Architecture de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-17
+updated: 2026-12-28
 owner: jpdandin
 tags:
   - rapport
   - architecture
 ---
+
+## 28 décembre — Ressource privée de Light
+
+Le [composant Light](frontend/src/light/LightMode.jsx) reçoit la variante et la disponibilité du logo de la session. Le [point d’accès à l’image](frontend/public/light/club.php) applique le même contrôle d’accès que la consultation. La marque du Club reste hors du paquet public et du cache hors ligne de Full. Voir le [contrat](api/README.md#logo-light).
 
 ## 17 décembre — Rapport Light depuis CONNECT
 
