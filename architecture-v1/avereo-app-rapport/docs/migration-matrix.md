@@ -5,13 +5,17 @@ title: Matrice de migration fonctionnelle
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-17
+updated: 2026-12-28
 owner: jpdandin
 tags:
   - rapport
   - migration
   - fonctionnalites
 ---
+
+## 28 décembre — Logo du Club
+
+Aucune migration de données. Le [fichier facultatif](essai-rapport-light.md#logo-club) reste propre à chaque site. Pour revenir au libellé, mettre le PNG de côté dans le stockage privé et rouvrir Light. Le thème du Club et les accès sont conservés.
 
 ## 17 décembre — Accès au compte depuis Light
 

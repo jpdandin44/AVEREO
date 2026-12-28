@@ -87,7 +87,7 @@ function Visit({ sample }) {
   </div>;
 }
 
-function Masthead({ appearance, choose, onFull }) {
+function Masthead({ appearance, choose, onFull, clubLogo }) {
   const [unavailable, setUnavailable] = useState(false);
   return <header className="masthead">
     {choose && <div className="identity">
@@ -97,8 +97,9 @@ function Masthead({ appearance, choose, onFull }) {
     <div className="preview-tools">
       {onFull && <button type="button" onClick={onFull}>Rapport Full</button>}
       {appearance.secondary && <div className="club-mark">
-        {__CLUB_MARK_AVAILABLE__ && !unavailable
-          ? <img src="/light/club.png" alt={appearance.secondary} onError={() => setUnavailable(true)}/>
+        {clubLogo && !unavailable
+          ? <img src={choose ? '/light/club.png' : '/light/club.php'} width="489" height="144"
+              alt={appearance.secondary} onError={() => setUnavailable(true)}/>
           : <span>{appearance.secondary}</span>}
       </div>}
       {!choose && <a className="back-connect" href="/light/exit.php">Retour à CONNECT</a>}
@@ -111,24 +112,26 @@ function Masthead({ appearance, choose, onFull }) {
   </header>;
 }
 
-export default function LightMode({ onFull, hostedAppearance, portal }) {
+export default function LightMode({ onFull, hostedAppearance, portal, clubLogo }) {
   const hosted = import.meta.env.MODE !== 'rapport-local';
-  const [appearance, setAppearance] = useState(() => previewAppearance(hosted ? '#' + hostedAppearance : location.hash));
+  const [preview, setPreview] = useState(() => previewAppearance(hosted ? '' : location.hash));
+  const appearance = hosted ? previewAppearance('#' + hostedAppearance) : preview;
   useEffect(() => {
     if (hosted) return;
-    const sync = () => setAppearance(previewAppearance(location.hash));
+    const sync = () => setPreview(previewAppearance(location.hash));
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, []);
   const choose = id => {
     const next = previewAppearance('#' + id);
     history.replaceState(null, '', next.secondary ? '#' + next.id : location.pathname);
-    setAppearance(next);
+    setPreview(next);
   };
   const [index, select] = useState(-1);
   const sample = data.cases[index];
   return <main className="light" data-appearance={appearance.id}>
-    <Masthead onFull={onFull} appearance={appearance} choose={hosted ? null : choose}/>
+    <Masthead onFull={onFull} appearance={appearance} choose={hosted ? null : choose}
+      clubLogo={hosted ? clubLogo : __CLUB_MARK_AVAILABLE__}/>
     <div className="row intro"><h1>Vérifier le bâtiment</h1>
       {!hosted && <nav aria-label="Mode de consultation">
         <button aria-pressed={index < 0} onClick={() => select(-1)}><MapPin size={18}/>Recherche libre</button>

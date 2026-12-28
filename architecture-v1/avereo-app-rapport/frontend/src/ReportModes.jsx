@@ -50,7 +50,7 @@ export default function ReportModes({ Full, hosted = false, deniedInfo }) {
     <button className="button secondary" onClick={() => refresh.current()}>Réessayer</button>{deniedInfo}</main>;
 
   if (hosted) return <React.Suspense fallback={<p>Ouverture de Rapport Light…</p>}>
-    <Light key={access.session} hostedAppearance={access.appearance} portal={access.portal} />
+    <Light key={access.session} hostedAppearance={access.appearance} clubLogo={access.clubLogo === true} portal={access.portal} />
   </React.Suspense>;
 
   const light = access.light === true ? () => refresh.current('light') : undefined;

@@ -5,12 +5,16 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-18
+updated: 2026-12-28
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 28 décembre — Rapport Light, logo du Club (1.1.0, candidat)
+
+La variante Club peut afficher le logo fourni dans le bandeau sous AVEREO. Le nom reste lisible si l’image est indisponible. Le [catalogue](../avereo-platform/data/versions.json) repart de 1.0.0 depuis la [remise à zéro du 21 décembre](../avereo-platform/docs/versionnage.md).
 
 ## 18 décembre — Rapport Light accepte le site de production (2.6.0, candidat)
 

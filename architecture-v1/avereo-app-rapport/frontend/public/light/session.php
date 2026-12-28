@@ -7,4 +7,5 @@ echo json_encode([
     'light' => true, 'full' => false, 'authorized' => true,
     'portal' => avereo_gate_portal($light),
     'appearance' => ($light['club_slh'] ?? false) === true ? 'club-slh' : 'avereo',
+    'clubLogo' => light_club_logo($light) !== null,
 ], JSON_THROW_ON_ERROR);

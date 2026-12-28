@@ -5,7 +5,7 @@ title: Feuille de route Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-17
+updated: 2026-12-28
 owner: jpdandin
 tags:
   - rapport
@@ -13,6 +13,10 @@ tags:
   - dette-technique
   - fonctionnalites
 ---
+
+## 28 décembre — Contrôles du candidat Light
+
+Le [contrôle local du logo](docs/essai-rapport-light.md#logo-club) couvre les deux variantes. En préproduction, après autorisation, vérifier le PNG du site, le retour au portail et la consultation sur ordinateur et téléphone. Rejouer les contrôles différés de la campagne précédente sur la version retenue.
 
 ## 17 décembre — Rapport Light depuis CONNECT
 

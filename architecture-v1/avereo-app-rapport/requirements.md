@@ -5,13 +5,17 @@ title: Exigences de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-17
+updated: 2026-12-28
 owner: jpdandin
 tags:
   - rapport
   - exigences
   - habitologie
 ---
+
+## 28 décembre — Identité du Club
+
+Garder AVEREO en tête. Dans la variante Club uniquement, présenter le visuel validé sur deux lignes à ses proportions d’origine, avec un nom accessible. Si l’image manque, conserver le nom en texte et la recherche utilisable. Vérifier également le retour à CONNECT sur téléphone.
 
 ## 17 décembre — Rapport Light depuis CONNECT
 

@@ -40,8 +40,21 @@ function light_config(): array
     return array_replace($config, [
         'connect_gate_cookie' => 'AVEREO_RAPPORT_LIGHT_' . $config['organization'],
         'connect_launch_nonce_directory' => dirname($private) . '/light-nonces',
+        'club_logo_path' => dirname($private) . '/logo-club.png',
         'connect_gate_session_seconds' => 1800,
     ]);
+}
+
+// Only the approved two-line Club PNG can leave the site's private directory.
+function light_club_logo(array $config): ?string
+{
+    if (($config['club_slh'] ?? false) !== true) return null;
+    $file = $config['club_logo_path'];
+    if (is_link($file) || !is_file($file) || !is_readable($file)) return null;
+    // Read one byte beyond the approved size to reject appended data.
+    $png = @file_get_contents($file, false, null, 0, 7280 + 1);
+    if ($png === false || hash('sha256', $png) !== 'cde9b1af1861945d61df4fdb7ef9ef77825f3bf0da0bf2000d6a891781e601da') return null;
+    return $png;
 }
 
 function light_require_access(array $config, array $identity): void

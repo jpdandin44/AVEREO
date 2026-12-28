@@ -5,13 +5,17 @@ title: Rapport AVEREO Pro
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-12-17
+updated: 2026-12-28
 owner: jpdandin
 tags:
   - rapport
   - application
   - connect
 ---
+
+## 28 décembre — Logo dans Rapport Light
+
+La variante Club affiche le logo secondaire « Le Club / SOIGNER L’HABITAT ». Voir la [mise en place du PNG privé](docs/essai-rapport-light.md#logo-club) et le contrôle du texte de secours.
 
 ## 17 décembre — Rapport Light depuis CONNECT
 
