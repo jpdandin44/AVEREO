@@ -81,7 +81,7 @@ collecter_site.cmd 5
 ## Règles
 
 - Les originaux ne sont jamais modifiés. Un document dont le chemin dépasse la limite d'Office est ouvert depuis une copie temporaire en lecture seule.
-- Tout est classé `RIGHTS_UNKNOWN` et `INTERNAL_ONLY`, selon la règle Collector : rien n'est réemployé dans un livrable client sans validation.
+- Tout est classé `INTERNAL_ONLY`, selon la règle Collector : rien n'est réemployé dans un livrable client sans validation. Les droits sont `RIGHTS_UNKNOWN` pour les documents des dossiers, et `INTERNAL_REFERENCE_ONLY` pour les contenus collectés sur un site.
 - Le serveur n'écoute que sur `127.0.0.1` et vérifie l'en-tête `Host`. Il ne sert que les fichiers inscrits dans l'index. Ouvrir un document dans son application exige un `POST` avec l'en-tête `X-Collector-Local`.
 
 ## Tests
