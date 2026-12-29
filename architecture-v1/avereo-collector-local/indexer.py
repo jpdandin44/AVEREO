@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS documents (
     passage_count INTEGER NOT NULL DEFAULT 0,
     rights TEXT NOT NULL DEFAULT 'RIGHTS_UNKNOWN',
     client TEXT NOT NULL DEFAULT 'INTERNAL_ONLY',
-    indexed_at TEXT NOT NULL
+    indexed_at TEXT NOT NULL,
+    url TEXT
 );
 CREATE INDEX IF NOT EXISTS documents_sha256 ON documents (sha256);
 CREATE VIRTUAL TABLE IF NOT EXISTS passages USING fts5 (
@@ -91,8 +92,11 @@ def connect(path):
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
-    if 'category' not in {row['name'] for row in conn.execute('PRAGMA table_info(documents)')}:
+    columns = {row['name'] for row in conn.execute('PRAGMA table_info(documents)')}
+    if 'category' not in columns:
         conn.execute("ALTER TABLE documents ADD COLUMN category TEXT NOT NULL DEFAULT ''")  # index du 29/09/2026
+    if 'url' not in columns:
+        conn.execute('ALTER TABLE documents ADD COLUMN url TEXT')  # adresse d'un document collecté sur un site
     return conn
 
 
@@ -209,7 +213,8 @@ def run(config, data_dir, log=_print):
     for source in config['sources']:
         for full, rel_path in walk(source['chemin']):
             files[short_path(full)] = (source, rel_path, full)
-    for row in conn.execute('SELECT id, path, source FROM documents').fetchall():
+    # Les documents collectés sur un site (url renseignée) ne viennent pas des dossiers : on n'y touche pas.
+    for row in conn.execute('SELECT id, path, source FROM documents WHERE url IS NULL').fetchall():
         if row['path'].partition(MEMBER_SEPARATOR)[0] not in files:
             _forget(conn, data_dir, row)
             stats['disparus'] += 1
