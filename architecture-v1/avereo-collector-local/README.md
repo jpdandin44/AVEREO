@@ -19,6 +19,7 @@ Le dossier des données est passé en paramètre et se trouve **hors du dépôt*
 | Élément | Rôle |
 |---|---|
 | `config.json` | Sources à indexer et exclusions (modèle : `config.exemple.json`) |
+| `sites.json` | Réglages des sites collectés (modèle : `sites.exemple.json`) |
 | `SYSTEM/index.sqlite` | Index SQLite (tables `documents`, `passages` en FTS5, `runs`) |
 | `01_FORMATIONS/<code>/RAW/*.md` | Texte extrait, un fichier Markdown par document, lisible sans l'outil |
 | `90_EXPORTS/rapport-indexation-AAAA-MM-JJ.md` | Rapport : état par formation, documents sans texte, échecs, exclus, formats non pris en charge, doublons |
@@ -50,6 +51,32 @@ Chaque source déclare :
 - `administratif` : motifs des documents administratifs (contrats, attestations…). Ils sont indexés mais masqués par défaut dans la recherche, qui propose une case pour les afficher. Leur texte n'est pas recopié dans `RAW`.
 
 Le module affiché est tiré du premier sous-dossier de la source.
+
+## Collecte d'un site de formation
+
+`collecter_site.py` lit un site avec l'accord de son éditeur, et range pages, fichiers et illustrations dans l'index.
+
+```bat
+collecter_site.cmd 5
+```
+
+- Les réglages du site sont dans `sites.json`, dans le dossier des données (modèle : `sites.exemple.json`) : `dossier` de rangement, `chemin` à lire, serveurs de `fichiers` autorisés et `paramètres` d'adresse qui désignent une leçon. Ils ne sont jamais versionnés.
+- La source doit être active dans la base (`sources.actif = 1`) et avoir une autorisation valide.
+- L'e-mail et le mot de passe sont demandés à l'écran. Sur accord, et seulement après une connexion réussie, ils sont gardés dans le coffre de Windows avec les noms à masquer. `collecter_site.cmd oublier` les efface. Un contrôle « êtes-vous humain » arrête la collecte.
+- Rythme : celui de la source pour les pages (2 par minute), 5 secondes entre deux fichiers ou images. `robots.txt` est respecté.
+- Les pages de compte, de messagerie, de quiz et les adresses à paramètres ne sont pas ouvertes, sauf celles qui désignent une leçon. Les vidéos sont signalées, pas téléchargées.
+- Les copies de pages sont nettoyées : sans scripts, menus, formulaires ni commentaires ; e-mails, téléphones et noms donnés sont masqués.
+- Un nouveau passage ne garde que les nouveautés et les changements. L'ancienne version d'un contenu reste sur le disque.
+- Arrêts : 2 Go pour le site, moins de 10 Go libres, 3 erreurs de suite, ou refus du site.
+- Le bilan (`90_EXPORTS/bilan-collecte-*.json`) ne contient ni titre, ni texte, ni adresse de page.
+
+## Copie en ligne d'un site collecté
+
+`envoyer_site.cmd` prépare une archive dans `90_EXPORTS/ENVOIS`, sans rien envoyer. `envoyer_site.cmd <alias SSH>` l'envoie ensuite, après confirmation, dans `~/private/collector-preprod` : dossier privé, hors des dossiers publiés.
+
+- La base envoyée est neuve et ne contient que la source du site : ni les autres formations, ni les chemins du poste.
+- L'empreinte de l'archive et celle de chaque fichier sont contrôlées sur le serveur avant de basculer le lien `actuel`. Les versions précédentes restent en place.
+- L'adresse du serveur et la clé restent dans la configuration SSH du poste, jamais dans ce dépôt public.
 
 ## Règles
 
