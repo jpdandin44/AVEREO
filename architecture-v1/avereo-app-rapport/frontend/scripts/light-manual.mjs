@@ -28,7 +28,7 @@ export function lightManual() {
   const source = read(guide).toString('utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
   const article = markdown.parse(source);
   if (!links.length || article.includes('<?')) throw new Error('Manuel Light invalide.');
-  const template = readFileSync(new URL('./manuel-light.php', import.meta.url), 'utf8');
+  const template = readFileSync(new URL('../public/light/manuel.php', import.meta.url), 'utf8');
   return template.replace('<!-- sommaire -->', () => links.join('\n'))
     .replace('<!-- manuel -->', () => article);
 }

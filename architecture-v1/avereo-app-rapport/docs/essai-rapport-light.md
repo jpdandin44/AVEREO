@@ -43,7 +43,9 @@ Le 17 décembre, les contrôles locaux couvrent le lancement, les refus et le re
 <a id="manuel-light"></a>
 ### Manuel utilisateur dans Mon compte
 
-Le candidat local 1.2.0 utilise l’emplacement `items` du [menu de Light](../frontend/src/light/LightAccount.jsx). La [construction](../frontend/scripts/build-light.mjs) génère `light/manuel.php` depuis le [manuel](manuel-utilisateur-light.md) et ses captures recadrées. Modifier cette source puis reconstruire le paquet avec `npm run build` dans `frontend/`. Conserver les illustrations sous `docs/illustrations/light/` et exclure les données de compte, les outils de développement et le visuel privé du Club. La [page protégée](../frontend/scripts/manuel-light.php) obtient ce visuel auprès de Light uniquement quand la variante et le fichier privé le permettent.
+Le candidat local 1.2.0 utilise l’emplacement `items` du [menu de Light](../frontend/src/light/LightAccount.jsx). La [construction](../frontend/scripts/build-light.mjs) génère `light/manuel.php` depuis le [manuel](manuel-utilisateur-light.md) et ses captures recadrées. Modifier cette source puis reconstruire le paquet avec `npm run build` dans `frontend/`. Conserver les illustrations sous `docs/illustrations/light/` et exclure les données de compte, les outils de développement et le visuel privé du Club. La [page protégée](../frontend/public/light/manuel.php) obtient ce visuel auprès de Light uniquement quand la variante et le fichier privé le permettent.
+
+Le [manifeste des entrées](../../avereo-platform/data/account-menu-applications.json) répertorie ce document dans `technicalPages`. Depuis la racine du dépôt, contrôler les sources avec `node .github/scripts/check-account-menu.mjs`, puis le paquet construit avec `node .github/scripts/check-account-menu.mjs rapport`.
 
 1. Utiliser le portail membre fictif décrit plus haut. Sans session Light, l’accès direct à `/light/manuel.php` doit être refusé.
 2. Saisir une adresse fictive sans envoyer la recherche. Ouvrir **Mon compte** puis **Manuel utilisateur**, au clavier et sur écran étroit. Vérifier l’ouverture dans un nouvel onglet du même site.

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/guard.php';
+// Le paquet de Light insère le sommaire et les illustrations à la construction.
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') light_reject(405);
 header('Content-Type: text/html; charset=utf-8');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
