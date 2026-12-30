@@ -5,12 +5,16 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-28
+updated: 2026-12-30
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 30 décembre — Manuel utilisateur de Rapport Light (1.2.0, candidat local)
+
+Le [manuel illustré](docs/manuel-utilisateur-light.md) est accessible depuis **Mon compte** dans Light. Ses sept rubriques et onze illustrations s’ouvrent dans un onglet séparé avec la session Light. L’exemple de Marseille distingue le point, le bâtiment et l’adresse. La nouvelle entrée laisse inchangés le menu commun, Rapport Full et RGA.
 
 ## 28 décembre — Rapport Light, logo du Club (1.1.0, candidat)
 

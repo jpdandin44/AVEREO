@@ -5,13 +5,17 @@ title: Matrice de migration fonctionnelle
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-28
+updated: 2026-12-30
 owner: jpdandin
 tags:
   - rapport
   - migration
   - fonctionnalites
 ---
+
+## 30 décembre — Manuel dans le menu de Light
+
+Le [manuel](essai-rapport-light.md#manuel-light) accompagne le paquet Rapport 1.2.0. Aucun changement de données, de droits ou de configuration privée. Un retour au paquet précédent rétablit le menu précédent. Le logo reste hors du répertoire de publication.
 
 ## 28 décembre — Logo du Club
 

@@ -6,10 +6,24 @@ import { createServer } from 'vite';
 import config from '../vite.config.js';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { lightManual } from '../scripts/light-manual.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = file => readFile(new URL(file, root), 'utf8');
 const portal = 'https://connect-preprod.avereo.fr';
+
+test('Le manuel Light est protégé, autonome et reprend les sept étapes illustrées', () => {
+  const manual = lightManual();
+  assert.ok(manual.startsWith('<?php'));
+  assert.match(manual.slice(0, manual.indexOf('<!doctype')), /require __DIR__ \. '\/guard\.php'/);
+  assert.match(manual, /light_club_logo\(\$light\) !== null[\s\S]*?src="club.php"/);
+  assert.doesNotMatch(manual, /https?:\/\/|(?:file|javascript):|<iframe|<object|token=|ticket=/i);
+  const chapters = [...manual.matchAll(/<h2 id="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(chapters.length, 7);
+  assert.deepEqual([...manual.matchAll(/<a href="#(etape-\d+)"/g)].map(match => match[1]), chapters);
+  assert.equal(manual.match(/<img src="data:image\/png;base64,iVBOR/g)?.length, 11);
+  assert.ok(manual.includes('Aucune étiquette attribuée'));
+});
 
 test('Un portail externe, une session incertaine ou des droits Full ne peuvent pas ouvrir Light', async () => {
   const { validLightSession } = await import('../src/light/lightSession.js');
@@ -53,6 +67,10 @@ test('Compte, information et limites restent distincts des fonctions de Full', a
   assert.match(html, /<avereo-account-menu [^>]*no-missions=""/);
   assert.ok(html.includes('portal="' + portal + '"'));
   assert.match(html, /preferences-app="rapport-light"/);
+  for (const view of [html, render('https://connect.avereo.fr', 'https://rapport.avereo.fr')]) {
+    assert.match(view, /slot="items" href="\/light\/manuel\.php" target="_blank" rel="noopener noreferrer"[^>]*>Manuel utilisateur<\/a>/);
+  }
+  assert.doesNotMatch(render(undefined), /manuel\.php/);
   assert.match(html, /logout-path="\/light\/exit\.php"/);
   assert.match(html, /slot="logout" href="\/light\/exit\.php">Se déconnecter de Light/);
   assert.doesNotMatch(html, /data-avereo-save|Mes projets|\/connect\/logout|\/api\/|\/rga\//);

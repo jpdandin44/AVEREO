@@ -67,6 +67,10 @@ test('Light sur ordinateur et mobile, compte et retrait de session sans requête
     const trigger = menu.getByRole('button', { name: /Mon compte/ });
     await trigger.press('Enter');
     await menu.locator('nav').waitFor();
+    const guide = menu.getByRole('link', {name:'Manuel utilisateur', exact:true});
+    assert.equal(await guide.isVisible(), true);
+    assert.equal(await guide.getAttribute('href'), '/light/manuel.php');
+    assert.equal(await guide.getAttribute('target'), '_blank');
     assert.equal(await menu.locator('.account').getAttribute('href'), portal + '/#profile');
     assert.equal(await menu.locator('.applications').getAttribute('href'), portal + '/');
     assert.equal(await menu.getByRole('link', {name:'Politique de confidentialité'}).count(), 1);
@@ -110,6 +114,7 @@ test('Light sur ordinateur et mobile, compte et retrait de session sans requête
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.getByRole('alert').waitFor();
     assert.equal(await page.locator('#address, avereo-account-menu').count(), 0);
+    assert.equal(await page.getByRole('link', {name:'Manuel utilisateur'}).count(), 0);
     assert.equal(await page.getByRole('link', { name: 'Mentions légales' }).isVisible(), true);
     assert.deepEqual(unexpected, []);
     await page.close();

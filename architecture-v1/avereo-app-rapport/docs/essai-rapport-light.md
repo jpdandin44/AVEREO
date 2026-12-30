@@ -5,12 +5,14 @@ title: Rapport Light — Recherche libre et contrôle du bâtiment
 status: active
 version: git
 created: 2026-12-16
-updated: 2026-12-28
+updated: 2026-12-30
 owner: jpdandin
 tags: [rapport, slh, bdnb, dpe, localisation, georisques, rga]
 ---
 
 # Vérifier le bâtiment à partir de l’adresse
+
+Pour effectuer une consultation depuis CONNECT, voir le [manuel utilisateur illustré](manuel-utilisateur-light.md). Le présent document décrit les essais techniques.
 
 ## Cadrage
 
@@ -37,6 +39,18 @@ python -B architecture-v1/avereo-app-connect/backend/tests/light-http.py --packa
 Ouvrir le [portail membre](http://127.0.0.1:5203/fixture/profiles-account?actor=2), puis **Rapport Light**. Utiliser un autre profil de navigateur pour [l’administration fictive](http://127.0.0.1:5203/fixture/profiles-account?actor=1). Le test utilise le paquet PHP réel de Rapport sur le port 5199 et des identités temporaires. Fermer le serveur après la revue. Les simulations sur les ports 5196 à 5198 et 5202 décrites ci-dessous restent disponibles séparément.
 
 Le 17 décembre, les contrôles locaux couvrent le lancement, les refus et le retrait sur le paquet, et la vérification d’organisation sur MariaDB. À Martres-Tolosane, le repère a permis de rapprocher le bâtiment RNB et la BDNB, sans DPE retourné. À Marseille, le point initial hors contour a laissé 57 DPE à l’adresse sans attribution au bâtiment. Ces observations dépendent de la date, de la position et des fournisseurs. Ne pas imposer ces nombres comme résultats attendus.
+
+<a id="manuel-light"></a>
+### Manuel utilisateur dans Mon compte
+
+Le candidat local 1.2.0 utilise l’emplacement `items` du [menu de Light](../frontend/src/light/LightAccount.jsx). La [construction](../frontend/scripts/build-light.mjs) génère `light/manuel.php` depuis le [manuel](manuel-utilisateur-light.md) et ses captures recadrées. Modifier cette source puis reconstruire le paquet avec `npm run build` dans `frontend/`. Conserver les illustrations sous `docs/illustrations/light/` et exclure les données de compte, les outils de développement et le visuel privé du Club. La [page protégée](../frontend/scripts/manuel-light.php) obtient ce visuel auprès de Light uniquement quand la variante et le fichier privé le permettent.
+
+1. Utiliser le portail membre fictif décrit plus haut. Sans session Light, l’accès direct à `/light/manuel.php` doit être refusé.
+2. Saisir une adresse fictive sans envoyer la recherche. Ouvrir **Mon compte** puis **Manuel utilisateur**, au clavier et sur écran étroit. Vérifier l’ouverture dans un nouvel onglet du même site.
+3. Vérifier les sept liens du sommaire, les onze agrandissements et la fermeture par **Fermer** ou **Échap**. Revenir à Light et retrouver la saisie.
+4. Se déconnecter de Light, puis demander de nouveau le manuel. Vérifier le refus et la continuité de CONNECT. Le guide ne doit pas être ajouté au cache hors ligne.
+
+Le [test du compte](../frontend/tests/rapport-light-account.test.mjs) vérifie le lien et le contenu généré. La vérification locale de cette entrée ne rouvre pas la recette visuelle de la version 1.1.0.
 
 ### Compte et informations de Light
 

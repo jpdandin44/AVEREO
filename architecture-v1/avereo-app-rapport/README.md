@@ -5,13 +5,17 @@ title: Rapport AVEREO Pro
 status: active
 version: git
 created: 2026-07-08
-updated: 2026-12-28
+updated: 2026-12-30
 owner: jpdandin
 tags:
   - rapport
   - application
   - connect
 ---
+
+## Utiliser Rapport Light
+
+Dans le candidat 1.2.0, ouvre **Mon compte** puis **Manuel utilisateur**. Le [guide illustré](docs/manuel-utilisateur-light.md) s’ouvre dans un nouvel onglet. Ferme cet onglet pour reprendre la recherche en cours. Le [contrôle de l’intégration](docs/essai-rapport-light.md#manuel-light) décrit les vérifications locales.
 
 ## 28 décembre — Logo dans Rapport Light
 
