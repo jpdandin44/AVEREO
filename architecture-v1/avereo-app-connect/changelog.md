@@ -12,7 +12,7 @@ tags: [connect, documentation, preproduction]
 
 ## 30 décembre — Accès Recherche par organisation (1.1.0, candidat)
 
-Ajout d'un adaptateur en lecture seule : Recherche vérifie à chaque appel les organisations qui ouvrent l'accès au compte. Aucune migration.
+Ajout d'un adaptateur en lecture seule : Recherche vérifie à chaque appel les organisations qui ouvrent l'accès au compte. Ajout de `bin/create-organization.php` pour créer une organisation supplémentaire. Aucune migration.
 
 ## 18 décembre — Lancement de Rapport Light en production (2.4.0, candidat)
 

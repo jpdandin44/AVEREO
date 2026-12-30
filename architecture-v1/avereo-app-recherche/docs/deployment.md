@@ -56,7 +56,6 @@ Prérequis : PHP du site avec `pdo_sqlite` (FTS5) et `mbstring` ; CONNECT du **m
 Ajouter à la configuration privée `~/.avereo/recherche-preprod/config.php` (ou `recherche/config.php`) :
 
 ```php
-require_once '/CHEMIN_CONNECT_PREPROD/src/autoload.php';
 return [
     // … réglages du sas déjà en place …
     'collector_data' => '/CHEMIN_PRIVE/collector-preprod/actuel',
@@ -65,9 +64,15 @@ return [
         ID_ORGANISATION_DU_CLUB => ['CODE_DE_LA_SOURCE'],
         ID_ORGANISATION_AVEREO => '*',
     ],
-    'collector_memberships' => \Avereo\Connect\Security\RechercheAccess::preproduction('/CHEMIN_PRIVE/connect-preprod/config.php'),
+    // CONNECT n'est chargé qu'au moment d'une recherche : s'il manque, seul l'onglet est touché.
+    'collector_memberships' => static function (int $compte, array $organisations): array {
+        require_once '/CHEMIN_CONNECT_PREPROD/src/autoload.php';
+        return \Avereo\Connect\Security\RechercheAccess::preproduction('/CHEMIN_PRIVE/connect-preprod/config.php')($compte, $organisations);
+    },
 ];
 ```
+
+Une organisation supplémentaire se crée avec [`create-organization.php`](../../avereo-app-connect/docs/administration-comptes.md#créer-une-organisation-supplémentaire), livré avec CONNECT.
 
 Règles appliquées par le serveur, à chaque recherche et à chaque ouverture de document :
 

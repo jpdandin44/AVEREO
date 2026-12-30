@@ -376,6 +376,7 @@ jobs:
           php bin/migrate.php --direction=up
           php tests/integration.php
           php tests/light-mysql.php
+          php tests/create-organization.php
           php tests/rga-registration.php
           php tests/account-administration-mysql.php
           ACCOUNT_ADMIN_MYSQL_TEMPORARY=true php tests/application-access-delegations.php

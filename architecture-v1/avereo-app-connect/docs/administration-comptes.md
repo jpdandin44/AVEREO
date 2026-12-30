@@ -5,7 +5,7 @@ title: Administration des comptes CONNECT
 status: active
 version: git
 created: 2026-11-02
-updated: 2026-12-17
+updated: 2026-12-30
 owner: jpdandin
 tags: [connect, comptes, essai]
 ---
@@ -174,6 +174,19 @@ répliqués dans Drupal : ils sont visibles et administrés dans CONNECT.
 
 La commande `bin/approve-pending-user.php` est conservée uniquement pour le
 premier owner, la reprise et les interventions d'urgence.
+
+## Créer une organisation supplémentaire
+
+Pour un club ou une entreprise cliente. Depuis le dossier CONNECT du serveur, `bin/create-organization.php` affiche d'abord un aperçu ; rien n'est écrit sans `--confirm`.
+
+```sh
+php bin/create-organization.php --config="$CONFIG" --organization-slug="$SLUG" \
+  --organization-name="$NOM" --applications=recherche --actor-subject="$SUBJECT"
+```
+
+L'opérateur, `owner` ou `admin` actif, devient propriétaire de la nouvelle organisation ; son compte appartient alors à plusieurs organisations. Une organisation existante n'est jamais modifiée. La création est journalisée.
+
+Les membres s'ajoutent ensuite par `bin/approve-pending-user.php` avec le même `--organization-slug`. **Avant d'approuver une demande, vérifier l'organisation** : l'écran ouvre la première organisation administrable, et un membre d'un club approuvé dans l'organisation AVEREO verrait toutes les sources de Recherche.
 
 ## Accès
 
