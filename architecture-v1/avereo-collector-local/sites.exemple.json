@@ -1,0 +1,9 @@
+{
+  "EXEMPLE_SITE": {
+    "dossier": "02_SITES/EXEMPLE",
+    "chemins": ["/formation/accueil/", "/formation/lecons/"],
+    "téléchargements": ["/formation/fichiers/"],
+    "fichiers": ["fichiers.example.org"],
+    "paramètres": ["idlecon"]
+  }
+}
