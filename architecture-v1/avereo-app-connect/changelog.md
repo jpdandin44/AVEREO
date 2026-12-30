@@ -5,10 +5,14 @@ title: Évolutions CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-12-18
+updated: 2026-12-30
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 30 décembre — Accès Recherche par organisation (1.1.0, candidat)
+
+Ajout d'un adaptateur en lecture seule : Recherche vérifie à chaque appel les organisations qui ouvrent l'accès au compte. Aucune migration.
 
 ## 18 décembre — Lancement de Rapport Light en production (2.4.0, candidat)
 

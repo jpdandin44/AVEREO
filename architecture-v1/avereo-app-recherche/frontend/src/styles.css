@@ -80,6 +80,10 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .b-auth { background: var(--accent); color: var(--accent-ink); }
 .conflict { font-size: 13px; background: var(--bad-soft); color: var(--bad); border-radius: 8px; padding: 8px 10px; }
 
+/* Formations */
+.collector .res h3 a { color: inherit; }
+.collector .actions { margin-top: 16px; }
+
 /* Boutons */
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .actions.center { justify-content: center; }
