@@ -7,6 +7,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 function AccountMenu({ portal, local, showTerms }) {
   return <avereo-account-menu portal={portal} no-save="" preprod-links="" app-name="Rapport Light"
     preferences-app="rapport-light" no-missions="" local-account="" logout-path="/light/exit.php">
+    <a slot="items" href="/light/manuel.php" {...external} title="Ouvrir le manuel dans un nouvel onglet">Manuel utilisateur</a>
     {local && <>
       <a slot="account" href={portal + '/#profile'} {...external}>Mon compte</a>
       <a slot="applications" href={portal + '/'} {...external}>Mes applications</a>

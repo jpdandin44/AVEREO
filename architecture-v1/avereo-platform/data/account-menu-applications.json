@@ -209,6 +209,7 @@
     "connect/backend/public/mentions-legales.html": "Document public de référence",
     "coupe/frontend/public/auth/callback/index.html": "Retour de connexion",
     "rapport/frontend/public/auth/callback/index.html": "Retour de connexion",
+    "rapport/frontend/public/light/manuel.php": "Manuel utilisateur illustré ouvert depuis Mon compte, protégé par la session Rapport Light",
     "rapport/frontend/public/rga/guard.php": "Page de refus du sas RGA",
     "rapport/frontend/public/rga/resume.php": "Transition vers la carte protégée",
     "rapport/data/rga/france.html": "Fond de carte de consultation RGA",

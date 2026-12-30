@@ -5,13 +5,17 @@ title: Audit de la source Rapport
 status: active
 version: git
 created: 2026-07-13
-updated: 2026-12-28
+updated: 2026-12-30
 owner: jpdandin
 tags:
   - rapport
   - audit
   - securite
 ---
+
+## 30 décembre — Manuel illustré de Light
+
+Le [générateur](../frontend/scripts/light-manual.mjs) transforme le Markdown du dépôt à la construction. Les captures PNG sont intégrées à la réponse protégée. La source privée du logo et les éditions HTML et PDF de travail restent hors du paquet. Le [contrôle de session existant](../frontend/public/light/guard.php) précède le contenu du manuel et interdit sa mise en cache. Le lien ne transmet ni adresse recherchée ni identifiant de session dans l’URL. Voir le [scénario de vérification](essai-rapport-light.md#manuel-light).
 
 ## 28 décembre — Marque secondaire de Light
 
