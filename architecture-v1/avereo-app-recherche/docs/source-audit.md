@@ -5,7 +5,7 @@ title: source-audit
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-12-17
+updated: 2026-12-30
 owner: jpdandin
 tags: [avereo, interface, fonctions-communes]
 ---
@@ -64,3 +64,7 @@ Les onglets métier et le retour vers CONNECT suivent le bandeau commun. [Modèl
 ## 10 décembre 2026 — Identité de société
 
 Écart volontaire de contenu imprimé : le profil commun [report-organization.json](../../avereo-platform/data/report-organization.json) reflète l’immatriculation du 19 novembre 2026. Les champs TVA et assurance restent vides et non imprimés. [Détail](../../avereo-platform/docs/identite-livrables.md).
+
+## 30 décembre — Onglet Formations
+
+Écart avec la V1 statique : `public/api/` lit la base de Collector sur le serveur. La recherche reprend `search.py` de Collector (mots, pluriels, tous les mots puis au moins un, classement). Voir [le déploiement](deployment.md#recherche-dans-les-formations-base-de-collector).

@@ -75,6 +75,7 @@ collecter_site.cmd 5
 `envoyer_site.cmd` montre ce qui serait envoyé, sans rien envoyer. `envoyer_site.cmd <alias SSH>` envoie les nouveautés, après confirmation, dans `~/private/collector-preprod` : dossier privé, hors des dossiers publiés.
 
 - La base envoyée est neuve et ne contient que la source du site : ni les autres formations, ni les chemins du poste.
+- La mention « Cette formation est accessible jusqu'au … » est retirée des pages et des extraits envoyés : elle concerne le compte qui a collecté. Les fichiers du poste ne changent pas.
 - Restent sur le poste : les documents déjà présents en local (doublons) et les chemins `non envoyés` de `sites.json`, avec les fichiers, images et liens trouvés sur leurs pages.
 - Sur le serveur, chaque fichier est gardé une seule fois, sous son empreinte, dans `objets/`. Une version (`versions/<date>/`) ne prend donc de la place que pour ses nouveautés.
 - Chaque lot et chaque version sont contrôlés par empreinte avant de basculer le lien `actuel`. Les versions précédentes restent en place. Un envoi interrompu reprend au lot suivant.

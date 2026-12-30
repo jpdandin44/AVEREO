@@ -175,6 +175,8 @@ jobs:
           python3 architecture-v1/avereo-app-rapport/tests/securite-http.py
           python3 architecture-v1/avereo-app-coupe/tests/securite-http.py
           php architecture-v1/avereo-platform/tests/connect-gate.php
+          php architecture-v1/avereo-app-connect/backend/tests/recherche-access.php
+          php architecture-v1/avereo-app-recherche/tests/collector-api.php
           node architecture-v1/avereo-app-passeport-immo/workflows/prepare-connect-gate.mjs
           for application in rapport rga coupe projet thermo drone passeport-immo recherche; do
             php architecture-v1/avereo-platform/tests/temporary-access.php "$application"
@@ -374,6 +376,7 @@ jobs:
           php bin/migrate.php --direction=up
           php tests/integration.php
           php tests/light-mysql.php
+          php tests/create-organization.php
           php tests/rga-registration.php
           php tests/account-administration-mysql.php
           ACCOUNT_ADMIN_MYSQL_TEMPORARY=true php tests/application-access-delegations.php

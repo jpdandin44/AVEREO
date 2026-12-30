@@ -4,7 +4,7 @@
 
 - Sous-domaine : `recherche.avereo.fr` (préproduction : `recherche-preprod.avereo.fr`)
 - Dossier recommandé : `~/public_html/recherche`
-- Contenu publié : `frontend/dist/`, c'est-à-dire la SPA, `index.php` et `connect/` (sas). Aucune donnée : le corpus reste dans le navigateur.
+- Contenu publié : `frontend/dist/`, c'est-à-dire la SPA, `index.php`, `connect/` (sas) et `api/` (recherche dans les formations). Aucune donnée dans le dossier publié : le corpus personnel reste dans le navigateur et la base de Collector reste hors du site.
 
 ## Prérequis (actions humaines)
 
@@ -46,3 +46,40 @@ Avant de lancer `rsync --delete`, archiver le contenu public précédent ; en ca
 ## Point d'attention
 
 Le corpus est stocké **par navigateur et par domaine** : la préproduction et la production ont des corpus distincts. Pour passer de l'un à l'autre, utiliser la sauvegarde et la restauration.
+
+## Recherche dans les formations (base de Collector)
+
+L'onglet **Formations** interroge la copie de la base envoyée par Collector (`envoyer_site`), hors du dossier web. Sans les réglages ci-dessous, l'onglet n'apparaît pas et le reste de l'application ne change pas.
+
+Prérequis : PHP du site avec `pdo_sqlite` (FTS5) et `mbstring` ; CONNECT du **même environnement** livré avec `RechercheAccess`, sur le même serveur.
+
+Ajouter à la configuration privée `~/.avereo/recherche-preprod/config.php` (ou `recherche/config.php`) :
+
+```php
+return [
+    // … réglages du sas déjà en place …
+    'collector_data' => '/CHEMIN_PRIVE/collector-preprod/actuel',
+    // Identifiant d'organisation CONNECT => codes des sources ouvertes, ou '*' pour toutes.
+    'collector_sources' => [
+        ID_ORGANISATION_DU_CLUB => ['CODE_DE_LA_SOURCE'],
+        ID_ORGANISATION_AVEREO => '*',
+    ],
+    // CONNECT n'est chargé qu'au moment d'une recherche : s'il manque, seul l'onglet est touché.
+    'collector_memberships' => static function (int $compte, array $organisations): array {
+        require_once '/CHEMIN_CONNECT_PREPROD/src/autoload.php';
+        return \Avereo\Connect\Security\RechercheAccess::preproduction('/CHEMIN_PRIVE/connect-preprod/config.php')($compte, $organisations);
+    },
+];
+```
+
+Une organisation supplémentaire se crée avec [`create-organization.php`](../../avereo-app-connect/docs/administration-comptes.md#créer-une-organisation-supplémentaire), livré avec CONNECT.
+
+Règles appliquées par le serveur, à chaque recherche et à chaque ouverture de document :
+
+- le compte voit les sources des organisations dont il est membre et qui ont Recherche ; une organisation absente de `collector_sources` ne voit rien ;
+- l'adhésion, le droit de l'organisation, l'accès individuel, les échéances et l'état du compte sont relus dans la base CONNECT, en lecture seule ;
+- les documents classés administratifs ne sont jamais servis.
+
+Limite : un retrait de Recherche par un **profil métier** (catalogue des profils) ne s'applique qu'à la fin de la session en cours.
+
+Les pages copiées d'un site s'affichent isolées, sans images ni scripts.

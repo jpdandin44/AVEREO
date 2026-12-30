@@ -29,6 +29,9 @@ from collecter_site import Stop, load_sites, pick_site
 REMOTE = 'private/collector-preprod'  # sous le dossier personnel du compte, hors des dossiers publiés
 BATCH = 200 * 1024 ** 2                # taille visée d'un lot : un envoi interrompu reprend au lot suivant
 SSH = ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=30']
+# Échéance de l'accès au site : elle concerne le compte qui a collecté, pas les lecteurs de la copie.
+ACCESS_END = re.compile(r"Cette formation est accessible jusqu['’]au\s*(?:<strong>\s*)?\d{1,2}(?:er)?\s+[^\W\d_]+\s+\d{4}"
+                        r'\s+à\s+\d{1,2}\s*h\s*\d{2}(?:\s*</strong>)?[ \t]*\n?')
 
 
 class Failure(Exception):
@@ -91,7 +94,7 @@ def export(data_dir, code, site, target):
                 insert('versions', row, chemin_brut=None if twin else attach(row['chemin_brut']))
             for row in origin.execute('SELECT text, title, context, doc_id, loc, page FROM passages WHERE doc_id = ? '
                                       'ORDER BY rowid', (doc['id'],)):
-                insert('passages', row)
+                insert('passages', row, text=ACCESS_END.sub('', row['text']))
         sent = {doc['id'] for doc in documents}
         for row in origin.execute('SELECT v.* FROM visuels v JOIN pages p ON p.id = v.page_id WHERE p.source_id = ? '
                                   'ORDER BY v.id', (source['id'],)):
@@ -110,6 +113,21 @@ def export(data_dir, code, site, target):
     return files
 
 
+def _without_access_date(files, workspace):
+    """Remplace les pages qui portent l'échéance par une copie sans elle ; renvoie leur nombre."""
+    cleaned = 0
+    for name, path in list(files.items()):
+        if not name.endswith('.html'):
+            continue
+        text, found = ACCESS_END.subn('', path.read_bytes().decode('utf-8', errors='surrogateescape'))
+        if found:
+            files[name] = workspace / 'nettoyees' / name
+            files[name].parent.mkdir(parents=True, exist_ok=True)
+            files[name].write_bytes(text.encode('utf-8', errors='surrogateescape'))
+            cleaned += 1
+    return cleaned
+
+
 def prepare(data_dir, workspace, code=None):
     """Base réduite et empreintes ; renvoie (fichiers, empreintes, bilan). Rien n'est écrit hors de `workspace`."""
     data_dir, workspace = Path(data_dir).resolve(), Path(workspace)
@@ -121,6 +139,7 @@ def prepare(data_dir, workspace, code=None):
     files = {**export(data_dir, code, sites[code], base), 'index.sqlite': base}
     if any(not re.fullmatch(r'[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+|index\.sqlite', name) for name in files):
         raise Failure('Nom de fichier inattendu : rien n’est envoyé.')
+    cleaned = _without_access_date(files, workspace)
     sums = {name: _digest(path) for name, path in sorted(files.items())}
     conn = sqlite3.connect(base)
     try:
@@ -130,7 +149,8 @@ def prepare(data_dir, workspace, code=None):
     finally:
         conn.close()
     return files, sums, {'fichiers': len(files), 'Mo': round(sum(p.stat().st_size for p in files.values()) / 1e6, 1),
-                         **counts, 'sources présentes': sources, 'chemins non envoyés': list(sites[code]['non envoyés'])}
+                         **counts, 'sources présentes': sources,
+                         'pages sans la date d’accès': cleaned, 'chemins non envoyés': list(sites[code]['non envoyés'])}
 
 
 def _digest(path):

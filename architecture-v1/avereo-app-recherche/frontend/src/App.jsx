@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import Toast from './components/Toast.jsx';
 import { useStore } from './hooks/useStore.js';
 import AddPage from './pages/AddPage.jsx';
+import CollectorPage from './pages/CollectorPage.jsx';
 import ImprovePage, { exportResearchBackup } from './pages/ImprovePage.jsx';
 import RegistryPage from './pages/RegistryPage.jsx';
 import ReviewPage from './pages/ReviewPage.jsx';
 import SearchPage from './pages/SearchPage.jsx';
+import { collectorCall } from './services/collector.js';
 
 const PAGES = [
+  { id: 'formations', label: 'Formations', Component: CollectorPage },
   { id: 'recherche', label: 'Rechercher', Component: SearchPage },
   { id: 'ajouter', label: 'Ajouter', Component: AddPage },
   { id: 'valider', label: 'À valider', Component: ReviewPage },
@@ -37,6 +40,15 @@ export default function App() {
     });
   }, []);
 
+  // Formations servies par le serveur : l'onglet n'apparaît que si le compte y a droit.
+  const [collector, setCollector] = useState(undefined);
+  useEffect(() => {
+    collectorCall({ action: 'etat' }).then(state => {
+      setCollector(state);
+      if (!window.location.hash) window.location.replace('#/formations');
+    }, () => setCollector(null));
+  }, []);
+
   useEffect(() => { useStore.getState().hydrate(); }, []);
   useEffect(() => {
     const onHash = () => { setRoute(parseHash()); window.scrollTo(0, 0); };
@@ -56,7 +68,7 @@ export default function App() {
       <div className="section-navigation">
         <nav className="tabs" aria-label="Sections">
           {portal && <a href={portal + '/'}>← CONNECT</a>}
-          {PAGES.map(p => (
+          {PAGES.filter(p => p.id !== 'formations' || collector).map(p => (
             <a key={p.id} href={`#/${p.id}`} aria-current={route.page === p.id ? 'page' : undefined}>
               {p.label}{p.id === 'valider' && pendingCount > 0 && <span className="count-pill">{pendingCount}</span>}
             </a>
@@ -64,8 +76,10 @@ export default function App() {
         </nav>
         <avereo-account-menu ref={account} app-name="Recherche" connect-only="" local-portal={import.meta.env.VITE_CONNECT_URL}><button slot="local-copy" data-avereo-save="local" data-avereo-proxy="" onClick={exportResearchBackup} disabled={!canExport}>Exporter la sauvegarde JSON</button><a slot="items" href="#/amelioration">Sauvegardes</a></avereo-account-menu>
       </div>
-      {loaded ? <Current key={`${route.page}-${JSON.stringify(route.params)}`} params={route.params} navigate={navigate} /> : <p className="loading">Chargement du corpus…</p>}
-      <footer className="foot">V0 · données stockées dans ce navigateur · <a href="#/amelioration">sauvegarder</a></footer>
+      {loaded ? <Current key={`${route.page}-${JSON.stringify(route.params)}`} params={route.params} navigate={navigate} collector={collector} /> : <p className="loading">Chargement du corpus…</p>}
+      <footer className="foot">{route.page === 'formations'
+        ? 'Supports de formation réservés aux membres autorisés · ne pas diffuser'
+        : <>V0 · données stockées dans ce navigateur · <a href="#/amelioration">sauvegarder</a></>}</footer>
       <Toast />
     </div>
   );
