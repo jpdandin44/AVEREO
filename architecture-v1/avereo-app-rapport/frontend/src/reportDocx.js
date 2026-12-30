@@ -16,20 +16,22 @@ export async function createWordBlob(html, report, parse = text => new DOMParser
       const selectedIds = report.livrable?.audience === 'client' ? (report.livrable.observations || []).slice(0, 3) : null;
       src = await annotatedPlanImage(plan, markersForPlan(report, planId, selectedIds));
     }
-    if (!/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(src)) return null;
+    // SVG is accepted only for the wall sections drawn by this application.
+    const section = element.classList.contains('wall-section');
+    if (!/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(src) && !(section && src.startsWith('data:image/svg+xml;base64,'))) return null;
     let image = new Image();
     image.src = src;
     await image.decode();
     const logo = element.classList.contains('brand-logo');
     const signature = element.classList.contains('signature');
     const paired = Boolean(element.closest?.('.photo-row[data-columns="2"]'));
-    const maxWidth = logo ? 210 : signature ? 170 : paired ? 265 : 570;
+    const maxWidth = logo ? 210 : signature ? 170 : section ? 135 : paired ? 265 : 570;
     const photo = element.parentElement?.classList.contains('photo-block');
-    const maxHeight = logo ? 110 : signature ? 130 : paired ? 220 : photo ? (report.livrable?.audience === 'client' ? 320 : 280) : 510;
+    const maxHeight = logo ? 110 : signature ? 130 : section ? 95 : paired ? 220 : photo ? (report.livrable?.audience === 'client' ? 320 : 280) : 510;
     const ratio = Math.min(maxWidth / image.naturalWidth, maxHeight / image.naturalHeight, 1);
-    // Canvas only converts unsupported WebP input to a Word-compatible PNG, without editing its content.
+    // Canvas only converts unsupported WebP or SVG input to a Word-compatible PNG, without editing its content.
     let source = src;
-    if (src.startsWith('data:image/webp')) {
+    if (src.startsWith('data:image/webp') || src.startsWith('data:image/svg')) {
       const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
       canvas.getContext('2d').drawImage(image,0,0); source = canvas.toDataURL('image/png');
     }
@@ -45,14 +47,27 @@ export async function createWordBlob(html, report, parse = text => new DOMParser
       if (node.nodeType !== 1) continue;
       if (node.tagName === 'BR') { result.push(new TextRun({ break: 1 })); continue; }
       if (node.tagName === 'IMG') { const image = await imageRun(node); if(image) result.push(image); continue; }
-      const children = await runs(node, { ...inherited, ...(['STRONG','B'].includes(node.tagName) ? {bold:true} : {}), ...(['EM','I'].includes(node.tagName) ? {italics:true} : {}) });
+      const color = node.getAttribute('data-color');
+      const children = await runs(node, { ...inherited, ...(color ? {color} : {}), ...(['STRONG','B'].includes(node.tagName) ? {bold:true} : {}), ...(['EM','I'].includes(node.tagName) ? {italics:true} : {}) });
       const href = node.getAttribute('href') || '';
       result.push(...(node.tagName === 'A' && /^https?:\/\//i.test(href) ? [new ExternalHyperlink({ link:href, children })] : children));
     }
     return result;
   }
+  // Two bordered columns for the wall options; a lone last option keeps half the width.
+  async function wallRow(node) {
+    const cells = [];
+    for (const option of node.children) cells.push(new TableCell({
+      width: { size: 50, type: WidthType.PERCENTAGE }, children: await blocks(option),
+      margins: { top: 60, bottom: 60, left: 120, right: 120 },
+    }));
+    if (cells.length === 1) cells.push(new TableCell({ children: [new Paragraph('')], width: { size: 50, type: WidthType.PERCENTAGE } }));
+    return new Table({ rows: [new TableRow({ children: cells, cantSplit: true })], width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: Object.fromEntries(['top','bottom','left','right','insideHorizontal','insideVertical'].map(side => [side, { style: BorderStyle.SINGLE, size: 4, color: 'B9C6D0' }])) });
+  }
   async function blocks(parent, keepWithNext = false, compactDecision = false) {
     const output = [];
+    const wallCell = parent.classList.contains('wall-option');
     compactDecision ||= parent.classList.contains('decision-report');
     const keepTogether = parent.classList.contains('keep-together') || parent.classList.contains('photo-block');
     for (const node of parent.children) {
@@ -60,7 +75,13 @@ export async function createWordBlob(html, report, parse = text => new DOMParser
       // End the chain at the final child so separate findings can flow normally.
       const keepNext = keepWithNext || (keepTogether && node !== parent.lastElementChild);
       const breakBefore = (node.classList.contains('plan-sheet') && node.previousElementSibling?.tagName !== 'H2') || node.classList.contains('client-page') || (node.classList.contains('observation') && node.previousElementSibling?.tagName !== 'H2') || (node.classList.contains('illustration') && !node.classList.contains('client-illustration'));
-      if (node.classList.contains('photo-row')) {
+      if (node.classList.contains('wall-row')) {
+        output.push(await wallRow(node));
+      } else if (wallCell && tag !== 'IMG') {
+        // Compact text keeps four options on one page.
+        const title = tag === 'H3';
+        output.push(new Paragraph({ children: await runs(node, title ? {bold:true,size:21} : {size:17}), spacing:{after:title?40:60,line:240} }));
+      } else if (node.classList.contains('photo-row')) {
         const cells = [];
         for (const photo of node.children) cells.push(new TableCell({
           width: { size: 50, type: WidthType.PERCENTAGE }, children: await blocks(photo),
@@ -91,7 +112,9 @@ export async function createWordBlob(html, report, parse = text => new DOMParser
           keepNext:true, pageBreakBefore:tag==='H2' && /^\d+\.\s/.test(node.textContent), spacing:{before:tag==='H1'?500:compactDecision && tag==='H3'?180:240,after:160},
           border:tag==='H2'?{bottom:{color:'FF6600',space:6,style:BorderStyle.SINGLE,size:12}}:undefined }));
       } else if (tag === 'IMG') {
-        const image = await imageRun(node); if(image) output.push(new Paragraph({children:[image], keepNext, spacing:{before:140,after:140}}));
+        const image = await imageRun(node); if(image) output.push(new Paragraph({children:[image], keepNext, spacing:wallCell?{before:0,after:40,line:240,lineRule:'auto'}:{before:140,after:140}}));
+      } else if (tag === 'P' && node.classList.contains('wall-credit')) {
+        output.push(new Paragraph({ children: await runs(node, {size:16,color:'506573'}), spacing:{after:0,line:240} }));
       } else if (tag === 'P' || tag === 'LI') {
         const companyIdentity = node.parentElement?.classList.contains('company-identity');
         output.push(new Paragraph({children:await runs(node, companyIdentity ? {size:18,color:'506573'} : {}), bullet:tag==='LI'?{level:0}:undefined,

@@ -20,6 +20,7 @@ import { observationAdviceLabel, MISSION_PROFILES, recognizedMissionProfile, mis
 import { readConnectedMissionProfile } from './connectedMissionProfile.js';
 import { textLinks } from './textLinks.js';
 import { normalizeDecision, decisionWarnings } from './decisionSupport.js';
+import { wallPages, adviceElsewhere, JOINED_ANNEX } from './wallOptions.js';
 import { orderedObservations, observationNumber, observationPhase, moveObservation } from './observationOrder.js';
 import ObservationPlans from './ObservationPlans.jsx';
 import EnvironmentContext from './EnvironmentContext.jsx';
@@ -1898,6 +1899,8 @@ function ValidationStep({ report, setReport, validation, onPreview, onExport, on
   const presentation = useScreenPresentation();
   const decision = normalizeDecision(report.decision);
   const warnings = isHabitologieReport(report) ? decisionWarnings(report) : [];
+  const hasWallPage = wallPages(report).length > 0;
+  const advice = hasWallPage ? adviceElsewhere(report) : [];
   const openIssue = item => {
     const text = item.toLocaleLowerCase('fr');
     let step = 4, name = 'export-analysis';
@@ -1982,6 +1985,12 @@ function ValidationStep({ report, setReport, validation, onPreview, onExport, on
           <ReportDeliveryOptions report={report} setReport={readOnly ? setDeliveryOptions : setReport} dictationAllowed={dictationAllowed} />
         </ReadOnlyFields>
       </ScreenDisclosure>
+
+      {hasWallPage && <div className="issue-list warning">
+        <strong>Options possibles dans la synthèse client</strong>
+        <ul><li>Joignez {JOINED_ANNEX} au document remis au client.</li>
+          {advice.length > 0 && <li>Relisez avant remise, ces rubriques pourraient contredire l’absence de préconisation : {advice.join(', ')}. Rien n’est effacé.</li>}</ul>
+      </div>}
 
       <div className="export-actions">
         <button className="button ghost" type="button" onClick={onExportJson} disabled={!canExport}><FileJson size={18} />Télécharger le dossier complet</button>
@@ -2310,7 +2319,10 @@ function ReportWizard({
       if (onlineSyncEnabled) await authorizeReportExport(accessToken, authUser);
       const { createWordBlob } = await import('./reportDocx.js');
       const blob = await createWordBlob(buildReportHtml(report), report);
-      if (await saveAs(blob, `${toFileName(report.reference_dossier || report.titre)}-${report.livrable?.audience === 'client' ? 'client' : 'expert'}.docx`)) notify('Document Word généré.');
+      if (await saveAs(blob, `${toFileName(report.reference_dossier || report.titre)}-${report.livrable?.audience === 'client' ? 'client' : 'expert'}.docx`)) {
+        notify('Document Word généré.');
+        if (report.livrable?.audience === 'client' && wallPages(report).length) window.alert(`Pensez à joindre ${JOINED_ANNEX} au document remis au client.`);
+      }
     } catch (error) {
       notify(`Export Word impossible : ${error.message}`);
     }

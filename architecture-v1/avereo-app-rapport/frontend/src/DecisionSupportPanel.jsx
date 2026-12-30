@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import VoiceField from './VoiceField.jsx';
+import WallOptions from './WallOptions.jsx';
 import { allowsDecisionProjections, decisionProjectionLabels, recognizedMissionProfile } from './reportProfiles.js';
 import { copyListeningExpectation, listeningExpectationSources } from './expectationListening.js';
 import { orderedObservations, observationNumber } from './observationOrder.js';
@@ -134,6 +135,7 @@ export default function DecisionSupportPanel({ report, setReport, dictationAllow
         <Refs label="Attentes servies par l’action" collection={d.attentes} field="libelle" selected={a.attente_ids} onChange={v => row('actions', i, 'attente_ids', v)} />
         <div className="decision-grid">{[['priorite', 'Priorité proposée'], ['horizon', 'Horizon de l’action'], ['prealables', 'Préalables et contraintes'], ['explication', 'Explicatif générique et limites']].map(([key, label]) =>
           <Text micDisabled={!dictationAllowed} key={key} label={label} value={a[key]} onChange={v => row('actions', i, key, v)} />)}</div>
+        <WallOptions value={a.options_paroi} onChange={v => row('actions', i, 'options_paroi', v)} />
         <Remove label="cette action" onClick={() => remove('actions', i)} /></article>)}
       <button type="button" className="button secondary" disabled={d.actions.length >= 100} onClick={() => add('actions', { intitule: '', categorie: '', incontournable: false, observation_ids: [], attente_ids: [], priorite: '', horizon: '', prealables: '', explication: '' })}>Ajouter une action</button>
     </details>

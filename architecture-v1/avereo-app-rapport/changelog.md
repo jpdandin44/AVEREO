@@ -5,12 +5,16 @@ title: Evolutions significatives de Rapport AVEREO
 status: active
 version: git
 created: 2026-09-10
-updated: 2026-12-28
+updated: 2026-12-30
 owner: jpdandin
 tags:
   - rapport
   - changelog
 ---
+
+## 30 décembre — Options possibles par paroi (1.2.0, candidat local)
+
+Dans l’aide à la décision, chaque action peut montrer au client plusieurs solutions pour une paroi, sans préconisation : premier lot, la brique pleine d’avant 1948 et quatre options. La synthèse client Word reçoit une page dédiée lorsqu’au moins une option est montrée. Le guide source n’entre pas dans le dépôt ; ses parties « Objet » et « Généralités » sont à joindre à la main. Les coupes et les textes restent à relire avant tout usage avec un client.
 
 ## 28 décembre — Rapport Light, logo du Club (1.1.0, candidat)
 

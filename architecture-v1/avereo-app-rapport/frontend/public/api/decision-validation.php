@@ -82,6 +82,11 @@ function api_decision_payload_error(mixed $value): ?string
             }
             if (array_key_exists('incontournable', $row) && !is_bool($row['incontournable'])) return 'Indicateur incontournable invalide.';
             if ($key === 'actions' && array_key_exists('inclure_client', $row) && !is_bool($row['inclure_client'])) return 'Choix client de l’intervention invalide.';
+            if ($key === 'actions' && array_key_exists('options_paroi', $row)) {
+                $wall = $row['options_paroi'];
+                if (!is_array($wall) || !$texts($wall, ['paroi']) || (isset($wall['version']) && !is_int($wall['version']))
+                    || (array_key_exists('montrees', $wall) && !$references($wall['montrees']))) return 'Options de paroi invalides.';
+            }
             if ($key === 'actions' && array_key_exists('planning_projet', $row) && !$planning($row['planning_projet'], true)) return 'Estimation Projet de l’intervention invalide.';
         }
     }

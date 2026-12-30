@@ -1832,3 +1832,18 @@ img {
 @media (max-width: 700px) { .photo-report-editor { padding: 14px; } .photo-report-editor .modal-header { align-items: start; flex-direction: column; } .photo-editor-toolbar > button { flex: 1 1 140px; } }
 
 .decision-support .preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
+.wall-options { margin: 14px 0; }
+.wall-options-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.wall-options-bar p { margin: 0; }
+.wall-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
+.wall-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; background: #fff; border: 2px solid #d6e2e8; border-radius: 8px; }
+.wall-card.shown { border-color: #1d4ed8; }
+.wall-card h5 { margin: 0; font-size: 17px; color: #002b45; }
+.wall-card h6 { margin: 0 0 -6px; font-size: 14px; }
+.wall-card p { margin: 0; }
+.wall-card img { max-width: 100%; height: auto; }
+.wall-card .wall-legend { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.wall-legend li { display: flex; align-items: center; gap: 8px; }
+.wall-legend span { width: 13px; height: 13px; flex: none; border: 1px solid #2b3440; }
+.wall-card > button { margin-top: auto; min-height: 44px; }
+@media (max-width: 760px) { .wall-cards { grid-template-columns: 1fr; grid-auto-rows: auto; } }

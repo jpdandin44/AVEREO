@@ -49,6 +49,13 @@ $cases = [
     [$estimate(['charge' => null]), false],
     [$estimate(['debut_minimal' => '2026-13-01']), false],
     [$estimate(['responsable' => ['bad']]), false],
+    [['actions' => [['options_paroi' => ['paroi' => 'brique-pleine', 'version' => 1, 'montrees' => ['iti', 'proteger']]]]], true],
+    [['actions' => [['options_paroi' => ['paroi' => 'brique-pleine', 'montrees' => []]]]], true],
+    [['actions' => [['options_paroi' => null]]], false],
+    [['actions' => [['options_paroi' => ['paroi' => ['bad']]]]], false],
+    [['actions' => [['options_paroi' => ['version' => '1']]]], false],
+    [['actions' => [['options_paroi' => ['montrees' => 'iti']]]], false],
+    [['actions' => [['options_paroi' => ['montrees' => [1]]]]], false],
 ];
 foreach ($cases as $i => [$value, $valid]) {
     if ((api_decision_payload_error($value) === null) !== $valid) {

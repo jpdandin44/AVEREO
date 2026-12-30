@@ -4,6 +4,7 @@ import { orderedObservations, observationNumber } from './observationOrder.js';
 import { REPORT_VISUALS, AVEREO_LOGO } from './reportVisuals.js';
 import { AVEREO_NAME, AVEREO_COMPANY_LINES } from '../../../avereo-platform/shared/report-identity.js';
 import { buildDecisionHtml } from './decisionSupport.js';
+import { buildWallOptionsHtml } from './wallOptions.js';
 import { usesMissionContext, observationAdviceLabel, isHabitologueProfile, missionProfileLabel } from './reportProfiles.js';
 import { reportPhotoSource } from './photoReportVersion.js';
 import { buildInterventionsHtml } from './interventions.js';
@@ -99,11 +100,18 @@ const style = `
   @media(max-width:600px) { body { padding: 18px; } h1 { font-size: 26pt; } td { padding: 6px; } }
 `;
 
+// Added only with a wall options page, so that existing dossiers export unchanged.
+const wallStyle = `
+  .wall-row { display: flex; align-items: stretch; break-inside: avoid; page-break-inside: avoid; }
+  .wall-option { width: 50%; border: 1px solid #b9c6d0; padding: 10px; font-size: 10pt; } .wall-option h3 { margin: 0 0 6px; }
+  .wall-section { width: 180px; display: block; } .wall-credit { color: #506573; font-size: 9pt; }
+`;
+
 export function buildReportHtml(report) {
   const options = deliveryOptions(report);
   const client = options.audience === 'client';
   const visuals = REPORT_VISUALS.filter(v => options.visuels.includes(v.id) && (!client || v.client));
-  let content;
+  let content, wallPage = '';
   if (!client) {
     // Keep every existing expert field, observation, photo and contextual source.
     const original = buildExpertDocumentHtml(report, buildDecisionHtml(report), buildInterventionsHtml(report));
@@ -132,7 +140,9 @@ export function buildReportHtml(report) {
       <h2>03 · La prochaine étape</h2><p>${textToHtml(options.suite || 'Prochaine étape à convenir.')}</p>
       <h3>Limites et points à confirmer</h3><p>${textToHtml(options.limites_client || report.reserves)}</p>
       <p class="status">Cette synthèse accompagne le rapport expert. Elle ne remplace pas les vérifications techniques nécessaires.</p></section>`;
+    wallPage = buildWallOptionsHtml(report);
+    content += wallPage;
   }
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8" /><title>${escapeHtml(report.titre)} — ${client ? 'Synthèse client' : 'Rapport expert'}</title><style>${style}</style></head><body>${content}<p class="report-footer">${escapeHtml(AVEREO_NAME)} · ${escapeHtml(report.reference_dossier)} · ${escapeHtml(documentStatus(report))}</p></body></html>`;
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8" /><title>${escapeHtml(report.titre)} — ${client ? 'Synthèse client' : 'Rapport expert'}</title><style>${style}${wallPage ? wallStyle : ''}</style></head><body>${content}<p class="report-footer">${escapeHtml(AVEREO_NAME)} · ${escapeHtml(report.reference_dossier)} · ${escapeHtml(documentStatus(report))}</p></body></html>`;
 }
 import { missionContactLines } from '../../../avereo-platform/shared/mission-dossier.js';
