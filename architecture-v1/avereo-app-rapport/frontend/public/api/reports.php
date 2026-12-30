@@ -2,12 +2,25 @@
 declare(strict_types=1);
 
 require __DIR__ . '/bootstrap.php';
+require __DIR__ . '/decision-validation.php';
+require __DIR__ . '/observation-plans-validation.php';
+require __DIR__ . '/report-download.php';
 
 api_no_options_response();
 
 function api_validate_report_payload(array $payload): void
 {
-    foreach (['titre', 'reference_dossier', 'adresse_logement', 'signature'] as $key) {
+    $planError = api_observation_plans_error($payload);
+    if ($planError !== null) {
+        api_json(422, ['ok' => false, 'error' => 'report_plans_invalid', 'message' => $planError]);
+    }
+    if (array_key_exists('decision', $payload)) {
+        $decisionError = api_decision_payload_error($payload['decision']);
+        if ($decisionError !== null) {
+            api_json(422, ['ok' => false, 'error' => 'report_decision_invalid', 'message' => $decisionError]);
+        }
+    }
+    foreach (['titre', 'reference_dossier', 'adresse_logement', 'signature', 'profil_metier'] as $key) {
         if (array_key_exists($key, $payload) && !is_string($payload[$key])) {
             api_json(422, [
                 'ok' => false,
@@ -33,7 +46,7 @@ function api_validate_report_payload(array $payload): void
                 'message' => 'Une observation est invalide.',
             ]);
         }
-        foreach (['id', 'titre', 'piece', 'surface', 'gravite', 'observations', 'actions'] as $key) {
+        foreach (['id', 'titre', 'piece', 'surface', 'gravite', 'observations', 'actions', 'explications'] as $key) {
             if (array_key_exists($key, $observation) && !is_string($observation[$key])) {
                 api_json(422, [
                     'ok' => false,
@@ -72,15 +85,26 @@ function api_validate_report_payload(array $payload): void
 }
 
 $config = api_config();
+$method = $_SERVER['REQUEST_METHOD'];
 api_require_connect_gate($config);
+$policyPath = trim((string) ($config['connect_trial_access_file'] ?? ''));
+if (in_array($method, ['POST', 'DELETE'], true) && $policyPath !== '') {
+    // Hold a shared lock until the request ends so a deletion cannot race
+    // an in-flight write authenticated against the previous access policy.
+    $reportWriteLock = fopen($policyPath . '.lock', 'c');
+    if ($reportWriteLock === false || !flock($reportWriteLock, LOCK_SH)) {
+        api_json(503, ['ok' => false, 'error' => 'report_policy_unavailable']);
+    }
+    api_require_connect_gate($config);
+}
 $identity = api_require_auth($config);
 $canManageAll = api_identity_can_manage_all($identity, $config);
 
 $pdo = api_pdo($config);
 
-$method = $_SERVER['REQUEST_METHOD'];
-
 if ($method === 'GET') {
+    api_require_profile_action($config,$identity,'read');
+    if (isset($_GET['download'])) api_require_profile_action($config,$identity,'export');
     $id = api_trim_text($_GET['id'] ?? '', 32);
 
     if ($id !== '') {
@@ -106,36 +130,77 @@ if ($method === 'GET') {
             ]);
         }
 
+        if (isset($_GET['download'])) {
+            if ($_GET['download'] !== '1') {
+                api_json(422, ['ok' => false, 'error' => 'invalid_download', 'message' => 'Téléchargement invalide.']);
+            }
+            $json = (string) $row['payload_json'];
+            $download = api_complete_report_download($json);
+            if ($download === null) {
+                api_json(503, ['ok' => false, 'error' => 'report_content_missing', 'message' => 'Le contenu complet du dossier est indisponible. Aucun fichier partiel téléchargé.']);
+            }
+            header('Content-Type: application/json; charset=utf-8');
+            header('Content-Disposition: attachment; filename="rapport-' . $row['public_id'] . '.json"');
+            header('Content-Length: ' . $download['bytes']);
+            header('X-Avereo-Payload-Sha256: ' . $download['sha256']);
+            header('Cache-Control: private, no-store');
+            header('X-Content-Type-Options: nosniff');
+            echo $json;
+            exit;
+        }
+
         api_json(200, [
             'ok' => true,
             'report' => array_merge(api_report_summary($row), [
-                'payload' => json_decode((string)$row['payload_json'], true),
+                'payload' => json_decode((string)$row['payload_json']),
             ]),
         ]);
     }
 
     $limit = max(1, min(100, (int)($_GET['limit'] ?? 50)));
+    if (isset($_GET['q']) && !is_string($_GET['q'])) {
+        api_json(422, ['ok' => false, 'message' => 'Recherche invalide.']);
+    }
+    $query = api_trim_text($_GET['q'] ?? '', 190);
     $sql = 'SELECT public_id, title, reference_code, address, payload_bytes, owner_provider, owner_id, owner_email, created_at, updated_at
          FROM rapport_reports
-         WHERE (:can_manage_all = 1 OR (owner_provider = :owner_provider AND owner_id = :owner_id))
-         ORDER BY updated_at DESC
-         LIMIT :limit';
+         WHERE (:can_manage_all = 1 OR (owner_provider = :owner_provider AND owner_id = :owner_id))';
+    if ($query !== '') {
+        $sql .= " AND (reference_code LIKE :ref ESCAPE '!' OR title LIKE :title ESCAPE '!' OR address LIKE :address ESCAPE '!')";
+    }
+    $sql .= ' ORDER BY updated_at DESC, public_id DESC LIMIT :limit';
     $statement = $pdo->prepare($sql);
     $statement->bindValue('can_manage_all', $canManageAll ? 1 : 0, PDO::PARAM_INT);
     $statement->bindValue('owner_provider', (string)$identity['provider']);
     $statement->bindValue('owner_id', (string)$identity['id']);
+    if ($query !== '') {
+        $match = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+        foreach (['ref', 'title', 'address'] as $field) $statement->bindValue($field, $match, PDO::PARAM_STR);
+    }
     $statement->bindValue('limit', $limit, PDO::PARAM_INT);
     $statement->execute();
 
+    $items = array_map('api_report_summary', $statement->fetchAll());
+    $canExport = false;
+    if (($config['organization_exports_enabled'] ?? false) === true && $identity['provider'] === 'avereo_connect') {
+        require_once __DIR__.'/organization-exports.php';
+        try {
+            $canExport = (new RapportOrganizationExports($pdo))->hasGrant((int)$identity['id']);
+        } catch (PDOException) {
+            error_log('Rapport: registre des exports indisponible.');
+        }
+    }
     api_json(200, [
         'ok' => true,
-        'reports' => array_map('api_report_summary', $statement->fetchAll()),
+        'organizationExportsAvailable' => $canExport,
+        'reports' => $items,
     ]);
 }
 
 if ($method === 'POST') {
-    $maxBytes = (int)($config['max_payload_bytes'] ?? (50 * 1024 * 1024));
-    $body = api_read_json_body($maxBytes);
+    $maxBytes = min(avereo_volume_limits()['reportJsonBytes'], max(1, (int)($config['max_payload_bytes'] ?? avereo_volume_limits()['reportJsonBytes'])));
+    $nativeBody = null;
+    $body = api_read_json_body($maxBytes + avereo_volume_limits()['reportEnvelopeBytes'], $nativeBody);
     $payload = $body['report'] ?? $body['payload'] ?? null;
 
     if (!is_array($payload)) {
@@ -146,6 +211,8 @@ if ($method === 'POST') {
         ]);
     }
     api_validate_report_payload($payload);
+    require_once __DIR__ . '/technical-report.php';
+    api_validate_technical_fields($payload);
 
     $id = api_trim_text($body['id'] ?? $body['public_id'] ?? '', 32);
     if ($id === '') {
@@ -166,6 +233,7 @@ if ($method === 'POST') {
     $existingStatement = $pdo->prepare('SELECT owner_provider, owner_id FROM rapport_reports WHERE public_id = :id');
     $existingStatement->execute(['id' => $id]);
     $existing = $existingStatement->fetch();
+    api_require_profile_action($config,$identity,$existing?'update':'create');
     if ($existing && !$canManageAll) {
         $sameOwner = hash_equals((string)$existing['owner_provider'], $ownerProvider)
             && hash_equals((string)$existing['owner_id'], $ownerId);
@@ -178,7 +246,20 @@ if ($method === 'POST') {
         }
     }
 
-    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (api_is_technical_report($payload) && !api_can_create_technical_report($config, $identity)) {
+        $previous = null;
+        if ($existing) {
+            // Read only classification scalars, never a second full media payload into PHP memory.
+            $classification = $pdo->prepare("SELECT JSON_UNQUOTE(JSON_EXTRACT(payload_json, '$.categorie')) AS categorie,
+                JSON_UNQUOTE(JSON_EXTRACT(payload_json, '$.sous_categorie')) AS sous_categorie,
+                JSON_UNQUOTE(JSON_EXTRACT(payload_json, '$.report_type')) AS report_type FROM rapport_reports WHERE public_id = :id");
+            $classification->execute(['id' => $id]);
+            $previous = $classification->fetch() ?: null;
+        }
+        api_require_technical_creation($config, $identity, $payload, $previous);
+    }
+
+    $json = json_encode($nativeBody->report ?? $nativeBody->payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if (!is_string($json)) {
         api_json(400, [
             'ok' => false,
@@ -192,12 +273,21 @@ if ($method === 'POST') {
         api_json(413, [
             'ok' => false,
             'error' => 'report_payload_too_large',
-            'message' => 'Rapport trop volumineux pour la configuration serveur.',
+            'message' => 'Rapport trop volumineux pour la configuration serveur ('.avereo_volume_label($maxBytes).'). Le dossier local est conservé.',
             'payloadBytes' => $payloadBytes,
             'maxPayloadBytes' => $maxBytes,
         ]);
     }
 
+    api_require_volume_memory($payloadBytes * 2 + 16 * 1024 * 1024);
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $packet = (int)$pdo->query('SELECT @@max_allowed_packet')->fetchColumn();
+        if ($payloadBytes + 65536 > $packet) api_json(413, [
+            'ok'=>false, 'error'=>'report_database_capacity',
+            'message'=>'La base ne peut pas enregistrer ce volume dans sa configuration actuelle. Le dossier local est conservé : téléchargez son JSON complet.',
+            'payloadBytes'=>$payloadBytes,
+        ]);
+    }
     $writeValues = [
         'public_id' => $id,
         'title' => api_trim_text($payload['titre'] ?? 'Rapport sans titre', 190),
@@ -256,16 +346,29 @@ if ($method === 'POST') {
         }
     }
 
+    // Re-read the actual saved document before confirming a complete save.
+    $verifySql = 'SELECT payload_json FROM rapport_reports WHERE public_id = ?';
+    $verifyArgs = [$id];
+    if (!$canManageAll) {
+        $verifySql .= ' AND owner_provider=? AND owner_id=?';
+        $verifyArgs = [$id, $ownerProvider, $ownerId];
+    }
+    $verify = $pdo->prepare($verifySql);
+    $verify->execute($verifyArgs);
+    $stored = $verify->fetchColumn();
+    $content = is_string($stored) ? api_complete_report_download($stored) : null;
+    if ($content === null || !hash_equals(hash('sha256', $json), $content['sha256'])) {
+        api_json(409, ['ok' => false, 'error' => 'report_write_unconfirmed', 'reportId' => $id,
+            'message' => 'Le contenu envoyé n’a pas pu être confirmé sur le serveur. Le brouillon est conservé ; vérifiez la copie en ligne avant de recommencer.']);
+    }
     api_json(200, [
         'ok' => true,
-        'report' => [
-            'id' => $id,
-            'payloadBytes' => $payloadBytes,
-        ],
+        'report' => ['id' => $id, 'payloadBytes' => $payloadBytes, 'content' => $content],
     ]);
 }
 
 if ($method === 'DELETE') {
+    api_require_profile_action($config,$identity,'delete');
     $id = api_trim_text($_GET['id'] ?? '', 32);
     if ($id === '') {
         api_json(400, [

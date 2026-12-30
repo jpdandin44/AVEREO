@@ -1,0 +1,51 @@
+{
+  "protocol": "developpement-github-cockpit",
+  "iterationId": "modele-affichage-20261108",
+  "project": "avereo-platform",
+  "owner": "jpdandin",
+  "version": "git",
+  "phases": [
+    "Cadrage",
+    "Développement local",
+    "Préproduction",
+    "Mise en production"
+  ],
+  "phase": "Préproduction",
+  "status": "rapport_deployed_awaiting_review",
+  "base": "22ea7fae57fb21ef2b7220d0c68a87b85853b4d6",
+  "github": {
+    "repository": "jpdandin44/AVEREO",
+    "branch": "feat/modele-commun-applications",
+    "base": "main",
+    "prUrl": "https://github.com/jpdandin44/AVEREO/pull/131",
+    "mergedAtCommit": "59e4edb5180a6c840863f028c9f4bb69ea75f86d"
+  },
+  "documentation": "../docs/modele-affichage.md",
+  "reviewEnvironment": "préproduction Rapport",
+  "reviewUrl": "https://rapport-preprod.avereo.fr/",
+  "evidence": [
+    "9 builds et contrôle du contenu des livrables",
+    "Tests du menu, parité Passeport et tests PHP CONNECT avec fixtures",
+    "Chrome local 1200 et 320 px sur neuf applications et RGA, portail sur session fictive"
+  ],
+  "nextAction": "Vérification par le responsable connecté à Rapport : accueil à bandeau unique et bouton Accueil avant Dossier dans l’éditeur.",
+  "deployment": {
+    "preproduction": true,
+    "production": false,
+    "applications": [
+      "rapport"
+    ],
+    "receipt": "livraison-rapport-pr133.json"
+  },
+  "historique": "Les preuves historiques Passeport Immo restent identiques à main. Le nouvel écart figure dans l’annexe source-audit-mon-espace.md et le contrôle de parité.",
+  "ajustementRapport": {
+    "branch": "fix/rapport-bandeau-unique",
+    "objectif": "Afficher un seul bandeau. Placer Accueil dans la navigation des étapes.",
+    "revue": "https://github.com/jpdandin44/AVEREO/pull/133",
+    "preuves": [
+      "101 tests Rapport réussis et paquet vérifié",
+      "Chrome : 1180, 390 et 320 px ; retour via Accueil et Mes projets, reprise du brouillon après rechargement",
+      "Stockage indisponible simulé : l’éditeur conserve la saisie et propose l’export JSON."
+    ]
+  }
+}

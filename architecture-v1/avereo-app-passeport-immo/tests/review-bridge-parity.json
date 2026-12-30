@@ -1,0 +1,26 @@
+{
+  "reference": "f4d8e9e1fe507e79f0b1b13bbdafd3f7e4e59245",
+  "scope": "Five explicit interface connections for private review transport; original source remains compared in full.",
+  "changes": [
+    {
+      "current": "import IncomingReportReview from './documents/IncomingReportReview.jsx';\n",
+      "previous": ""
+    },
+    {
+      "current": "import { SERVER_STORAGE, serverStorage, persistLocal, attachServerStorage, hydrateServer } from './documents/server-store.js';\n",
+      "previous": "import { SERVER_STORAGE, persistLocal, attachServerStorage, hydrateServer } from './documents/server-store.js';\n"
+    },
+    {
+      "current": "    const reviewTarget = useAppStore(state => state.reviewTarget);\n    const [section, setSection] = useState(reviewTarget?.bienId === String(selectedBienId) ? 'rapports' : 'documents');\n    useEffect(() => { if (reviewTarget?.bienId === String(selectedBienId)) setSection('rapports'); }, [reviewTarget, selectedBienId]);\n",
+      "previous": "    const [section, setSection] = useState('documents');\n"
+    },
+    {
+      "current": "            <div hidden={!['documents', 'rapports'].includes(section)}><DocumentsPanel key={bien.id} bien={bien} onClient={setEstimateClient} onShare={handleShare} section={section} focusReviewId={reviewTarget?.bienId === String(bien.id) ? reviewTarget.reviewId : null} /></div>\n",
+      "previous": "            <div hidden={!['documents', 'rapports'].includes(section)}><DocumentsPanel key={bien.id} bien={bien} onClient={setEstimateClient} onShare={handleShare} section={section} /></div>\n"
+    },
+    {
+      "current": "          <><AppContainer />{SERVER_STORAGE && <IncomingReportReview repository={serverStorage.repository} onOpen={(bienId, reviewId) => {\n            const bien = useAppStore.getState().biens.find(item => String(item.id) === String(bienId));\n            if (bien) useAppStore.setState({ selectedBienId: bien.id, currentView: 'bien', reviewTarget: { bienId: String(bienId), reviewId } });\n          }} />}</>\n",
+      "previous": "          <AppContainer />\n"
+    }
+  ]
+}

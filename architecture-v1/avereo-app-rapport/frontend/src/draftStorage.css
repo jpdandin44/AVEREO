@@ -1,0 +1,8 @@
+.draft-recovery-status { width: min(1180px, calc(100% - 32px)); margin: 20px auto; }
+.draft-recovery-status p, .draft-save-status p { margin: 0; overflow-wrap: anywhere; }
+.draft-recovery-status .save-feedback-spinner, .draft-save-status .save-feedback-spinner { width: 18px; height: 18px; vertical-align: middle; margin-right: 8px; }
+.draft-action-bar { flex-wrap: wrap; }
+.draft-save-status { flex: 1 0 100%; padding: 4px 8px; font-size: .9rem; line-height: 1.4; }
+.draft-save-status .button { margin-top: 6px; }
+.screen:has(.draft-action-bar) { padding-bottom: 190px; }
+@media print { .draft-recovery-status, .draft-save-status { display: none; } }

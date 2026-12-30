@@ -62,6 +62,16 @@ function avereo_gate_cookie_is_secure(array $config): bool
     return !avereo_gate_environment_is_local($config);
 }
 
+/** @param array<string, mixed> $config */
+function avereo_gate_portal(array $config): string
+{
+    $url = trim((string) ($config['connect_portal_url'] ?? ''));
+    if (!avereo_gate_portal_url_is_allowed($config, $url)) {
+        throw new RuntimeException('Le portail AVEREO CONNECT n est pas configure.');
+    }
+    return rtrim($url, '/');
+}
+
 /** @return array<string, mixed> */
 function avereo_gate_config(): array
 {
@@ -69,9 +79,10 @@ function avereo_gate_config(): array
     $candidates = $configured === '' ? [] : [$configured];
     $documentRoot = strtolower(str_replace('\\', '/', (string) ($_SERVER['DOCUMENT_ROOT'] ?? '')));
     $configNames = str_contains($documentRoot, 'preprod')
-        ? ['rapport-preprod', AVEREO_GATE_APP]
+        ? ['rapport-preprod']
         : [AVEREO_GATE_APP];
-    foreach ([
+    // Une configuration indiquee explicitement est la seule candidate, meme absente.
+    foreach ($configured !== '' ? [] : [
         getenv('HOME') ?: '',
         $_SERVER['HOME'] ?? '',
         $_SERVER['DOCUMENT_ROOT'] ?? '',
@@ -223,6 +234,7 @@ function avereo_gate_issue_cookie(array $config, bool $remembered, ?array $ident
     $cookiePayload = [
         'v' => $identity === null ? 1 : 2,
         'app' => AVEREO_GATE_APP,
+        'kind' => 'gate',
         'iat' => $issuedAt,
         'exp' => $issuedAt + $lifetime,
         'nonce' => avereo_gate_base64url_encode(random_bytes(24)),
@@ -257,14 +269,67 @@ function avereo_gate_clear_cookie(array $config): void
 }
 
 /** @param array<string, mixed> $config */
+function avereo_gate_assert_trial_access(array $config, ?array $identity, ?int $now = null, ?int $issuedAt = null): void
+{
+    $path = trim((string) ($config['connect_trial_access_file'] ?? ''));
+    if ($path === '') {
+        return;
+    }
+    if ($identity === null || !preg_match('~^(?:/|[A-Za-z]:[\\\\/])~', $path)
+        || str_contains($path, '://') || !is_file($path) || !is_readable($path)
+        || filesize($path) > 65536) {
+        throw new RuntimeException('Politique d essai indisponible.');
+    }
+    $real = realpath($path);
+    $root = (string) ($_SERVER['DOCUMENT_ROOT'] ?? '');
+    $root = $root === '' ? false : realpath($root);
+    if ($real === false || ($root !== false
+        && str_starts_with(str_replace('\\', '/', $real), rtrim(str_replace('\\', '/', $root), '/') . '/'))) {
+        throw new RuntimeException('La politique d essai doit rester privee.');
+    }
+    $policy = json_decode((string) file_get_contents($real), true, 16, JSON_THROW_ON_ERROR);
+    if (!is_array($policy) || ($policy['version'] ?? null) !== 1
+        || !is_array($policy['accounts'] ?? null)) {
+        throw new RuntimeException('Politique d essai invalide.');
+    }
+    $identity = avereo_gate_normalize_identity($identity);
+    if (!array_key_exists($identity['id'], $policy['accounts'])) {
+        return;
+    }
+    $rule = $policy['accounts'][$identity['id']];
+    if (!is_array($rule) || ($rule['status'] ?? '') !== 'active'
+        || !is_int($rule['not_before'] ?? null) || !is_int($rule['not_after'] ?? null)
+        || $rule['not_before'] < 0 || $rule['not_after'] <= $rule['not_before']
+        || !is_array($rule['applications'] ?? null)
+        || !in_array(AVEREO_GATE_APP, $rule['applications'], true)) {
+        throw new RuntimeException('Essai non autorise.');
+    }
+    $now ??= time();
+    if (($rule['sessions_revoked_at'] ?? 0) > 0 && ($issuedAt ?? 0) <= $rule['sessions_revoked_at']) {
+        throw new RuntimeException('Session antérieure à la révocation.');
+    }
+    if ($now < $rule['not_before'] || $now >= $rule['not_after']) {
+        throw new RuntimeException('Essai hors periode autorisee.');
+    }
+}
+
 function avereo_gate_cookie_payload(array $config): array
 {
     $cookieName = (string) ($config['connect_gate_cookie'] ?? '');
     $value = (string) ($_COOKIE[$cookieName] ?? '');
     $payload = avereo_gate_decode_signed($value, trim((string) ($config['connect_launch_secret'] ?? '')));
+    if (($payload['kind'] ?? null) !== 'gate') {
+        throw new RuntimeException('Cookie de passerelle attendu.');
+    }
     avereo_gate_assert_payload(
         $payload,
         max(300, min(43200, (int) ($config['connect_gate_session_seconds'] ?? 1800))),
+    );
+    avereo_gate_assert_trial_access(
+        $config,
+        ($payload['v'] ?? null) === 2 ? avereo_gate_normalize_identity($payload['identity'] ?? null) : null,
+        null,
+        (int) $payload['iat'],
     );
     return $payload;
 }
@@ -314,11 +379,15 @@ function avereo_gate_exchange_ticket(array $config, string $ticket): void
     $secret = trim((string) ($config['connect_launch_secret'] ?? ''));
     $maxLifetime = max(30, min(300, (int) ($config['connect_launch_max_seconds'] ?? 300)));
     $payload = avereo_gate_decode_signed($ticket, $secret);
+    if (array_key_exists('kind', $payload)) {
+        throw new RuntimeException('Un cookie ne peut pas servir de ticket.');
+    }
     avereo_gate_assert_payload($payload, $maxLifetime);
     avereo_gate_consume_nonce($config, (string) $payload['nonce'], (int) $payload['exp']);
     $identity = array_key_exists('identity', $payload)
         ? avereo_gate_normalize_identity($payload['identity'])
         : null;
+    avereo_gate_assert_trial_access($config, $identity, null, (int) $payload['iat']);
     avereo_gate_issue_cookie(
         $config,
         ($payload['remembered'] ?? false) === true,

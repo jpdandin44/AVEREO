@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -19,6 +19,24 @@ jobs:
 
       - name: Run baseline checks
         run: npm run check
+
+      - name: Check application version numbers
+        run: |
+          set -euo pipefail
+          node --test .github/scripts/tests/versions.test.mjs
+          if [ -n "$BASE_SHA" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            node .github/scripts/check-versions.mjs "$BASE_SHA"
+          fi
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+      - name: Check AVEREO application entries and account menu source parity
+        env:
+          AVEREO_MENU_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node --test .github/scripts/tests/application-entries.test.mjs
+          node .github/scripts/check-account-menu.mjs
 
       - name: Validate CONNECT Docker Compose
         run: docker compose -f architecture-v1/avereo-app-connect/compose.c7.yaml config --quiet
@@ -66,14 +84,59 @@ jobs:
           assert '--data-urlencode "whitelist[address]=${RUNNER_IPV4}"' in whitelist_source
           PY
           grep -Fq 'drupal_root="public_html"' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml
-          if grep -Fq 'CPANEL_API_TOKEN' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml; then
-            echo "The Drupal workflow must use the supported cPanel password whitelist fallback." >&2
-            exit 1
-          fi
+          # Since cPanel two-factor authentication, password API calls fail (HTTP 401): the Drupal
+          # workflow must use the API token, pinned SSH host key and rsync, never the password or FTPS.
+          grep -Fq '.github/scripts/o2switch/autoriser-ssh.sh' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml
+          grep -Fq 'StrictHostKeyChecking=yes' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml
+          for forbidden in CPANEL_PASSWORD ftps- StrictHostKeyChecking=no upload-artifact; do
+            if grep -Fq -- "$forbidden" .github/workflows/deploy-drupal-identity-bridge-o2switch.yml; then
+              echo "The Drupal workflow must not use: $forbidden" >&2
+              exit 1
+            fi
+          done
           if grep -Fq 'cpanel-domain-docroot.py" "avereo.fr"' .github/workflows/deploy-drupal-identity-bridge-o2switch.yml; then
             echo "The Drupal workflow must validate its known public_html root over SSH, not through DomainInfo." >&2
             exit 1
           fi
+
+      - name: Test O2Switch delivery scripts
+        run: |
+          set -euo pipefail
+          for script in .github/scripts/o2switch/*.sh .github/scripts/tests/o2switch-livraison.sh; do bash -n "$script"; done
+          bash .github/scripts/tests/o2switch-livraison.sh
+          node --test .github/scripts/tests/o2switch-verifier-promotion.test.mjs .github/scripts/tests/o2switch-recu.test.mjs .github/scripts/tests/o2switch-global.test.mjs .github/scripts/tests/recevabilite.test.mjs
+          # All ten applications use the shared SSH model: no FTPS,
+          # no cPanel password, no host key learned with ssh-keyscan.
+          # Without explicit transmission, the reusable workflow sees no secret at all, not even its
+          # environment secrets (first preproduction run, 01/12/2026).
+          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml deploy-thermo-o2switch.yml deploy-drone-o2switch.yml deploy-recherche-o2switch.yml deploy-projet-o2switch.yml deploy-vision-o2switch.yml deploy-uni-o2switch.yml; do
+            grep -Fq 'secrets: inherit' ".github/workflows/$workflow" || { echo "$workflow must pass secrets: inherit" >&2; exit 1; }
+          done
+          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml deploy-thermo-o2switch.yml deploy-drone-o2switch.yml deploy-recherche-o2switch.yml deploy-projet-o2switch.yml deploy-vision-o2switch.yml deploy-uni-o2switch.yml deploy-global-o2switch.yml _livraison-o2switch.yml; do
+            for forbidden in CPANEL_PASSWORD ftps- StrictHostKeyChecking=no ssh-keyscan; do
+              if grep -Fq -- "$forbidden" ".github/workflows/$workflow"; then
+                echo "$workflow must not use: $forbidden" >&2
+                exit 1
+              fi
+            done
+          done
+
+          # Public repository: nothing read from a server may become an artifact. The only uploads of the
+          # shared delivery workflow are the package built from the repository and the delivery receipt,
+          # a single file whose fields are all format-checked by recu.mjs.
+          test "$(grep -c 'actions/upload-artifact' .github/workflows/_livraison-o2switch.yml)" = 2
+          # GitHub substitutes its expressions inside this script before running it: the searched
+          # expressions are therefore spelled with bracket classes.
+          o='[$][{][{] ' c=' [}][}]'
+          grep -Eq "name: paquet-${o}inputs[.]application${c}" .github/workflows/_livraison-o2switch.yml
+          grep -Eq "name: recu-${o}inputs[.]application${c}-${o}inputs[.]cible${c}" .github/workflows/_livraison-o2switch.yml
+          grep -Eq "path: ${o}runner[.]temp${c}/recu/recu[.]json" .github/workflows/_livraison-o2switch.yml
+          for workflow in deploy-connect-o2switch.yml deploy-rapport-o2switch.yml deploy-coupe-o2switch.yml deploy-passeport-immo-o2switch.yml deploy-thermo-o2switch.yml deploy-drone-o2switch.yml deploy-recherche-o2switch.yml deploy-projet-o2switch.yml deploy-vision-o2switch.yml; do
+            grep -Eq "autoriser_remplacements: ${o}inputs[.]autoriser_remplacements${c}" ".github/workflows/$workflow"
+          done
+          # CONNECT server protections live in the repository, so that a delivery cannot remove them.
+          grep -Fq 'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]' architecture-v1/avereo-app-connect/backend/public/.htaccess
+          grep -Fq '.*[.]bak' architecture-v1/avereo-app-connect/backend/public/.htaccess
 
       - name: Validate PHP syntax
         run: |
@@ -83,9 +146,12 @@ jobs:
             architecture-v1/avereo-app-connect/integrations/drupal/avereo_identity_bridge \
             architecture-v1/avereo-app-rapport/frontend/public \
             architecture-v1/avereo-app-rapport/tests \
+            architecture-v1/avereo-app-rapport/workflows \
             architecture-v1/avereo-app-coupe/frontend/public \
             architecture-v1/avereo-app-coupe/tests \
             architecture-v1/avereo-app-projet/frontend/public \
+            architecture-v1/avereo-app-projet/backend/developments \
+            architecture-v1/avereo-app-projet/tests \
             architecture-v1/avereo-app-thermo/frontend/public \
             architecture-v1/avereo-app-drone/frontend/public \
             architecture-v1/avereo-app-recherche/frontend/public \
@@ -99,16 +165,28 @@ jobs:
           set -euo pipefail
           php architecture-v1/avereo-app-connect/backend/tests/run.php
           php architecture-v1/avereo-app-connect/integrations/drupal/avereo_identity_bridge/tests/activation-flow.php
+          php architecture-v1/avereo-app-connect/integrations/drupal/avereo_identity_bridge/tests/password-reset-flow.php
+          php architecture-v1/avereo-app-connect/integrations/drupal/avereo_identity_bridge/tests/provisioning-flow.php
+          php architecture-v1/avereo-app-connect/integrations/drupal/avereo_identity_bridge/tests/login-identifier-flow.php
+          php -l architecture-v1/avereo-app-connect/integrations/drupal/operations/reconcile-login.php
+          python3 -c "import ast, pathlib; ast.parse(pathlib.Path('architecture-v1/avereo-app-connect/integrations/drupal/operations/install-login-language.py').read_text())"
           php architecture-v1/avereo-app-rapport/tests/connect-gate.php
           php architecture-v1/avereo-app-coupe/tests/connect-gate.php
+          python3 architecture-v1/avereo-app-rapport/tests/securite-http.py
+          python3 architecture-v1/avereo-app-coupe/tests/securite-http.py
           php architecture-v1/avereo-platform/tests/connect-gate.php
+          node architecture-v1/avereo-app-passeport-immo/workflows/prepare-connect-gate.mjs
+          for application in rapport rga coupe projet thermo drone passeport-immo recherche; do
+            php architecture-v1/avereo-platform/tests/temporary-access.php "$application"
+          done
+          python3 architecture-v1/avereo-platform/tests/temporary-access-http.py
 
   frontend-gates:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        application: [rapport, coupe, projet, thermo, drone, recherche]
+        application: [rapport, coupe, projet, thermo, drone, recherche, passeport-immo, connect]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -127,11 +205,17 @@ jobs:
         working-directory: architecture-v1/avereo-app-${{ matrix.application }}/frontend
         run: npm test
 
+      - name: Test application-specific project storage
+        if: matrix.application == 'thermo' || matrix.application == 'rapport' || matrix.application == 'drone'
+        working-directory: architecture-v1/avereo-app-${{ matrix.application }}/frontend
+        run: node --test tests/*projects.test.mjs
+
       - name: Build protected frontend
         working-directory: architecture-v1/avereo-app-${{ matrix.application }}/frontend
         run: npm run build
 
       - name: Validate CONNECT gate artifact
+        if: matrix.application != 'connect'
         working-directory: architecture-v1/avereo-app-${{ matrix.application }}/frontend
         run: |
           set -euo pipefail
@@ -147,11 +231,115 @@ jobs:
               ;;
           esac
 
+      - name: Test CONNECT launch and Rapport Light in the packaged frontend
+        if: matrix.application == 'rapport'
+        run: |
+          php architecture-v1/avereo-app-rapport/tests/light-building.php
+          php architecture-v1/avereo-app-rapport/tests/rapport-modes.php
+          php architecture-v1/avereo-app-rapport/tests/light-hosts.php
+          python3 architecture-v1/avereo-app-connect/backend/tests/light-http.py --package
+          node --test architecture-v1/avereo-app-rapport/frontend/tests/rapport-light-*.test.mjs
+
+      - name: Test independent RGA gateway
+        if: matrix.application == 'rapport'
+        run: |
+          php architecture-v1/avereo-app-rapport/tests/rga-gate.php
+          python3 architecture-v1/avereo-app-rapport/tests/rga-http.py
+          python3 -m unittest discover -s architecture-v1/avereo-app-rapport/tests -p test_rga_delivery.py
+
+      - name: Test private Projet persistence
+        if: matrix.application == 'projet'
+        run: python3 architecture-v1/avereo-app-projet/tests/planning-http.py
+
+      - name: Test common account menu and Passeport regressions
+        if: matrix.application == 'passeport-immo'
+        run: |
+          node --test architecture-v1/avereo-platform/tests/account-menu.test.mjs
+          cd architecture-v1/avereo-app-passeport-immo/frontend
+          npm test
+
+      - name: Check common menu is packaged unchanged
+        run: node .github/scripts/check-account-menu.mjs ${{ matrix.application }}
+
+  developments-private:
+    name: Developpements private module
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup PHP for private module fixtures
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: curl, openssl, pdo_sqlite
+
+      - name: Install Projet build dependencies
+        working-directory: architecture-v1/avereo-app-projet/frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint private PHP runtime and fixtures explicitly
+        run: |
+          set -euo pipefail
+          find architecture-v1/avereo-app-projet/backend/developments \
+            architecture-v1/avereo-app-projet/tests \
+            architecture-v1/avereo-app-connect/backend/src/Developments \
+            architecture-v1/avereo-app-connect/integrations/drupal/avereo_identity_bridge/src \
+            -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l architecture-v1/avereo-app-connect/backend/tests/development-authorization.php
+          php -l architecture-v1/avereo-app-connect/backend/tests/development-nonce-store.php
+          php -l architecture-v1/avereo-app-connect/backend/tests/development-bridge-fixture.php
+          php -l architecture-v1/avereo-app-connect/integrations/drupal/avereo_identity_bridge/tests/development-authorization-controller.php
+
+      - name: Test CONNECT broker and Drupal controller doubles
+        run: |
+          set -euo pipefail
+          php architecture-v1/avereo-app-connect/backend/tests/development-authorization.php
+          php architecture-v1/avereo-app-connect/backend/tests/development-nonce-store.php
+          php architecture-v1/avereo-app-connect/integrations/drupal/avereo_identity_bridge/tests/development-authorization-controller.php
+          php architecture-v1/avereo-app-connect/integrations/drupal/avereo_identity_bridge/tests/profile-authorization-controller.php
+          php architecture-v1/avereo-app-connect/backend/tests/profile-administration.php
+          python3 architecture-v1/avereo-app-connect/backend/tests/profiles-http.py
+          php architecture-v1/avereo-app-connect/backend/tests/run.php
+
+      - name: Test private access and read-only fixtures
+        working-directory: architecture-v1/avereo-app-projet/frontend
+        run: npm run test:developments
+
+      - name: Build public Projet and run complete regressions
+        working-directory: architecture-v1/avereo-app-projet/frontend
+        run: npm run build
+
+      - name: Verify isolated private package and exact source identity
+        run: >-
+          node architecture-v1/avereo-app-projet/workflows/verify-development-ci.mjs
+          --output "${{ runner.temp }}/projet-developpements-ci"
+          --expected-source "${{ github.event.pull_request.head.sha || github.sha }}"
+
+      - name: Retain code-only qualification receipts
+        uses: actions/upload-artifact@v4
+        with:
+          name: projet-developpements-qualification
+          path: |
+            ${{ runner.temp }}/projet-developpements-ci/manifest.json
+            ${{ runner.temp }}/projet-developpements-ci/ci-verification.json
+          if-no-files-found: error
+          retention-days: 14
+
   connect-integration:
     runs-on: ubuntu-latest
     services:
       mariadb:
-        image: mariadb:11.4
+        image: public.ecr.aws/docker/library/mariadb:11.4
         env:
           MARIADB_DATABASE: avereo_connect_ci
           MARIADB_ROOT_PASSWORD: root-ci-only
@@ -177,7 +365,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
-          extensions: curl, openssl, pdo_mysql
+          extensions: curl, openssl, pdo_mysql, pdo_sqlite
 
       - name: Run CONNECT database and local web integration
         working-directory: architecture-v1/avereo-app-connect/backend
@@ -185,6 +373,17 @@ jobs:
           set -euo pipefail
           php bin/migrate.php --direction=up
           php tests/integration.php
+          php tests/light-mysql.php
+          php tests/rga-registration.php
+          php tests/account-administration-mysql.php
+          ACCOUNT_ADMIN_MYSQL_TEMPORARY=true php tests/application-access-delegations.php
+          php ../../avereo-app-rapport/tests/organization-exports.php
+          REPORT_EXPORT_MARIADB_FIXTURE=true php ../../avereo-app-rapport/tests/organization-exports.php
+          php tests/report-transfers.php
+          ACCOUNT_ADMIN_MYSQL_TEMPORARY=true php tests/report-transfers.php
+          php tests/account-lifecycle.php
+          python3 tests/account-ui-lifecycle.py
+          ACCOUNT_ADMIN_MYSQL_TEMPORARY=true php tests/password-reset.php
           if APP_ENV=test LOCAL_DEMO_ENABLED=true php docker/local-fixtures.php; then
             echo "Local fixtures must be rejected outside APP_ENV=local" >&2
             exit 1

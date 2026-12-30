@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { create } from 'zustand';
 
 // --- SCRIPT LOADER ---
@@ -279,21 +279,19 @@ const LoginPage = () => {
 };
 
 const AppHeader = () => {
-    const { user, signOut, goToAdmin, goToDashboard } = useAppStore();
+    const { user, currentView, signOut, goToAdmin, goToDashboard } = useAppStore();
     return (
-        <header className="bg-white shadow-sm">
-            <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-                <div className="flex h-16 items-center justify-between">
-                    <p onClick={goToDashboard} className="text-xl font-bold text-gray-900 cursor-pointer">AVEREO</p>
-                    <div className="flex items-center space-x-4">
-                       {user && <span className="text-sm text-gray-600">Bonjour, {user.name}</span>}
-                        {user && user.role === 'admin' && <button onClick={goToAdmin} className="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-800"><AdminIcon/>Admin</button>}
-                        {user && user.plan === 'pro' && <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">PRO</span>}
-                        <button type="button" onClick={signOut} className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 transition-colors duration-200 hover:bg-gray-50">Déconnexion</button>
-                    </div>
-                </div>
-            </div>
-        </header>
+        <>
+            <avereo-account-menu app-name="CONNECT" local-account="true">
+                {user && <span slot="items">{user.name}{user.plan === 'pro' ? ' · Pro' : ''}</span>}
+                <button slot="items" type="button" onClick={goToDashboard}>Mes biens</button>
+                {user && user.role === 'admin' && <button slot="administration" type="button" onClick={goToAdmin}>Administration de l’application</button>}
+                <button slot="logout" type="button" onClick={signOut}>Se déconnecter</button>
+            </avereo-account-menu>
+            {currentView !== 'dashboard' && <nav aria-label="Navigation du dossier" className="mx-auto max-w-5xl px-4 pt-3">
+                <button type="button" onClick={goToDashboard} className="font-semibold text-indigo-700">← Accueil</button>
+            </nav>}
+        </>
     );
 };
 
@@ -1221,7 +1219,7 @@ export default function App() {
           <AppContainer />
       ) : (
           <div className="min-h-screen flex flex-col justify-center items-center p-4">
-              <LoginPage />
+              <><avereo-account-menu signed-out="" app-name="CONNECT"></avereo-account-menu><LoginPage /></>
               <footer className="mt-8 text-center text-gray-500 text-sm">Application Web de démonstration.</footer>
           </div>
       )}

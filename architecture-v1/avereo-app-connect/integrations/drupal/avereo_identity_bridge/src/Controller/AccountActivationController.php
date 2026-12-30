@@ -19,10 +19,18 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class AccountActivationController extends ControllerBase
 {
+    private static ?UserInterface $accountBeingInvited = null;
+
+    public static function sendsOwnActivationMailFor(mixed $account): bool
+    {
+        return $account instanceof UserInterface && self::$accountBeingInvited === $account;
+    }
+
     public function __construct(
         private readonly CacheBackendInterface $cache,
         private readonly EntityTypeManagerInterface $entityTypeManagerService,
         private readonly MailManagerInterface $mailManager,
+        private readonly ?object $userData = null,
     ) {
     }
 
@@ -32,6 +40,7 @@ final class AccountActivationController extends ControllerBase
             $container->get('cache.data'),
             $container->get('entity_type.manager'),
             $container->get('plugin.manager.mail'),
+            $container->get('user.data'),
         );
     }
 
@@ -67,6 +76,7 @@ final class AccountActivationController extends ControllerBase
             return $this->jsonError(400, 'ACTIVATION_PAYLOAD_INVALID');
         }
         $email = is_array($payload) ? strtolower(trim((string) ($payload['email'] ?? ''))) : '';
+        $purpose = is_array($payload) ? ($payload['purpose'] ?? 'activation') : null;
         $connectUserId = is_array($payload)
             ? filter_var(
                 $payload['connectUserId'] ?? null,
@@ -78,6 +88,7 @@ final class AccountActivationController extends ControllerBase
         if (
             !is_array($payload)
             || ($payload['version'] ?? null) !== 1
+            || !in_array($purpose, ['activation', 'password_reset'], true)
             || $connectUserId === false
             || $connectUserId === null
             || filter_var($email, FILTER_VALIDATE_EMAIL) === false
@@ -92,8 +103,17 @@ final class AccountActivationController extends ControllerBase
             ->getStorage('user')
             ->loadByProperties(['mail' => $email]);
         $account = $accounts === [] ? null : reset($accounts);
-        if (!$account instanceof UserInterface || $account->isAnonymous()) {
+        if (count($accounts) !== 1 || !$account instanceof UserInterface || $account->isAnonymous()) {
             return $this->jsonError(404, 'ACCOUNT_NOT_FOUND');
+        }
+
+        // New requests use the native OIDC UID. Accept the exact UUID too so
+        // existing invited accounts remain usable during targeted reconciliation.
+        $subject = $payload['subject'] ?? null;
+        if (!is_string($subject)
+            || (!hash_equals((string) $account->id(), $subject) && !hash_equals($account->uuid(), $subject))) {
+            return $this->jsonError(403, $purpose === 'password_reset'
+                ? 'PASSWORD_RESET_IDENTITY_MISMATCH' : 'ACTIVATION_IDENTITY_MISMATCH');
         }
 
         $rateLimitSeconds = max(30, min(300, (int) ($configuration['mail_rate_limit_seconds'] ?? 60)));
@@ -104,6 +124,13 @@ final class AccountActivationController extends ControllerBase
                 429,
                 ['Retry-After' => (string) $rateLimitSeconds, 'Cache-Control' => 'no-store'],
             );
+        }
+
+        if ($purpose === 'password_reset') {
+            if (!$account->isActive() || $this->requiresPasswordInitialization($account)) {
+                return $this->jsonError(409, 'PASSWORD_RESET_ACCOUNT_NOT_READY');
+            }
+            return $this->sendPasswordReset($account, $email, $rateLimitKey, $rateLimitSeconds);
         }
 
         $token = $this->base64Url(random_bytes(32));
@@ -163,6 +190,22 @@ final class AccountActivationController extends ControllerBase
         );
     }
 
+    private function sendPasswordReset(UserInterface $account, string $email, string $rateLimitKey, int $rateLimitSeconds): JsonResponse
+    {
+        $timeout = (int) $this->config('user.settings')->get('password_reset_timeout');
+        if ($timeout <= 0) {
+            return $this->jsonError(503, 'PASSWORD_RESET_NOT_CONFIGURED');
+        }
+        // Core generates its signed one-time reset URL. No account, password,
+        // activation token, CONNECT entitlement or trial period is modified here.
+        $mail = $this->mailManager->mail('user', 'password_reset', $email, $account->getPreferredLangcode(), ['account' => $account], null, true);
+        if (($mail['result'] ?? false) !== true) {
+            return $this->jsonError(502, 'PASSWORD_RESET_EMAIL_FAILED');
+        }
+        $this->cache->set($rateLimitKey, true, time() + $rateLimitSeconds);
+        return new JsonResponse(['status' => 'sent', 'expiresInSeconds' => $timeout], 200, ['Cache-Control' => 'no-store']);
+    }
+
     public function activate(Request $request, string $token): Response
     {
         if (preg_match('/^[A-Za-z0-9_-]{43}$/', $token) !== 1) {
@@ -206,6 +249,7 @@ final class AccountActivationController extends ControllerBase
         } else {
             $request->getSession()->set('avereo_identity_bridge_activation_complete', [
                 'connectUserId' => $connectUserId,
+                'expiresAt' => $expiresAt,
             ]);
         }
         $url = Url::fromRoute(
@@ -223,15 +267,47 @@ final class AccountActivationController extends ControllerBase
         $completionUrl = trim((string) ($configuration['connect_activation_complete_url'] ?? ''));
         $secret = trim((string) ($configuration['account_activation_secret'] ?? ''));
         $supportEmail = trim((string) ($configuration['support_email'] ?? 'contact@avereo.fr'));
-        $activation = $request->getSession()->get('avereo_identity_bridge_activation_complete');
-        $request->getSession()->remove('avereo_identity_bridge_activation_complete');
+        $session = $request->getSession();
+        $activation = $session->get('avereo_identity_bridge_activation_complete');
         $connectUserId = is_array($activation) ? (int) ($activation['connectUserId'] ?? 0) : 0;
+        $expiresAt = is_array($activation) ? ($activation['expiresAt'] ?? null) : null;
         if (
             $connectUserId < 1
+            || ($expiresAt !== null && $expiresAt <= time())
             || !str_starts_with($completionUrl, 'https://')
             || strlen($secret) < 32
         ) {
             return $this->completionFailed($supportEmail);
+        }
+
+        if ($request->query->getString('continue') !== '1') {
+            $continueUrl = Url::fromRoute(
+                'avereo_identity_bridge.account_ready',
+                [],
+                ['query' => ['continue' => '1']],
+            )->toString();
+            return new Response(
+                '<!doctype html><html lang="fr"><meta charset="utf-8"><title>Ouvrir AVEREO CONNECT</title>'
+                . '<body><main><h1>Terminer mon activation</h1>'
+                . '<p><a href="' . htmlspecialchars($continueUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                . '">Continuer vers AVEREO CONNECT</a></p>'
+                . '<p>Si le navigateur affiche une fenêtre d’accès à la préproduction, utilisez les identifiants '
+                . 'de préproduction qui vous ont été communiqués séparément.</p>'
+                . '<p>Sur la page de connexion AVEREO, utilisez votre adresse e-mail et votre mot de passe personnel.</p>'
+                . '<p>Si le retour échoue, revenez sur cette page et cliquez de nouveau sur « Continuer vers AVEREO CONNECT ».</p>'
+                . '</main></body></html>',
+                200,
+                [
+                    'Content-Type' => 'text/html; charset=UTF-8',
+                    'Cache-Control' => 'no-store, private',
+                    'Referrer-Policy' => 'no-referrer',
+                ],
+            );
+        }
+
+        // Sessions opened before deployment keep their original one-attempt behavior.
+        if ($expiresAt === null) {
+            $session->remove('avereo_identity_bridge_activation_complete');
         }
         $issuedAt = time();
         $nonce = $this->base64Url(random_bytes(24));
@@ -250,6 +326,7 @@ final class AccountActivationController extends ControllerBase
         return new TrustedRedirectResponse($url, 303, [
             'Cache-Control' => 'no-store, private',
             'Pragma' => 'no-cache',
+            'Referrer-Policy' => 'no-referrer',
         ]);
     }
 
@@ -326,7 +403,7 @@ final class AccountActivationController extends ControllerBase
         return new Response(
             '<!doctype html><html lang="fr"><meta charset="utf-8"><title>AVEREO Connect</title>'
             . '<body><main><h1>Activation à finaliser</h1>'
-            . '<p>Le mot de passe a été défini, mais CONNECT n’a pas reçu la confirmation.</p>'
+            . '<p>Cette étape n’est plus disponible. Si votre accès n’a pas été confirmé, demandez une nouvelle invitation.</p>'
             . '<p>Contactez <a href="mailto:' . $safeSupportEmail . '">'
             . $safeSupportEmail . '</a>.</p></main></body></html>',
             503,
@@ -341,6 +418,11 @@ final class AccountActivationController extends ControllerBase
 
     private function requiresPasswordInitialization(UserInterface $account): bool
     {
+        if (isset($this->userData)
+            && in_array($this->userData->get('avereo_identity_bridge', $account->id(), 'created_by_connect'), [true, 1, '1'], true)
+            && !in_array($this->userData->get('avereo_identity_bridge', $account->id(), 'password_initialized'), [true, 1, '1'], true)) {
+            return true;
+        }
         return trim((string) $account->getPassword()) === '';
     }
 
@@ -355,7 +437,13 @@ final class AccountActivationController extends ControllerBase
             $account->setPassword($this->base64Url(random_bytes(48)));
         }
         $account->activate();
-        $account->save();
+        $previous = self::$accountBeingInvited;
+        self::$accountBeingInvited = $account;
+        try {
+            $account->save();
+        } finally {
+            self::$accountBeingInvited = $previous;
+        }
     }
 
     /** @param null|array<string, mixed> $recordData */

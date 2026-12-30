@@ -1,10 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AVEREO - Pilotage Pro</title>
-    <script src="./planning-core.js"></script>
+    <script src="./planning-core.js?v=periods-20261119"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -21,8 +21,57 @@
         /* Planning View Specifics */
         .planning-row { height: 48px; border-bottom: 1px solid #e2e8f0; box-sizing: border-box; }
         .planning-row:hover { background-color: #f8fafc; }
-        .lot-header { height: 40px; background-color: #f1f5f9; border-bottom: 1px solid #e2e8f0; border-top: 1px solid #e2e8f0; box-sizing: border-box; }
+        .lot-header { height: 56px; background-color: #eff6ff; border-bottom: 1px solid #dbeafe; border-top: 1px solid #dbeafe; box-sizing: border-box; }
+        .gantt-viewport { flex: 1; min-height: 0; overflow: auto; background: white; }
+        #gantt-master-container { display: grid; grid-template-columns: var(--table-width, 576px) minmax(0, 1fr); grid-template-rows: 48px auto; width: calc(var(--table-width, 576px) + var(--gantt-width, 800px)); min-width: 100%; position: relative; align-items: start; }
+        #planning-table-header { grid-column: 1; grid-row: 1; position: sticky; top: 0; left: 0; z-index: 40; height: 48px; }
+        #gantt-timeline-header { grid-column: 2; grid-row: 1; position: sticky; top: 0; z-index: 20; height: 48px; overflow: hidden; }
+        #planning-table-body { grid-column: 1; grid-row: 2; position: sticky; left: 0; z-index: 30; background: white; border-right: 1px solid #e2e8f0; }
+        #gantt-scroll-pane { grid-column: 2; grid-row: 2; position: relative; min-width: 0; overflow: clip; }
+        .gantt-today-line { position: absolute; top: 0; bottom: 0; width: 2px; transform: translateX(-1px); background: #ef4444; z-index: 25; pointer-events: none; }
+        .gantt-today-caption { position: absolute; top: 0; width: 36px; height: 14px; line-height: 14px; border-radius: 0 0 4px 4px; background: #dc2626; color: white; font-size: 9px; font-weight: 700; text-align: center; z-index: 26; pointer-events: none; }
+        .project-cartouche { display: flex; align-items: center; border-left: 3px solid #3b82f6; }
+        .lot-toggle { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 100%; padding: 0 12px 0 4px; text-align: left; color: #1e3a8a; cursor: pointer; }
+        .lot-toggle:hover { background: #dbeafe; }
+        .lot-toggle:focus-visible { outline: 2px solid #2563eb; outline-offset: -3px; }
+        .lot-chevron { flex: none; width: 16px; transition: transform .15s; }
+        .lot-toggle[aria-expanded="true"] .lot-chevron { transform: rotate(90deg); }
+        .lot-title { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; line-height: 16px; }
+        .lot-count { flex: none; border: 1px solid #bfdbfe; border-radius: 999px; padding: 2px 7px; font-size: 10px; background: white; color: #1d4ed8; }
+        .planning-group { flex-shrink: 0; }
+        .planning-grip { flex: none; width: 24px; padding: 4px; color: #64748b; cursor: grab; font-size: 18px; line-height: 20px; touch-action: none; }
+        .planning-grip:hover, .planning-grip:focus-visible { color: #1d4ed8; background: #dbeafe; border-radius: 4px; }
+        .planning-drag-source { opacity: .5; }
+        .planning-drop-before { box-shadow: inset 0 3px #2563eb; }
+        .planning-drop-after { box-shadow: inset 0 -3px #2563eb; }
+        .lot-timeline { position: relative; }
+        .project-summary-bar { position: absolute; top: 17px; height: 22px; min-width: 24px; background: #1e40af; color: white; border-radius: 3px; cursor: grab; user-select: none; display: flex; align-items: center; font-size: 10px; font-weight: 600; box-shadow: 0 1px 3px #0f172a30; }
+        .project-summary-bar::before, .project-summary-bar::after { content: ''; position: absolute; top: 0; height: 27px; width: 3px; background: inherit; }
+        .project-summary-bar::before { left: 0; }
+        .project-summary-bar::after { right: 0; }
+        .project-summary-bar:focus-visible, .milestone:focus-visible, .gantt-bar:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+        #planning-change-dialog { width: min(760px, calc(100vw - 32px)); max-height: 85vh; border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px; color: #1e293b; }
+        #planning-change-dialog::backdrop { background: #0f172a80; }
         
+        .planning-column { position: relative; flex: none; box-sizing: border-box; min-width: 0; }
+        #planning-table-header > .planning-column { height: 100%; display: flex; align-items: center; }
+        .planning-col-task { width: var(--task-width, 280px); }
+        .planning-col-duration { width: var(--duration-width, 64px); }
+        .planning-col-start { width: var(--start-width, 96px); }
+        .planning-col-status { width: var(--status-width, 96px); }
+        .column-resizer { position: absolute; right: -4px; top: 0; width: 9px; height: 100%; z-index: 2; cursor: col-resize; touch-action: none; border-right: 2px solid #94a3b8; }
+        #resize-table { right: -5px; border-right: 3px solid #2563eb; }
+        #resize-status { right: 8px; }
+        .column-resizer:hover, .column-resizer:focus-visible { background: #bfdbfe; outline: 2px solid #2563eb; }
+        .subject-badge { color: #475569; font-size: 10px; white-space: nowrap; }
+        .priority-high { box-shadow: inset 3px 0 #d97706; background: #fffbeb; }
+        .priority-badge { color: #92400e; font-weight: 700; }
+        .planning-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #e2e8f0; font-size: 12px; }
+        .planning-filters select, .planning-filters button { padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: white; }
+        #planning-filter-status { flex-basis: 100%; color: #475569; }
+        .task-classification { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+        .task-classification input, .task-classification select { display: block; width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        #task-classification-hint { grid-column: 1 / -1; font-size: 12px; color: #475569; }
         /* Gantt Grid */
         .gantt-bg-grid {
             background-size: 40px 100%;
@@ -79,57 +128,120 @@
         @keyframes slideUpFade { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         .toast-show { animation: slideUpFade 0.3s forwards; }
     </style>
+    <link rel="stylesheet" href="/project-workspace.css?v=periods-20261119">
+    <script defer src="/account-menu.js"></script>
+    <script defer src="/developpements/module-link.js"></script>
 </head>
 <body class="flex h-screen text-slate-800">
 
     <!-- Sidebar -->
     <aside class="w-20 lg:w-64 bg-[#0f172a] text-slate-300 flex flex-col transition-all duration-300 shrink-0 z-30">
-        <div class="h-16 flex items-center justify-center lg:justify-start lg:px-6 border-b border-slate-800">
-            <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/20">A</div>
-            <span class="hidden lg:block ml-3 font-bold text-white tracking-wide">AVEREO <span class="text-[10px] text-blue-300 font-normal align-top ml-1">v1.0</span></span>
-        </div>
         <nav class="flex-1 py-6 space-y-2 px-3">
-            <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition-all bg-blue-600 text-white shadow-md">
+            <button onclick="ProjectWorkspace.show()" id="nav-workspace" title="Mes projets" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition-all">
+                <i data-lucide="folder-open" class="w-5 h-5 lg:mr-3"></i><span class="hidden lg:block">Mes projets</span>
+            </button>
+            <button onclick="switchView('dashboard')" id="nav-dashboard" aria-label="Tableau de bord" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition-all bg-blue-600 text-white shadow-md">
                 <i data-lucide="layout-dashboard" class="w-5 h-5 lg:mr-3"></i>
                 <span class="hidden lg:block">Tableau de bord</span>
             </button>
-            <button onclick="switchView('planning')" id="nav-planning" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition-all">
+            <button onclick="switchView('planning')" id="nav-planning" aria-label="Planning & Gantt" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition-all">
                 <i data-lucide="gantt-chart" class="w-5 h-5 lg:mr-3"></i>
                 <span class="hidden lg:block">Planning & Gantt</span>
             </button>
-            <button onclick="switchView('risks')" id="nav-risks" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition-all">
+            <button onclick="switchView('risks')" id="nav-risks" aria-label="Risques & Décisions" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition-all">
                 <i data-lucide="shield-alert" class="w-5 h-5 lg:mr-3"></i>
                 <span class="hidden lg:block">Risques & Décisions</span>
             </button>
         </nav>
-        <div class="p-4 border-t border-slate-800 flex items-center justify-center lg:justify-start bg-slate-900/50">
-            <div class="w-10 h-10 rounded-full bg-indigo-500 border-2 border-indigo-300 flex items-center justify-center text-sm font-bold text-white shadow-lg">MOI</div>
-            <div class="hidden lg:block ml-3">
-                <p class="text-sm font-semibold text-white">Moi</p>
-                <p class="text-[10px] text-indigo-300 uppercase tracking-wider font-medium">Chef de Projet</p>
-            </div>
-        </div>
+        <avereo-account-menu app-name="Projet" id="account-menu" placement="sidebar" compact="sidebar">
+            <button slot="items" type="button" data-account-view="projects">Mes projets</button>
+            <button slot="items" type="button" data-account-view="preferences">Préférences</button>
+            <a slot="logout" id="account-logout" href="/connect/logout.php" target="_top">Se déconnecter</a>
+        </avereo-account-menu>
     </aside>
 
     <!-- Main Content -->
-    <main class="flex-1 flex flex-col min-w-0 bg-white relative">
+    <main id="project-main" class="flex-1 flex flex-col min-w-0 bg-white relative">
+        <section id="view-workspace" class="workspace hidden" aria-label="Mon espace AVEREO">
+            <div class="workspace-inner">
+                <div class="workspace-head">
+                    <div><h1>Mon espace</h1><p>Retrouve tes projets, reprends là où tu en étais.</p></div>
+                    <div class="ws-actions"><button type="button" id="workspace-import">Importer un projet</button><button type="button" id="workspace-new" class="primary">+ Nouveau projet</button></div>
+                </div>
+                <div class="ws-tabs" role="tablist" aria-label="Rubriques de mon espace">
+                    <button id="workspace-tab-projects" role="tab" aria-selected="true" aria-controls="workspace-panel-projects">Mes projets</button>
+                    <button id="workspace-tab-archives" role="tab" aria-selected="false" aria-controls="workspace-panel-projects">Archives</button>
+                    <button id="workspace-tab-preferences" role="tab" aria-selected="false" aria-controls="workspace-panel-preferences">Préférences</button>
+                    <button id="workspace-tab-account" role="tab" aria-selected="false" aria-controls="workspace-panel-account">Mon compte</button>
+                </div>
+                <p id="workspace-status" role="status" aria-live="polite" class="ws-status">Chargement de ton espace…</p>
+                <div id="workspace-panel-projects" role="tabpanel" aria-label="Liste des projets">
+                    <div class="ws-tools">
+                        <input id="workspace-search" class="ws-search" type="search" placeholder="Rechercher un projet, un client…" aria-label="Rechercher un projet ou un client">
+                        <select id="workspace-sort" aria-label="Trier les projets"><option value="recent">Modifiés récemment</option><option value="name">Nom du projet</option></select>
+                        <button type="button" id="workspace-refresh">Actualiser</button>
+                    </div>
+                    <p id="workspace-count" class="mb-4 text-sm"></p>
+                    <div id="workspace-list" class="ws-grid"></div>
+                </div>
+                <div id="workspace-panel-preferences" class="ws-panel" role="tabpanel" aria-label="Préférences" hidden>
+                    <h2>Ton affichage par défaut</h2><p><span id="preferences-scope">Ces préférences suivent ton compte sur tes différents navigateurs.</span></p>
+                    <form id="workspace-preferences-form">
+                        <label>Échelle du planning<select id="workspace-zoom"><option value="weeks">Semaines — vue d’ensemble</option><option value="days">Jours — vue détaillée</option><option value="months">Mois — vue à moyen terme</option><option value="years">Années — vue à long terme</option></select></label>
+                        <label><input type="checkbox" id="workspace-collapsed"> Replier les lots à l’ouverture du projet</label>
+                        <label><input type="checkbox" id="workspace-verify-results"> Vérification complémentaire des résultats</label>
+                        <p>Afficher les preuves, le vérificateur et la confirmation de vérification.</p>
+                        <label><input type="checkbox" id="workspace-manual-start"> Afficher « Ne pas démarrer avant »</label>
+                        <p>Les dates déjà renseignées restent actives lorsque ce champ est masqué.</p>
+                        <label>Densité<select id="workspace-density"><option value="comfortable">Confortable</option><option value="compact">Compacte</option></select></label>
+                        <button type="submit" class="primary">Enregistrer mes préférences</button>
+                    </form>
+                </div>
+                <div id="workspace-panel-account" class="ws-panel" role="tabpanel" aria-label="Mon compte" hidden>
+                    <p class="ws-kicker">Compte AVEREO CONNECT</p><h2>Un compte pour tes applications</h2>
+                    <p>Consulte ton profil et tes accès aux applications depuis CONNECT. Si tu es administrateur, utilise « Gérer les comptes » dans CONNECT pour administrer les utilisateurs et leurs périodes d’accès.</p>
+                    <a id="workspace-connect-account" class="ws-button" target="_blank" rel="noopener noreferrer" hidden>Ouvrir mon compte CONNECT ↗</a>
+                    <h2 class="mt-8">Conserver une copie de ton travail</h2><p>Ouvre un projet, puis utilise « Exporter JSON » pour télécharger sa sauvegarde complète. « Copie précédente en ligne » permet de récupérer sa version antérieure.</p>
+                    <p>Les archives conservent les projets terminés. Tu peux les restaurer à tout moment depuis l’onglet Archives.</p>
+                </div>
+                <input id="workspace-file" type="file" accept=".json,application/json" hidden>
+            </div>
+        </section>
+        <dialog id="workspace-create" class="ws-dialog" aria-labelledby="workspace-create-title">
+            <h2 id="workspace-create-title">Nouveau projet</h2>
+            <form id="workspace-create-form">
+                <label>Nom du projet<input id="workspace-name" required maxlength="200" autocomplete="off"></label>
+                <label>Client ou référence (facultatif)<input id="workspace-client" maxlength="200" autocomplete="off"></label>
+                <label id="workspace-start-field">Date de début<input id="workspace-start" type="date" required></label>
+                <p id="workspace-create-error" role="alert" class="text-sm text-red-700 mb-4"></p>
+                <div class="ws-actions"><button type="button" id="workspace-create-cancel">Annuler</button><button type="submit" class="primary">Créer et ouvrir le projet</button></div>
+            </form>
+        </dialog>
+        <dialog id="workspace-action" class="ws-dialog" aria-labelledby="workspace-action-title">
+            <h2 id="workspace-action-title"></h2><p id="workspace-action-description" class="my-4"></p>
+            <form id="workspace-action-form">
+                <label id="workspace-action-label">Client ou référence (facultatif)<input id="workspace-action-value" maxlength="200" autocomplete="off"></label>
+                <div class="ws-actions"><button type="button" id="workspace-action-cancel">Annuler</button><button type="submit" class="primary">Confirmer</button></div>
+            </form>
+        </dialog>
         <!-- Header -->
-        <header class="min-h-16 flex-wrap gap-3 py-3 border-b border-slate-200 flex items-center justify-between px-6 shrink-0 bg-white z-20 shadow-sm">
+        <header id="planning-header" class="min-h-16 flex-wrap gap-3 py-3 border-b border-slate-200 flex items-center justify-between px-6 shrink-0 bg-white z-20 shadow-sm">
             <div>
-                <h1 class="text-xl font-semibold text-slate-800 flex items-center">Pilotage de projet <span class="text-xs font-medium bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded ml-3 border border-emerald-200">Suivi local</span></h1>
-                <p class="text-xs text-slate-500 font-medium mt-0.5">Sauvegarde dans ce navigateur · export JSON pour conserver une copie indépendante</p>
+                <h1 class="text-xl font-semibold text-slate-800 flex items-center"><span id="planning-project-title">Pilotage de projet</span> <span id="storage-mode" class="text-xs font-medium bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded ml-3 border border-emerald-200">Suivi local</span></h1>
+                <p id="storage-description" class="text-xs text-slate-500 font-medium mt-0.5">Sauvegarde dans ce navigateur · export JSON pour conserver une copie indépendante</p>
             </div>
             <div class="flex items-center flex-wrap gap-2">
                 <input type="file" id="data-upload" accept=".csv,.xlsx,.xls,.json" class="hidden" onchange="handleFileImport(event)">
-                <button onclick="document.getElementById('data-upload').click()" class="flex items-center px-3 py-2 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 rounded-lg transition-all text-sm font-medium bg-white">
+                <details class="planning-menu"><summary>Projet et fichiers</summary><div class="planning-menu-content">                <button onclick="document.getElementById('data-upload').click()" class="flex items-center px-3 py-2 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 rounded-lg transition-all text-sm font-medium bg-white">
                     <i data-lucide="upload" class="w-4 h-4 mr-2"></i>
                     Importer un planning
                 </button>
-                <button onclick="exportProject()" class="px-3 py-2 text-sm border border-blue-200 rounded-lg text-blue-700 hover:bg-blue-50">Exporter JSON</button>
+                <button data-avereo-save="local" data-avereo-proxy onclick="exportProject()" class="px-3 py-2 text-sm border border-blue-200 rounded-lg text-blue-700 hover:bg-blue-50">Exporter JSON</button>
                 <button onclick="exportCsv()" class="px-3 py-2 text-sm border border-slate-200 rounded-lg hover:bg-slate-50">Exporter CSV</button>
                 <button onclick="simulateSync()" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 rounded-lg transition-all bg-white" title="Recalculer le planning">
                     <i data-lucide="refresh-cw" class="w-5 h-5"></i>
                 </button>
+<button type="button" onclick="document.getElementById('project-options').open = !document.getElementById('project-options').open">Paramètres du projet</button></div></details>
                 <button onclick="openTaskModal()" class="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm shadow-blue-600/20">
                     <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
                     Nouvelle tâche
@@ -137,26 +249,31 @@
             </div>
         </header>
 
-        <section class="border-b border-slate-200 bg-slate-50 px-6 py-3 shrink-0" aria-label="Paramètres et sauvegarde du projet">
+        <section id="planning-settings" class="border-b border-slate-200 bg-slate-50 px-6 py-3 shrink-0" aria-label="Paramètres et sauvegarde du projet">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <p id="storage-status" role="status" class="text-sm text-slate-600">Chargement du planning local…</p>
+<button data-avereo-save="online" data-avereo-proxy id="online-save" hidden onclick="ProjetOnline.save()" class="text-blue-700 underline">Enregistrer en ligne / Réessayer</button></div><details id="project-options"><summary>Paramètres et récupération</summary>                <div class="flex flex-wrap gap-3 text-xs">
+
+                    <button id="online-reload" hidden onclick="ProjetOnline.reload()" class="text-blue-700 underline">Charger la version en ligne</button>
+                    <button id="online-previous" hidden onclick="ProjetOnline.previous()" class="text-slate-600 underline">Copie précédente en ligne</button>
+                    <button id="online-initial" hidden onclick="ProjetOnline.exportInitial()" class="text-slate-600 underline">Ancien brouillon de ce navigateur</button>
+                </div>
                 <div class="flex gap-3 text-xs">
                     <button id="load-pilot" onclick="loadPilotProject()" class="text-blue-700 underline">Recharger le pilote AVEREO</button>
                     <button id="enrich-pilot" onclick="enrichPilotTaskDetails()" class="text-blue-700 underline">Compléter les fiches documentées</button>
-                    <button onclick="exportPreviousSave()" class="text-slate-600 underline">Copie précédente</button>
+                    <button id="local-previous" onclick="exportPreviousSave()" class="text-slate-600 underline">Copie précédente</button>
                 </div>
-            </div>
             <form id="project-settings-form" onsubmit="saveProjectSettings(event)" class="flex flex-wrap items-end gap-3">
                 <label class="text-xs text-slate-600 flex flex-col gap-1">Projet<input id="project-name" required maxlength="200" class="border rounded px-2 py-1.5 text-sm w-60" aria-label="Nom du projet"></label>
-                <label class="text-xs text-slate-600 flex flex-col gap-1">Démarrage<input id="project-start" type="date" required class="border rounded px-2 py-1.5 text-sm" aria-label="Démarrage du projet"></label>
-                <label class="text-xs text-slate-600 flex flex-col gap-1">Cible<input id="project-target" type="date" class="border rounded px-2 py-1.5 text-sm" aria-label="Date cible"></label>
-                <label class="text-xs text-slate-600 flex flex-col gap-1">Jours productifs / semaine<input id="project-capacity" type="number" min="0.1" max="5" step="0.1" required class="border rounded px-2 py-1.5 text-sm w-32" aria-label="Capacité hebdomadaire"></label>
-                <label class="text-xs text-slate-600 flex flex-col gap-1">Organisation<select id="project-mode" class="border rounded px-2 py-1.5 text-sm" aria-label="Organisation des tâches"><option value="sequential">Séquentiel — capacité partagée</option><option value="dependencies">Selon dépendances — parallèle possible</option></select></label>
+                <label id="project-start-field" class="text-xs text-slate-600 flex flex-col gap-1">Démarrage<input id="project-start" type="date" required class="border rounded px-2 py-1.5 text-sm" aria-label="Démarrage du projet"></label>
+                <label id="project-target-field" class="text-xs text-slate-600 flex flex-col gap-1">Cible<input id="project-target" type="date" class="border rounded px-2 py-1.5 text-sm" aria-label="Date cible"></label>
+                <label id="project-capacity-field" class="text-xs text-slate-600 flex flex-col gap-1">Jours productifs / semaine<input id="project-capacity" type="number" min="0.1" max="5" step="0.1" required class="border rounded px-2 py-1.5 text-sm w-32" aria-label="Capacité hebdomadaire"></label>
+                <label id="project-mode-field" class="text-xs text-slate-600 flex flex-col gap-1">Organisation<select id="project-mode" class="border rounded px-2 py-1.5 text-sm" aria-label="Organisation des tâches"><option value="sequential">Séquentiel — capacité partagée</option><option value="dependencies">Selon dépendances — parallèle possible</option></select></label>
                 <button class="bg-blue-600 text-white rounded px-3 py-1.5 text-sm" type="submit">Appliquer les paramètres</button>
             </form>
             <p id="project-summary" class="mt-2 text-sm font-medium text-slate-700"></p>
-            <p class="mt-1 text-xs text-slate-500">Lundi à vendredi, sans jours fériés ni absences. Les dates sont des prévisions ; aucune validation métier n’est automatique. Le mode parallèle ne contrôle pas la disponibilité des responsables.</p>
-        </section>
+            <p id="project-calendar-help" class="mt-1 text-xs text-slate-500">Lundi à vendredi, sans jours fériés ni absences. Les dates sont des prévisions ; aucune validation métier n’est automatique. Le mode parallèle ne contrôle pas la disponibilité des responsables.</p>
+        </details></section>
 
         <!-- View: Dashboard -->
         <div id="view-dashboard" class="flex-1 overflow-y-auto p-6 bg-slate-50">
@@ -238,52 +355,66 @@
         <div id="view-planning" class="hidden flex-1 flex flex-col overflow-hidden relative bg-white">
             
             <!-- Toolbar -->
-            <div class="h-12 border-b border-slate-200 bg-white flex items-center justify-between px-4 shrink-0 z-20 shadow-[0_2px_4px_rgba(0,0,0,0.02)]">
-                <div class="flex items-center space-x-2 text-sm">
-                    <span class="font-medium text-slate-700">Vue:</span>
+            <div class="min-h-12 py-2 gap-2 flex-wrap border-b border-slate-200 bg-white flex items-center justify-between px-4 shrink-0 z-20 shadow-[0_2px_4px_rgba(0,0,0,0.02)]">
+                <div class="flex items-center gap-2 flex-wrap text-sm">
+                    <span class="sr-only">Échelle du calendrier</span>
                     <button class="px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 font-medium border border-blue-200 text-xs transition-colors" onclick="setZoom('days')" id="btn-zoom-days">Jours</button>
-                    <button class="px-3 py-1.5 rounded-md bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 text-xs transition-colors font-medium" onclick="setZoom('weeks')" id="btn-zoom-weeks">Semaines</button>
+                    <button class="px-3 py-1.5 rounded-md bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 text-xs transition-colors font-medium" onclick="setZoom('weeks')" id="btn-zoom-weeks">Semaines</button><button type="button" onclick="setZoom('months')" id="btn-zoom-months">Mois</button><button type="button" onclick="setZoom('years')" id="btn-zoom-years">Années</button>
+                    <button type="button" onclick="navigatePlanningDate(localIso())">Aujourd’hui</button><button type="button" onclick="fitPlanning()">Adapter au projet</button>
+                    <label class="planning-date">Aller au <input type="date" id="planning-go-date" onchange="navigatePlanningDate(this.value)"></label>
+                    <details class="planning-menu"><summary>Affichage</summary><div class="planning-menu-content">
+                    <label><input type="checkbox" onchange="setPlanningDisplay('duration', this.checked)"> Durée</label>
+                    <label><input type="checkbox" onchange="setPlanningDisplay('start', this.checked)"> Début</label>
+                    <label><input type="checkbox" onchange="setPlanningDisplay('dependencies', this.checked)"> Liens de dépendance</label>
+                    <button type="button" onclick="resetPlanningColumns()">Réinitialiser les colonnes</button>
+                    <button class="px-2 py-1.5 rounded-md border border-slate-200 text-xs text-slate-600 hover:bg-slate-50" onclick="setPlanningGroupsExpanded(false)">Tout replier</button>
+                    <button class="px-2 py-1.5 rounded-md border border-slate-200 text-xs text-slate-600 hover:bg-slate-50" onclick="setPlanningGroupsExpanded(true)">Tout déplier</button>
+                    <button id="planning-undo" disabled class="px-2 py-1.5 rounded-md border border-slate-200 text-xs text-slate-600 disabled:opacity-40" onclick="undoPlanningChange()">Annuler le dernier déplacement</button></div></details>
                 </div>
-                <div class="flex items-center space-x-4 text-xs font-medium">
+                <details class="planning-menu"><summary>Aide et légende</summary><div class="planning-menu-content">
                     <div class="flex items-center"><div class="w-3 h-3 rounded bg-blue-500 mr-1.5"></div>En cours</div>
                     <div class="flex items-center"><div class="w-3 h-3 rounded bg-emerald-500 mr-1.5"></div>Terminé</div>
                     <div class="flex items-center"><div class="w-3 h-3 rounded bg-red-500 mr-1.5"></div>Retard / Bloqué</div>
-                    <div class="flex items-center"><div class="w-3 h-3 rounded bg-slate-300 mr-1.5"></div>À faire</div>
-                </div>
+                    <div class="flex items-center"><div class="w-3 h-3 rounded bg-slate-300 mr-1.5"></div>À faire</div><p>Barres : déplacer les dates en Jours/Semaines. Poignées ⠿ : réordonner. Alt + flèches : clavier. Échap : annuler.</p>
+                </div></details>
             </div>
+            <div class="planning-filters" aria-label="Filtres du planning">
+                <input id="planning-search" type="search" placeholder="Rechercher une tâche…" aria-label="Rechercher dans les titres et descriptions" oninput="setPlanningFilter()"><label class="sr-only" for="planning-subject">Sujet</label><select id="planning-subject" onchange="setPlanningFilter()"><option value="">Tous les sujets</option></select>
+                <label class="sr-only" for="planning-status">Statut</label><select id="planning-status" onchange="setPlanningFilter()"><option value="">Tous les statuts</option><option>À faire</option><option>En cours</option><option>En attente</option><option>Bloqué</option><option>Terminé</option><option>Validé</option></select><details class="planning-menu"><summary>Plus de filtres</summary><div class="planning-menu-content"><label for="planning-priority">Priorité</label><select id="planning-priority" onchange="setPlanningFilter()"><option value="">Toutes les priorités</option><option value="haute">Haute</option><option value="normale">Normale</option><option value="basse">Basse</option></select>
+                </div></details><button type="button" id="planning-clear-filters" onclick="resetPlanningFilters()">Effacer les filtres</button>
+                <span id="planning-filter-chips"></span>
+                <span id="planning-filter-status" role="status" aria-live="polite"></span>
+            </div>
+            <p id="planning-gesture-status" role="status" aria-live="polite" class="px-4 py-1 text-xs text-slate-500 shrink-0"></p>
 
             <!-- Split Container -->
-            <div class="flex-1 overflow-y-auto overflow-x-hidden flex flex-col bg-white">
-                <div class="flex flex-row min-w-max relative" id="gantt-master-container">
+            <div class="gantt-viewport" id="gantt-viewport" tabindex="0" role="region" aria-label="Planning défilant : tâches et calendrier">
+                <div id="gantt-master-container">
                     
                     <!-- Left Pane: Data Table (Sticky) -->
-                    <div class="w-[480px] shrink-0 sticky left-0 z-30 bg-white border-r border-slate-200 shadow-[2px_0_8px_rgba(0,0,0,0.05)] flex flex-col">
                         <!-- Header Row -->
-                        <div class="h-12 flex items-center bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider shrink-0">
-                            <div class="w-10 flex-shrink-0 text-center">ID</div>
-                            <div class="flex-1 px-3">Tâche</div>
-                            <div class="w-16 px-2 text-center">Durée</div>
-                            <div class="w-24 px-2 text-center">Début</div>
-                            <div class="w-24 px-2 text-center">Statut</div>
+                        <div id="planning-table-header" class="flex items-center bg-slate-50 border-b border-r border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <div class="w-10 flex-shrink-0 text-center">Ordre</div>
+                            <div class="planning-column planning-col-task px-3">Tâche<span id="resize-task" class="column-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largeur de la colonne Tâche" title="Glisser pour élargir ; flèches gauche/droite au clavier"></span></div>
+                            <div class="planning-column planning-col-duration px-3">Durée<span id="resize-duration" class="column-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largeur de la colonne Durée" title="Glisser pour élargir ; flèches gauche/droite au clavier"></span></div>
+                            <div class="planning-column planning-col-start px-3">Début<span id="resize-start" class="column-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largeur de la colonne Début" title="Glisser pour élargir ; flèches gauche/droite au clavier"></span></div>
+                            <div class="planning-column planning-col-status px-3">Statut<span id="resize-status" class="column-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largeur de la colonne Statut" title="Glisser pour élargir ; flèches gauche/droite au clavier"></span></div>
+                            <span id="resize-table" class="column-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largeur de la zone des tâches" title="Déplacer la séparation tableau et calendrier"></span>
                         </div>
+                        <div id="gantt-timeline-header" class="border-b border-slate-200 bg-slate-50 flex"></div>
                         <!-- Data Rows Container -->
                         <div id="planning-table-body" class="flex flex-col flex-1 pb-10">
                             <!-- Populated by JS -->
                         </div>
-                    </div>
 
                     <!-- Right Pane: Gantt Chart -->
-                    <div class="flex-1 flex flex-col relative overflow-x-auto" id="gantt-scroll-pane">
-                        <!-- Timeline Header -->
-                        <div id="gantt-timeline-header" class="h-12 border-b border-slate-200 bg-slate-50 flex sticky top-0 z-20 shrink-0">
-                            <!-- Populated by JS -->
-                        </div>
+                    <div id="gantt-scroll-pane">
                         <!-- Gantt Grid Background (Absolute to fill space behind bars) -->
-                        <div id="gantt-bg-grid" class="absolute top-12 bottom-0 left-0 right-0 z-0 flex pointer-events-none">
+                        <div id="gantt-bg-grid" class="absolute inset-0 z-0 flex pointer-events-none">
                             <!-- Columns populated by JS -->
                         </div>
                         <!-- SVG Layer for Dependencies -->
-                        <svg id="gantt-svg-layer" class="absolute top-12 left-0 w-full h-full pointer-events-none" style="z-index: 5;">
+                        <svg id="gantt-svg-layer" class="absolute top-0 left-0 w-full h-full pointer-events-none" style="z-index: 5;">
                             <defs>
                                 <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                                     <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
@@ -292,9 +423,10 @@
                             <!-- Paths populated by JS -->
                         </svg>
                         <!-- Gantt Bars Container -->
-                        <div id="planning-gantt-body" class="flex flex-col relative z-10 pb-10 min-h-full">
+                        <div id="planning-gantt-body" class="flex flex-col relative z-10 pb-10">
                             <!-- Populated by JS (Height of rows matches Left Pane) -->
                         </div>
+                        <div id="gantt-today-line" class="gantt-today-line" hidden aria-hidden="true"></div>
                     </div>
 
                 </div>
@@ -331,6 +463,17 @@
 
     </main>
 
+    <dialog id="planning-change-dialog" aria-labelledby="planning-change-title" oncancel="cancelPlanningChange()">
+        <h2 id="planning-change-title" class="text-lg font-semibold mb-3">Déplacement proposé</h2>
+        <p id="planning-change-summary" class="text-sm mb-3"></p>
+        <p class="text-xs text-slate-500 mb-3">Les dépendances et le début du planning restent prioritaires ; un week-end est reporté au lundi. Les dates sont des bornes « ne pas démarrer avant », pas des engagements fermes. Aucun statut, contenu ou validation de tâche ne change.</p>
+        <div id="planning-change-details" class="max-h-80 overflow-auto border rounded text-xs p-3"></div>
+        <div class="flex justify-end gap-3 mt-4">
+            <button type="button" onclick="cancelPlanningChange()" class="px-4 py-2 border rounded" autofocus>Annuler</button>
+            <button type="button" onclick="applyPlanningChange()" class="px-4 py-2 bg-blue-600 text-white rounded">Appliquer le déplacement</button>
+        </div>
+    </dialog>
+
     <!-- Backdrop -->
     <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm backdrop z-40" onclick="closeTaskModal()"></div>
 
@@ -346,30 +489,58 @@
         </div>
         
         <div class="flex-1 overflow-y-auto p-6">
-            <form id="task-form" class="space-y-5">
+            <form id="task-form" class="space-y-5" oninput="updateTaskDraftStatus()" onchange="updateTaskDraftStatus()" onsubmit="event.preventDefault(); saveTask()">
                 <input type="hidden" id="task-id">
                 
                 <div>
+                    <div class="task-classification">
+                        <label for="task-subject">Sujet<input id="task-subject" maxlength="80" list="task-subject-list" placeholder="À classer"></label>
+                        <datalist id="task-subject-list"><option value="Emploi"><option value="AVEREO"><option value="TC Longages"><option value="Transversal"></datalist>
+                        <label for="task-priority">Priorité métier<select id="task-priority"><option value="">À définir</option><option value="haute">Haute</option><option value="normale">Normale</option><option value="basse">Basse</option></select></label>
+                        <p id="task-classification-hint"></p>
+                    </div>
                     <label for="task-name" class="block text-sm font-medium text-slate-700 mb-1">Nom de la tâche <span class="text-red-500">*</span></label>
                     <input type="text" id="task-name" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow">
                 </div>
 
-                <div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="task-status" class="block text-sm font-medium text-slate-700 mb-1">Statut</label>
+                        <select id="task-status" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <option value="À faire">À faire</option>
+                            <option value="En cours">En cours</option>
+                            <option value="En attente">En attente</option>
+                            <option value="Bloqué">Bloqué</option>
+                            <option value="Terminé">Terminé</option>
+                            <option value="Validé">Validé</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="task-progress" class="block text-sm font-medium text-slate-700 mb-1">Avancement (%)</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" id="task-progress-range" aria-label="Avancement de la tâche" min="0" max="100" value="0" class="w-full" oninput="document.getElementById('task-progress').value = this.value">
+                            <input type="number" id="task-progress" min="0" max="100" step="any" value="0" class="w-16 px-2 py-1 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-center text-sm" oninput="document.getElementById('task-progress-range').value = this.value">
+                        </div>
+                    </div>
+                </div>
+
+<div id="task-period-fields" hidden class="grid grid-cols-2 gap-3 my-3"><label>Période de début<input id="task-period-start" type="number" min="1" max="120" step="1" required disabled class="border rounded p-2 w-full"></label><label>Durée en périodes<input id="task-period-duration" type="number" min="0" max="120" step="1" required disabled class="border rounded p-2 w-full"></label></div>
+                    <p id="task-date-summary" class="text-sm text-slate-600"></p><p id="task-constraint-note" class="text-sm text-blue-700" hidden></p>                <div>
                     <label for="task-description" class="block text-sm font-semibold text-slate-700 mb-1">Objectif et contenu de la tâche</label>
-                    <textarea id="task-description" maxlength="12000" rows="4" class="w-full border rounded-lg p-3 text-sm"></textarea>
+                    <textarea id="task-description" maxlength="12000" rows="2" class="w-full border rounded-lg p-3 text-sm"></textarea>
                 </div>
                 <section aria-labelledby="task-actions-heading" class="space-y-3">
-                    <div class="flex justify-between gap-3 items-center"><h3 id="task-actions-heading" class="font-semibold text-slate-800">Actions et checklist de validation</h3><span id="task-checklist-summary" class="text-sm text-blue-700"></span></div>
-                    <p class="text-xs text-slate-500">Ouvre chaque étape pour lire les actions, le résultat attendu et ses sources. Les cases ne modifient pas automatiquement le statut ou l’avancement du lot. Enregistre la fiche pour conserver le suivi.</p>
-                    <div id="task-checklist" class="space-y-3"></div>
+                    <div class="flex justify-between gap-3 items-center"><h3 id="task-actions-heading" class="font-semibold text-slate-800">Résultats attendus</h3><span id="task-checklist-summary" class="text-sm text-blue-700"></span></div>
+                    <p class="text-xs text-slate-500">Coche les résultats réalisés, puis enregistre. Le statut et l’avancement de la tâche restent indépendants.</p>
+                    <div id="task-checklist" class="space-y-3"></div><div class="result-add"><input id="task-new-result" maxlength="12000" placeholder="Ajouter un résultat attendu…" aria-label="Nouveau résultat attendu"><button type="button" onclick="addTaskResult(); updateTaskDraftStatus()">Ajouter</button></div>
                     <button type="button" onclick="showPilotDocumentation()" class="text-sm text-blue-700 underline">Lire le document des étapes et des risques</button>
                     <pre id="task-documentation" hidden class="whitespace-pre-wrap max-h-96 overflow-y-auto text-xs border rounded p-3 bg-slate-50"></pre>
                 </section>
-                <section aria-labelledby="task-risks-heading" class="space-y-3 border-t pt-5">
-                    <div class="flex items-center justify-between"><h3 id="task-risks-heading" class="font-semibold text-slate-800">Risques et suivi des mesures</h3><button type="button" onclick="addTaskRisk()" class="text-sm text-blue-700 underline">Ajouter un risque</button></div>
+                <details id="task-risk-section" class="space-y-3 border-t pt-5"><summary id="task-risks-heading" class="font-semibold cursor-pointer">Risques et suivi <span id="task-risk-count"></span></summary>
+                    <div class="flex items-center justify-between"><span></span><button type="button" onclick="addTaskRisk()" class="text-sm text-blue-700 underline">Ajouter un risque</button></div>
                     <p class="text-xs text-slate-500">Les préqualifications proposées sont à confirmer. Renseigne ton analyse dans le suivi, puis choisis le statut adapté. Une clôture exige une preuve, un responsable et une date de revue.</p>
                     <div id="task-risks" class="space-y-3"></div>
-                </section>
+                </details>
                 <details id="task-parameters" class="border-t pt-4">
                 <summary class="font-semibold cursor-pointer mb-4">Paramètres du planning et alerte du lot</summary>
                 <div class="space-y-5">
@@ -390,7 +561,7 @@
                         <label for="task-is-milestone" class="ml-2 block text-sm font-semibold text-slate-800">Cette tâche est un Jalon (Durée 0)</label>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Durée (Jours ouvrés)</label>
+                        <label id="task-duration-caption" for="task-duration" class="block text-sm font-medium text-slate-700 mb-1">Durée (Jours ouvrés)</label>
                         <input type="number" step="any" id="task-duration" min="0" max="3650" required value="1" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                     <div>
@@ -402,29 +573,8 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Statut</label>
-                        <select id="task-status" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                            <option value="À faire">À faire</option>
-                            <option value="En cours">En cours</option>
-                            <option value="En attente">En attente</option>
-                            <option value="Bloqué">Bloqué</option>
-                            <option value="Terminé">Terminé</option>
-                            <option value="Validé">Validé</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Avancement (%)</label>
-                        <div class="flex items-center space-x-2">
-                            <input type="range" id="task-progress-range" min="0" max="100" value="0" class="w-full" oninput="document.getElementById('task-progress').value = this.value">
-                            <input type="number" id="task-progress" min="0" max="100" step="any" value="0" class="w-16 px-2 py-1 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-center text-sm" oninput="document.getElementById('task-progress-range').value = this.value">
-                        </div>
-                    </div>
-                </div>
-
-                <div>
-                    <label for="task-manual-start" class="block text-sm font-medium text-slate-700 mb-1">Ne pas démarrer avant (facultatif)</label>
+                <div id="task-manual-start-field" hidden>
+                    <label for="task-manual-start" class="block text-sm font-medium text-slate-700 mb-1">Ne pas démarrer avant</label>
                     <input id="task-manual-start" type="date" class="w-full px-3 py-2 border rounded-lg">
                     <p class="text-xs text-slate-500 mt-1">Les dépendances restent prioritaires. Efface la date pour retirer l’épinglage.</p>
                 </div>
@@ -461,7 +611,7 @@
             <button id="btn-delete-task" onclick="deleteCurrentTask()" class="text-red-600 hover:text-red-800 text-sm font-medium px-3 py-2 rounded hover:bg-red-50 transition-colors hidden border border-transparent hover:border-red-200">
                 Supprimer
             </button>
-            <div class="flex space-x-3 ml-auto">
+            <div class="flex space-x-3 ml-auto items-center"><span id="task-save-status" role="status" class="text-xs text-slate-500"></span>
                 <button onclick="closeTaskModal()" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors">Annuler</button>
                 <button onclick="saveTask()" class="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm shadow-blue-600/20">Enregistrer</button>
             </div>
@@ -481,8 +631,30 @@
         let projectSettings = { schemaVersion: 1, name: 'Mon projet', startDate: initialDate, targetDate: initialDate, capacityPerWeek: 5, schedulingMode: 'sequential' };
         let tasks = [];
         let zoomLevel = 'days';
+        let interfacePreferences = { verifyResults: false, manualStart: false, density: 'comfortable' };
+        let taskDraftSnapshot = null;
+        let taskReturnFocus = null;
+        const timelineScales = { days: 40, weeks: 10, months: 3, years: 0.7 };
+        const planningDisplay = { duration: false, start: false, dependencies: false };
+        function planningRowHeight() { return interfacePreferences.density === 'compact' ? 48 : 64; }
+        function applyInterfacePreferences(value) {
+            interfacePreferences = { verifyResults: value.verifyResults === true, manualStart: value.manualStart === true, density: value.density === 'compact' ? 'compact' : 'comfortable' };
+            document.getElementById('gantt-master-container').style.setProperty('--row-height', planningRowHeight() + 'px');
+            renderPlanningView();
+        }
+        function taskDraftValue() {
+            const fields = ['name','subject','priority','description','lot','owner','duration','manual-start','status','progress','risk-weight','risk-status','new-result','period-start','period-duration'];
+            return JSON.stringify([fields.map(id => document.getElementById('task-' + id).value), document.getElementById('task-is-milestone').checked, Array.from(document.getElementById('task-dependencies').selectedOptions).map(option => option.value), editingChecklist, editingRisks]);
+        }
+        function taskDraftDirty() { return taskDraftSnapshot !== null && taskDraftSnapshot !== taskDraftValue(); }
+        function updateTaskDraftStatus() { document.getElementById('task-save-status').textContent = taskDraftDirty() ? 'Modifications à enregistrer' : ''; }
+        window.addEventListener('beforeunload', event => { if (taskDraftDirty()) { event.preventDefault(); event.returnValue = ''; } });
         let ganttScale = 40;
         let isDraggingAction = false;
+        // Display preference only: never changes the project or its exported tasks.
+        const collapsedPlanningLots = new Set();
+        let pendingPlanningChange = null;
+        let lastPlanningEdit = null;
         let state = { currentDate: new Date(), projectStart: new Date(), projectEnd: new Date(), totalDays: 20, tasksDict: Object.create(null), groupedTasks: Object.create(null), editingTaskId: null, renderStateGlobal: { renderStartDate: null } };
 
         function calendarSerial(date) { return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY; }
@@ -508,14 +680,6 @@
             return Math.max(Math.min(task.duration, 0.25), Math.round((task.duration + chargeDelta) * 1000000) / 1000000);
         }
 
-        function dateAfterDrag(task, dx, scale) {
-            const delta = Math.round(dx / scale);
-            if (delta === 0) return task.manualStart;
-            const date = new Date(task.calcStart);
-            date.setDate(date.getDate() + delta);
-            return localIso(date);
-        }
-
         function recalculateSchedule() {
             const result = ProjetPlanning.schedule(currentProject(), localIso());
             tasks = result.tasks;
@@ -529,6 +693,10 @@
                 (state.groupedTasks[task.lot] ??= []).push(task);
             });
             const charge = tasks.reduce((sum, task) => sum + task.duration, 0).toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+            if (projectSettings.timelineMode === 'periods') {
+                document.getElementById('project-summary').textContent = `${tasks.length} interventions · P1 à P${result.totalPeriods} · Planning indicatif sans dates`;
+                return;
+            }
             const finish = state.projectEnd.toLocaleDateString('fr-FR');
             const target = projectSettings.targetDate ? new Date(projectSettings.targetDate + 'T00:00:00') : null;
             const late = target && state.projectEnd > target;
@@ -606,7 +774,7 @@
                 healthIcon.className = "p-2 bg-orange-50 text-orange-600 rounded-lg";
             } else {
                 healthEl.textContent = 'Bonne'; healthEl.className = 'text-lg font-bold text-emerald-600';
-                healthDetailEl.textContent = 'Délais respectés';
+                healthDetailEl.textContent = projectSettings.timelineMode === 'periods' ? 'Planning sans engagement calendaire' : 'Délais respectés';
                 healthIcon.className = "p-2 bg-emerald-50 text-emerald-600 rounded-lg";
             }
 
@@ -629,14 +797,107 @@
             return `<span class="px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider ${c}">${escapeHtml(status)}</span>`;
         }
 
+        const planningFilter = { subject: '', priority: '', query: '', status: '' };
+        const columnDefaults = { task: 280, duration: 64, start: 96, status: 96 };
+        const columnMinimums = { task: 160, duration: 64, start: 80, status: 80 };
+        let planningColumns = { ...columnDefaults };
+        try {
+            const saved = JSON.parse(localStorage.getItem('avereo.projet.columns.v1') || '{}');
+            for (const key of Object.keys(columnDefaults)) if (Number.isFinite(saved[key])) planningColumns[key] = Math.max(columnMinimums[key], Math.min(key === 'task' ? 1000 : 240, saved[key]));
+        } catch (_) { /* View settings must never block the planning. */ }
+        function planningTableWidth() { return 40 + Object.entries(planningColumns).reduce((sum, [key, width]) => sum + (planningDisplay[key] === false ? 0 : width), 0); }
+        function planningFilterActive() { return !!(planningFilter.subject || planningFilter.priority || planningFilter.query || planningFilter.status); }
+        function setPlanningFilter() {
+            if (dnd.active) return;
+            planningFilter.subject = document.getElementById('planning-subject').value;
+            planningFilter.priority = document.getElementById('planning-priority').value;
+            planningFilter.query = document.getElementById('planning-search').value;
+            planningFilter.status = document.getElementById('planning-status').value;
+            renderPlanningView();
+        }
+        function resetPlanningFilters() { for (const key of Object.keys(planningFilter)) planningFilter[key] = ''; document.getElementById('planning-search').value = ''; renderPlanningView(); }
+        function clearPlanningFilter(key) {
+            if (!Object.hasOwn(planningFilter, key)) return;
+            planningFilter[key] = '';
+            if (key === 'query') document.getElementById('planning-search').value = '';
+            renderPlanningView();
+        }
+        function applyPlanningColumns(save = false) {
+            const master = document.getElementById('gantt-master-container');
+            for (const key of Object.keys(planningColumns)) {
+                master.style.setProperty('--' + key + '-width', (planningDisplay[key] === false ? 0 : planningColumns[key]) + 'px');
+                master.style.setProperty('--' + key + '-display', planningDisplay[key] === false ? 'none' : 'flex');
+                const handle = document.getElementById('resize-' + key);
+                handle.setAttribute('aria-valuenow', planningColumns[key]);
+                handle.setAttribute('aria-valuemin', columnMinimums[key]);
+                handle.setAttribute('aria-valuemax', key === 'task' ? 1000 : 240);
+            }
+            const boundary = document.getElementById('resize-table');
+            boundary.setAttribute('aria-valuenow', planningTableWidth());
+            boundary.setAttribute('aria-valuemin', planningTableWidth() - planningColumns.task + columnMinimums.task);
+            boundary.setAttribute('aria-valuemax', planningTableWidth() - planningColumns.task + 1000);
+            master.style.setProperty('--table-width', planningTableWidth() + 'px');
+            master.style.width = (planningTableWidth() + state.totalDays * ganttScale) + 'px';
+            if (save) try { localStorage.setItem('avereo.projet.columns.v1', JSON.stringify(planningColumns)); } catch (_) { planningFeedback('Largeurs modifiées pour cette session ; mémorisation indisponible.'); }
+        }
+        function setPlanningColumn(key, width, save = false) {
+            planningColumns[key] = Math.round(Math.max(columnMinimums[key], Math.min(key === 'task' ? 1000 : 240, width)));
+            applyPlanningColumns(save);
+        }
+        function resetPlanningColumns() { planningColumns = { ...columnDefaults }; applyPlanningColumns(true); }
+        document.addEventListener('DOMContentLoaded', () => {
+            applyPlanningColumns();
+            for (const handleKey of [...Object.keys(planningColumns), 'table']) {
+                const key = handleKey === 'table' ? 'task' : handleKey;
+                const handle = document.getElementById('resize-' + handleKey);
+                let drag = null;
+                handle.addEventListener('pointerdown', event => {
+                    if (event.button !== 0) return;
+                    drag = { x: event.clientX, width: planningColumns[key], pointer: event.pointerId };
+                    handle.setPointerCapture(event.pointerId); event.preventDefault();
+                });
+                handle.addEventListener('pointermove', event => { if (drag) setPlanningColumn(key, drag.width + event.clientX - drag.x); });
+                handle.addEventListener('pointerup', () => { if (drag) { drag = null; applyPlanningColumns(true); } });
+                handle.addEventListener('pointercancel', () => { if (drag) { setPlanningColumn(key, drag.width); drag = null; } });
+                handle.addEventListener('keydown', event => {
+                    if (event.key === 'Escape' && drag) { setPlanningColumn(key, drag.width); drag = null; event.preventDefault(); }
+                    else if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+                        event.preventDefault();
+                        const width = event.key === 'Home' ? columnMinimums[key] : event.key === 'End' ? (key === 'task' ? 1000 : 240) : planningColumns[key] + (event.key === 'ArrowLeft' ? -20 : 20);
+                        setPlanningColumn(key, width, true);
+                    }
+                });
+            }
+        });
         function renderPlanningView() {
+            if (typeof renderPeriodPlanning === 'function' && renderPeriodPlanning()) return;
+            if (projectSettings.timelineMode === 'periods') throw new Error('La vue par périodes est indisponible. Rechargez Projet avant de continuer.');
             const tableBody = document.getElementById('planning-table-body');
             const ganttHeader = document.getElementById('gantt-timeline-header');
             const ganttBgGrid = document.getElementById('gantt-bg-grid');
             const ganttBody = document.getElementById('planning-gantt-body');
             const svgLayer = document.getElementById('gantt-svg-layer');
 
-            ganttScale = zoomLevel === 'days' ? 40 : 10;
+            ganttScale = timelineScales[zoomLevel];
+            applyPlanningColumns();
+            document.getElementById('gantt-master-container').style.width = `${planningTableWidth() + state.totalDays * ganttScale}px`;
+            const query = searchText(planningFilter.query);
+            const overview = ['months', 'years'].includes(zoomLevel);
+            const gestureHelp = overview ? 'ouvrir le détail ; Jours/Semaines pour déplacer' : 'glisser ; Alt + gauche/droite';
+            const filteredTasks = ProjetPlanning.filterTasks(tasks, planningFilter.subject, planningFilter.priority).filter(task => (!planningFilter.status || task.status === planningFilter.status) && (!query || searchText(task.name + ' ' + (task.description || '')).includes(query)));
+            const visibleIds = new Set(filteredTasks.map(task => task.id));
+            const subjects = [...new Set(['Emploi', 'AVEREO', 'TC Longages', 'Transversal', 'À classer', ...tasks.map(task => ProjetPlanning.taskClassification(task, tasks).subject), ...(planningFilter.subject ? [planningFilter.subject] : [])])];
+            const subjectSelect = document.getElementById('planning-subject');
+            subjectSelect.innerHTML = '<option value="">Tous les sujets</option>' + subjects.map(subject => `<option value="${escapeHtml(subject)}">${escapeHtml(subject)}</option>`).join('');
+            subjectSelect.value = planningFilter.subject;
+            document.getElementById('planning-priority').value = planningFilter.priority;
+            document.getElementById('planning-status').value = planningFilter.status;
+            document.getElementById('planning-clear-filters').hidden = !planningFilterActive();
+            document.getElementById('planning-filter-chips').innerHTML = Object.entries(planningFilter).filter(([, value]) => value).map(([key, value]) => `<button type="button" onclick="clearPlanningFilter('${key}')" aria-label="Retirer le filtre ${escapeHtml(value)}">${escapeHtml(value)} ×</button>`).join('');
+            document.getElementById('planning-project-title').textContent = projectSettings.name;
+            const hiddenDependencies = new Set(filteredTasks.flatMap(task => task.dependencies.filter(id => !visibleIds.has(id))));
+            const proposals = filteredTasks.some(task => !task.subject || !task.priority);
+            document.getElementById('planning-filter-status').textContent = `${filteredTasks.length} / ${tasks.length} tâches · dates inchangées${hiddenDependencies.size ? ' · ' + hiddenDependencies.size + ' dépendance(s) hors filtre, conservées dans le calcul' : ''}${proposals ? ' · Classements proposés : à confirmer dans les fiches.' : ''}${planningFilterActive() ? ' · Réordonnancement et déplacement de lots disponibles dans la vue complète.' : ''}`;
             let headerHtml = '', gridHtml = '';
             
             let currentDateWalker = new Date(state.projectStart);
@@ -644,18 +905,22 @@
             const renderStartDate = new Date(currentDateWalker); 
             state.renderStateGlobal.renderStartDate = renderStartDate;
 
-            for (let i = 0; i < state.totalDays; i++) {
-                let isWeekend = currentDateWalker.getDay() === 0 || currentDateWalker.getDay() === 6;
-                let dayNum = currentDateWalker.getDate();
-                if (zoomLevel === 'days') {
-                    headerHtml += `<div class="flex-shrink-0 flex flex-col items-center justify-center border-r border-slate-200 ${isWeekend ? 'bg-slate-100 text-slate-400' : 'text-slate-600'}" style="width: ${ganttScale}px; height: 100%; box-sizing: border-box;"><span class="text-[9px] uppercase">${currentDateWalker.toLocaleDateString('fr-FR', {weekday:'narrow'})}</span><span class="text-xs font-semibold">${dayNum}</span></div>`;
-                } else {
-                    headerHtml += `<div class="flex-shrink-0 border-r border-slate-100 text-slate-600" style="width: ${ganttScale}px; position: relative; height: 100%"><span style="position:absolute;white-space:nowrap;top:15px;font-size:10px">${currentDateWalker.getDay() === 1 ? currentDateWalker.toLocaleDateString('fr-FR', {day:'2-digit',month:'short'}) : ''}</span></div>`;
-                }
-                gridHtml += `<div class="flex-shrink-0 border-r border-slate-100 ${isWeekend ? 'gantt-weekend' : ''}" style="width: ${ganttScale}px; height: 100%; box-sizing: border-box;"></div>`;
-                currentDateWalker.setDate(currentDateWalker.getDate() + 1);
+            for (const period of timelinePeriods(renderStartDate, state.totalDays, zoomLevel)) {
+                const width = period.days * ganttScale;
+                headerHtml += `<div class="timeline-period" style="width:${width}px" title="${escapeHtml(period.label)}">${escapeHtml(period.label)}</div>`;
+                gridHtml += `<div class="timeline-grid-period ${period.weekend ? 'gantt-weekend' : ''}" style="width:${width}px"></div>`;
             }
 
+            const today = new Date();
+            const todayX = todayMarkerPosition(renderStartDate, today, ganttScale, state.totalDays);
+            const todayLine = document.getElementById('gantt-today-line');
+            todayLine.hidden = todayX === null;
+            if (todayX !== null) {
+                todayLine.style.left = `${todayX}px`;
+                const captionX = Math.max(0, Math.min(state.totalDays * ganttScale - 36, todayX - 18));
+                const label = `Aujourd’hui : ${today.toLocaleDateString('fr-FR')}`;
+                headerHtml += `<span class="gantt-today-line" style="left:${todayX}px" aria-hidden="true"></span><span class="gantt-today-caption" style="left:${captionX}px" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${today.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>`;
+            }
             ganttHeader.innerHTML = headerHtml;
             ganttBgGrid.innerHTML = gridHtml;
 
@@ -666,25 +931,43 @@
             let renderState = {};
             let currentY = 0; // Tracks vertical pixel position from top of container
 
-            sortedLots.forEach(lot => {
-                tableHtml += `<div class="lot-header flex items-center px-3 font-semibold text-xs text-slate-700 uppercase tracking-wider w-full"><i data-lucide="folder" class="w-4 h-4 mr-2 text-slate-400"></i> <span class="truncate">${escapeHtml(lot)}</span></div>`;
-                barsHtml += `<div class="lot-header w-full border-b border-transparent"></div>`;
-                currentY += 40; // lot-header height
+            sortedLots.forEach((lot, index) => {
+                const expanded = !collapsedPlanningLots.has(lot);
+                const lotTasks = state.groupedTasks[lot].filter(task => visibleIds.has(task.id));
+                if (!lotTasks.length) return;
+                const count = lotTasks.length;
+                tableHtml += `<div class="lot-header project-cartouche" data-lot-index="${index}"><button type="button" class="planning-grip" data-reorder-kind="lot" data-reorder-id="${index}" aria-label="Réordonner le projet ${escapeHtml(lot)}" title="Glisser pour réordonner ; Alt + haut/bas">⠿</button><button type="button" id="planning-lot-${index}" class="lot-toggle" aria-expanded="${expanded}" aria-controls="planning-group-${index}" onclick="togglePlanningGroup(${index})"><span class="lot-chevron" aria-hidden="true">▶</span><span class="lot-title">${escapeHtml(lot)}</span><span class="lot-count">${count} tâche${count > 1 ? 's' : ''}</span></button></div><div id="planning-group-${index}" class="planning-group"${expanded ? '' : ' hidden'}>`;
+                const positions = lotTasks.map(task => taskTimelinePosition(task, renderStartDate));
+                const left = Math.min(...positions.map(position => position.left));
+                const right = Math.max(...positions.map(position => position.right));
+                const start = new Date(Math.min(...lotTasks.map(task => task.calcStart.getTime())));
+                const end = new Date(Math.max(...lotTasks.map(task => task.calcEnd.getTime())));
+                const charge = lotTasks.reduce((sum, task) => sum + task.duration, 0);
+                const progress = Math.round(lotTasks.reduce((sum, task) => sum + task.progress * (charge ? task.duration : 1), 0) / (charge || count));
+                const summaryDate = date => ['months', 'years'].includes(zoomLevel) || start.getFullYear() !== end.getFullYear() ? date.toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'}) : formatDateShort(date);
+                const label = `${summaryDate(start)} → ${summaryDate(end)} · ${progress}%`;
+                barsHtml += `<div class="lot-header lot-timeline" data-summary-row="${index}"><div class="project-summary-bar" role="button" tabindex="0" data-date-kind="lot" data-lot-index="${index}" style="left:${right === left ? left - 12 : left}px;width:${Math.max(24, right - left)}px" title="${escapeHtml(lot)} — ${escapeHtml(label)} — ${gestureHelp}" aria-label="${overview ? 'Zoomer sur le projet' : 'Déplacer les dates du projet'} ${escapeHtml(lot)}"><span class="gantt-progress" style="width:${progress}%"></span><span class="gantt-label">${escapeHtml(label)}</span></div></div>`;
+                currentY += 56; // Both panes use the same project-cartouche height.
+                if (!expanded) {
+                    tableHtml += '</div>';
+                    return;
+                }
 
-                state.groupedTasks[lot].forEach(t => {
+                lotTasks.forEach(t => {
+                    const classification = ProjetPlanning.taskClassification(t, tasks);
                     let warnIcon = t.isLate ? `<i data-lucide="alert-circle" class="w-4 h-4 text-red-500 mr-2 shrink-0" title="En retard"></i>` : '';
                     let manualPin = t.manualStart ? `<i data-lucide="pin" class="w-3 h-3 text-blue-500 mr-1 shrink-0" title="Démarrage au plus tôt imposé"></i>` : '';
                     
                     tableHtml += `
-                        <div class="planning-row flex items-center cursor-pointer group w-full" onclick="handleTaskClick('${t.id}')">
-                            <div class="w-10 flex-shrink-0 text-center text-[10px] text-slate-400 font-mono">${t.id.replace('T','')}</div>
-                            <div class="flex-1 px-3 flex items-center overflow-hidden">
+                        <div class="planning-row flex items-center cursor-pointer group w-full ${classification.priority === 'haute' ? 'priority-high' : ''}" data-task-id="${escapeHtml(t.id)}" data-lot-index="${index}" onclick="if(!event.target.closest('.planning-grip')) handleTaskClick('${t.id}')">
+                            <div class="w-10 flex-shrink-0 text-center text-[10px] text-slate-400 font-mono"><button type="button" class="planning-grip" data-reorder-kind="task" data-reorder-id="${escapeHtml(t.id)}" aria-label="Réordonner le sujet ${escapeHtml(t.name)}" title="Glisser dans ce projet ; Alt + haut/bas">⠿</button></div>
+                            <div class="planning-column planning-col-task px-3 flex items-center overflow-hidden">
                                 ${warnIcon}${manualPin}
-                                <div class="min-w-0"><span class="block text-sm font-medium text-slate-800 truncate group-hover:text-blue-600 transition-colors">${escapeHtml(t.name)}</span><span class="block text-[10px] text-slate-500">${t.checklist?.length ? checklistLabel(t.checklist) : 'Fiche à compléter'} · ${(t.risks || []).length} risques</span></div>
+                                <div class="min-w-0"><button type="button" class="task-row-title block w-full text-left text-sm font-medium text-slate-800 group-hover:text-blue-600 transition-colors" title="${escapeHtml(t.name)}" aria-label="Ouvrir la tâche : ${escapeHtml(t.name)}">${escapeHtml(t.name)}</button><span class="block text-[10px] text-slate-500 truncate"><span class="subject-badge ${classification.priority === 'haute' ? 'priority-badge' : ''}">${escapeHtml(classification.subject)}${classification.suggestedSubject ? ' ?' : ''} · ${classification.priority === 'haute' ? '★ Haute' : classification.priority === 'basse' ? 'Basse' : 'Normale'}${classification.suggestedPriority ? ' ?' : ''}</span>${riskAttention(t) ? ' · Risque actif' : ''}</span></div>
                             </div>
-                            <div class="w-16 px-2 text-center text-xs text-slate-600">${t.duration}j</div>
-                            <div class="w-24 px-2 text-center text-xs text-slate-600">${formatDateShort(t.calcStart)}</div>
-                            <div class="w-24 px-2 text-center flex justify-center">${getStatusBadge(t.status)}</div>
+                            <div class="planning-column planning-col-duration px-2 text-center text-xs text-slate-600">${t.duration}j</div>
+                            <div class="planning-column planning-col-start px-2 text-center text-xs text-slate-600">${formatDateShort(t.calcStart)}</div>
+                            <div class="planning-column planning-col-status px-2 text-center flex justify-center">${getStatusBadge(t.status)}</div>
                         </div>
                     `;
 
@@ -693,20 +976,19 @@
                     let widthPx = 0;
 
                     if (t.calcStart && t.calcEnd) {
-                        const startFraction = t.startOffset - Math.floor(t.startOffset + 1e-9);
-                        const endFraction = t.duration === 0 ? startFraction : (t.endOffset - Math.floor(t.endOffset + 1e-9) || 1);
-                        leftPx = (calendarSerial(t.calcStart) - calendarSerial(renderStartDate) + Math.max(0, startFraction)) * ganttScale;
-                        widthPx = t.duration === 0 ? 0 : (calendarSerial(t.calcEnd) - calendarSerial(t.calcStart) + endFraction - Math.max(0, startFraction)) * ganttScale;
-                        renderState[t.id] = { y: currentY + 24, left: leftPx, right: leftPx + widthPx };
+                        const position = taskTimelinePosition(t, renderStartDate);
+                        leftPx = position.left;
+                        widthPx = position.right - position.left;
+                        renderState[t.id] = { y: currentY + planningRowHeight() / 2, left: leftPx, right: leftPx + widthPx };
 
                         if (t.isMilestone) {
                             widthPx = 0;
-                            barHtml = `<div class="milestone" data-id="${escapeHtml(t.id)}" style="left: ${leftPx - 12}px;" title="${escapeHtml(t.name)}"></div>`;
+                            barHtml = `<div class="milestone" role="button" tabindex="0" data-date-kind="task" data-id="${escapeHtml(t.id)}" style="left: ${leftPx - 12}px;" title="${escapeHtml(t.name)} — ${gestureHelp}" aria-label="${overview ? 'Ouvrir la tâche' : 'Déplacer les dates de'} ${escapeHtml(t.name)}"></div>`;
                         } else {
                             if (widthPx < 4) widthPx = 4;
                             let colorClass = getStatusColorClass(t.status, t.isLate);
                             barHtml = `
-                                <div class="gantt-bar ${colorClass}" data-id="${escapeHtml(t.id)}" style="left: ${leftPx}px; width: ${widthPx}px;" title="${escapeHtml(t.name)}">
+                                <div class="gantt-bar ${colorClass}" role="button" tabindex="0" data-date-kind="task" data-id="${escapeHtml(t.id)}" style="left: ${leftPx}px; width: ${widthPx}px;" title="${escapeHtml(t.name)} — ${gestureHelp}" aria-label="${overview ? 'Ouvrir la tâche' : 'Déplacer les dates de'} ${escapeHtml(t.name)}">
                                     <div class="gantt-progress" style="width: ${t.progress}%"></div>
                                     <span class="gantt-label">${t.progress}%</span>
                                     <div class="resize-handle" data-id="${escapeHtml(t.id)}" title="Étirer par pas de 0,25 j-p (édition précise dans la fiche)"></div>
@@ -715,14 +997,15 @@
                         }
                     }
 
-                    barsHtml += `<div class="planning-row relative w-full border-b border-slate-100 hover:bg-slate-50/50 box-border">${barHtml}</div>`;
-                    currentY += 48; // planning-row height
+                    barsHtml += `<div class="planning-row relative w-full border-b border-slate-100 hover:bg-slate-50/50 box-border" data-task-id="${escapeHtml(t.id)}">${barHtml}</div>`;
+                    currentY += planningRowHeight();
                 });
+                tableHtml += '</div>';
             });
 
             // Draw SVG arrows
             let svgPaths = '';
-            tasks.forEach(t => {
+            (planningDisplay.dependencies ? tasks : []).forEach(t => {
                 t.dependencies.forEach(depId => {
                     let p = renderState[depId]; // predecessor
                     let s = renderState[t.id];  // successor
@@ -749,9 +1032,49 @@
                 ${svgPaths}
             `;
 
-            tableBody.innerHTML = tableHtml;
+            tableBody.innerHTML = tableHtml || '<p class="p-4 text-sm text-slate-500">Aucune tâche pour ces filtres.</p>';
             ganttBody.innerHTML = barsHtml;
+            updatePlanningUndo();
             drawIcons();
+        }
+
+        function todayMarkerPosition(origin, today, scale, dayCount) {
+            const day = calendarSerial(today) - calendarSerial(origin);
+            return day >= 0 && day < dayCount ? (day + 0.5) * scale : null;
+        }
+
+        function refreshPlanningDay() {
+            if (typeof projectLoaded === 'undefined' || !projectLoaded || dnd.active || pendingPlanningChange || state.editingTaskId) return;
+            if (localIso(state.currentDate) !== localIso()) refreshAll();
+        }
+
+        function schedulePlanningDayRefresh() {
+            setTimeout(() => { refreshPlanningDay(); schedulePlanningDayRefresh(); }, 60000);
+        }
+
+        window.addEventListener('focus', refreshPlanningDay);
+
+        function taskTimelinePosition(task, origin) {
+            const start = Math.max(0, task.startOffset - Math.floor(task.startOffset + 1e-9));
+            const end = task.duration === 0 ? start : (task.endOffset - Math.floor(task.endOffset + 1e-9) || 1);
+            const left = (calendarSerial(task.calcStart) - calendarSerial(origin) + start) * ganttScale;
+            const right = task.duration === 0 ? left : (calendarSerial(task.calcEnd) - calendarSerial(origin) + end) * ganttScale;
+            return { left, right };
+        }
+
+        function togglePlanningGroup(index) {
+            const lot = Object.keys(state.groupedTasks)[index];
+            if (lot === undefined) return;
+            if (collapsedPlanningLots.has(lot)) collapsedPlanningLots.delete(lot);
+            else collapsedPlanningLots.add(lot);
+            renderPlanningView();
+            document.getElementById(`planning-lot-${index}`)?.focus({ preventScroll: true });
+        }
+
+        function setPlanningGroupsExpanded(expanded) {
+            collapsedPlanningLots.clear();
+            if (!expanded) Object.keys(state.groupedTasks).forEach(lot => collapsedPlanningLots.add(lot));
+            renderPlanningView();
         }
 
         function renderRisksView() {
@@ -765,9 +1088,126 @@
             openTaskModal(taskId);
         }
 
+        function planningFeedback(message) {
+            document.getElementById('planning-gesture-status').textContent = message;
+        }
+
+        function updatePlanningUndo() {
+            document.getElementById('planning-undo').disabled = !lastPlanningEdit || lastPlanningEdit.after !== ProjetPlanning.encodeProject(currentProject());
+        }
+
+        function proposePlanningChange(candidate, title, selectedIds = [], requireDateChange = false, snapshot = null) {
+            const before = ProjetPlanning.encodeProject(currentProject());
+            if (snapshot && snapshot !== before) throw new Error('Le planning a changé pendant le geste. Recommence le déplacement.');
+            const normalized = ProjetPlanning.normalizeProject(candidate);
+            const encoded = ProjetPlanning.encodeProject(normalized);
+            if (encoded === before) { planningFeedback('Aucun changement.'); return; }
+            const previous = ProjetPlanning.schedule(currentProject(), localIso());
+            const next = ProjetPlanning.schedule(normalized, localIso());
+            const old = new Map(previous.tasks.map(task => [task.id, task]));
+            const dated = next.tasks.filter(task => task.startOffset !== old.get(task.id).startOffset || task.endOffset !== old.get(task.id).endOffset);
+            if (requireDateChange && !dated.length) throw new Error('Aucune date calculée ne peut bouger à cet endroit : vérifie le début du planning, le week-end et les dépendances.');
+            const affected = next.tasks.filter(task => dated.includes(task) || task.manualStart !== old.get(task.id).manualStart);
+            const indirect = dated.filter(task => !selectedIds.includes(task.id)).length;
+            document.getElementById('planning-change-title').textContent = title;
+            document.getElementById('planning-change-summary').textContent = `${dated.length} tâche(s) avec dates recalculées, dont ${indirect} hors de la sélection. Fin du planning : ${formatDateShort(previous.projectEnd)} → ${formatDateShort(next.projectEnd)}. Rien n'est encore enregistré.`;
+            let details = `<p class="mb-3">${escapeHtml(title)}</p>`;
+            if (!affected.length) details += '<p>Dates inchangées ; seul l’ordre de lecture/priorité sera modifié.</p>';
+            else details += `<table class="w-full text-left"><thead><tr><th>Tâche</th><th>Avant</th><th>Après</th></tr></thead><tbody>${affected.map(task => {
+                const previous = old.get(task.id);
+                return `<tr class="border-t"><td class="py-2 pr-3">${escapeHtml(task.name)}${selectedIds.includes(task.id) ? '' : ' (dépendance)'}${task.duration !== previous.duration ? `<br>Charge : ${previous.duration} → ${task.duration} j-p` : ''}</td><td class="pr-3">${formatDateShort(previous.calcStart)} → ${formatDateShort(previous.calcEnd)}</td><td>${formatDateShort(task.calcStart)} → ${formatDateShort(task.calcEnd)}${task.manualStart !== previous.manualStart ? `<br><span class="text-slate-500">Borne : ${escapeHtml(task.manualStart || 'aucune')}</span>` : ''}</td></tr>`;
+            }).join('')}</tbody></table>`;
+            document.getElementById('planning-change-details').innerHTML = details;
+            pendingPlanningChange = { before, candidate: normalized };
+            document.getElementById('planning-change-dialog').showModal();
+        }
+
+        function cancelPlanningChange() {
+            pendingPlanningChange = null;
+            document.getElementById('planning-change-dialog').close();
+            planningFeedback('Déplacement annulé ; planning inchangé.');
+        }
+
+        function applyPlanningChange() {
+            const pending = pendingPlanningChange;
+            if (!pending) return false;
+            if (pending.before !== ProjetPlanning.encodeProject(currentProject())) {
+                cancelPlanningChange();
+                planningFeedback('Le planning a changé depuis la proposition. Recommence le déplacement.');
+                return false;
+            }
+            if (!commitProject(pending.candidate, { message: 'Déplacement enregistré' })) return false;
+            lastPlanningEdit = { before: pending.before, after: ProjetPlanning.encodeProject(currentProject()) };
+            pendingPlanningChange = null;
+            document.getElementById('planning-change-dialog').close();
+            updatePlanningUndo();
+            planningFeedback('Déplacement appliqué. Tu peux annuler ce dernier déplacement tant qu’aucune autre modification n’a été faite.');
+            return true;
+        }
+
+        function undoPlanningChange() {
+            if (!lastPlanningEdit || lastPlanningEdit.after !== ProjetPlanning.encodeProject(currentProject())) {
+                planningFeedback('Annulation indisponible après une autre modification ; utilise un export pour une reprise complète.');
+                return false;
+            }
+            if (!commitProject(ProjetPlanning.decodeProject(lastPlanningEdit.before), { message: 'Dernier déplacement annulé' })) return false;
+            lastPlanningEdit = null;
+            updatePlanningUndo();
+            planningFeedback('Dernier déplacement annulé.');
+            return true;
+        }
+
+        function requestPlanningDates(kind, id, days, snapshot = null) {
+            if (kind === 'lot' && planningFilterActive()) { planningFeedback('Efface les filtres avant de déplacer un lot complet.'); return; }
+            if (!days) return;
+            try {
+                const lot = Object.keys(state.groupedTasks)[Number(id)];
+                const selected = kind === 'lot' ? state.groupedTasks[lot] : tasks.filter(task => task.id === id);
+                if (!selected?.length) throw new Error('Sélection introuvable.');
+                const ids = selected.map(task => task.id);
+                const candidate = ProjetPlanning.movePlanningDates(currentProject(), ids, days);
+                proposePlanningChange(candidate, `Décaler ${kind === 'lot' ? 'le projet ' + lot : 'le sujet ' + selected[0].name} (${days > 0 ? '+' : ''}${days} j calendaires)`, ids, true, snapshot);
+            } catch (error) { planningFeedback(error.message); }
+        }
+
+        function requestPlanningReorder(kind, source, target, after, snapshot = null) {
+            if (planningFilterActive()) { planningFeedback('Efface les filtres avant de réordonner le planning complet.'); return; }
+            try {
+                const candidate = ProjetPlanning.reorderPlanning(currentProject(), kind, source, target, after);
+                const name = id => kind === 'lot' ? id : state.tasksDict[id]?.name;
+                proposePlanningChange(candidate, `Réordonner : ${name(source)} ${after ? 'après' : 'avant'} ${name(target)}`, kind === 'lot' ? tasks.filter(task => task.lot === source).map(task => task.id) : [source], false, snapshot);
+            } catch (error) { planningFeedback(error.message); }
+        }
+
         let dnd = { active: false, type: null, taskId: null, startX: 0, element: null, origVal: 0 };
 
+        function openTimelineItem(bar) {
+            if (bar.dataset.dateKind === 'task') openTaskModal(bar.dataset.id);
+            else {
+                const lot = state.groupedTasks[Object.keys(state.groupedTasks)[Number(bar.dataset.lotIndex)]];
+                if (!lot?.length) return;
+                const start = new Date(Math.min(...lot.map(task => task.calcStart.getTime())));
+                setZoom(zoomLevel === 'years' ? 'months' : 'weeks');
+                navigatePlanningDate(localIso(start));
+            }
+        }
+        document.getElementById('planning-gantt-body')?.addEventListener('click', event => {
+            if (!['months', 'years'].includes(zoomLevel)) return;
+            const bar = event.target.closest('[data-date-kind]');
+            if (bar) openTimelineItem(bar);
+        });
+
         document.getElementById('planning-gantt-body')?.addEventListener('mousedown', e => {
+            if (e.button !== 0) return;
+            if (['months', 'years'].includes(zoomLevel)) { planningFeedback('Passe en Jours ou Semaines pour déplacer précisément les dates.'); return; }
+            dnd.snapshot = ProjetPlanning.encodeProject(currentProject());
+            const summary = e.target.closest('.project-summary-bar');
+            if (summary && planningFilterActive()) { planningFeedback('Efface les filtres avant de déplacer un lot complet.'); return; }
+            if (summary) {
+                dnd.active = true; dnd.type = 'project-move'; dnd.lotIndex = summary.dataset.lotIndex;
+                dnd.startX = e.clientX; dnd.element = summary; dnd.origVal = parseFloat(summary.style.left) || 0;
+                document.body.classList.add('is-dragging'); e.preventDefault(); return;
+            }
             if (e.target.classList.contains('resize-handle')) {
                 dnd.active = true; dnd.type = 'resize';
                 dnd.taskId = e.target.dataset.id; dnd.startX = e.clientX;
@@ -785,14 +1225,47 @@
             }
         });
 
+        document.getElementById('planning-table-body')?.addEventListener('mousedown', e => {
+            const handle = e.target.closest('.planning-grip');
+            if (!handle || e.button !== 0) return;
+            const kind = handle.dataset.reorderKind;
+            const id = handle.dataset.reorderId;
+            dnd = { active: true, type: 'reorder', kind, source: kind === 'lot' ? Object.keys(state.groupedTasks)[Number(id)] : id,
+                startX: e.clientX, startY: e.clientY, snapshot: ProjetPlanning.encodeProject(currentProject()), sourceElement: handle.closest('.project-cartouche, .planning-row') };
+            dnd.sourceElement.classList.add('planning-drag-source');
+            document.body.classList.add('is-dragging'); e.preventDefault();
+        });
+
+        function clearPlanningDropMarks() {
+            for (const element of document.querySelectorAll?.('.planning-drop-before, .planning-drop-after, .planning-drag-source') || []) element.classList.remove('planning-drop-before', 'planning-drop-after', 'planning-drag-source');
+        }
+
         document.addEventListener('mousemove', e => {
             if (!dnd.active) return;
             let dx = e.clientX - dnd.startX;
+            if (dnd.type === 'reorder') {
+                clearPlanningDropMarks();
+                dnd.sourceElement.classList.add('planning-drag-source');
+                const element = document.elementFromPoint(e.clientX, e.clientY)?.closest(dnd.kind === 'lot' ? '[data-lot-index]' : '.planning-row[data-task-id]');
+                dnd.target = null;
+                if (element && document.getElementById('planning-table-body').contains(element)) {
+                    const rect = element.getBoundingClientRect();
+                    dnd.target = dnd.kind === 'lot' ? Object.keys(state.groupedTasks)[Number(element.dataset.lotIndex)] : element.dataset.taskId;
+                    dnd.after = e.clientY > rect.top + rect.height / 2;
+                    element.classList.add(dnd.after ? 'planning-drop-after' : 'planning-drop-before');
+                    planningFeedback(`Déposer ${dnd.after ? 'après' : 'avant'} ${dnd.target}. Échap pour annuler.`);
+                }
+                const viewport = document.getElementById('gantt-viewport'), rect = viewport.getBoundingClientRect();
+                if (e.clientY > rect.bottom - 32) viewport.scrollTop += 20;
+                if (e.clientY < rect.top + 64) viewport.scrollTop -= 20;
+                return;
+            }
             if (dnd.type === 'resize') {
                 dnd.element.style.width = Math.max(4, dnd.origVal + dx) + 'px';
-            } else if (dnd.type === 'move') {
+            } else if (dnd.type === 'move' || dnd.type === 'project-move') {
                 dnd.element.style.left = Math.max(0, dnd.origVal + dx) + 'px';
             }
+            planningFeedback(`Déplacement en cours : ${Math.round(dx / ganttScale)} j calendaires. Échap pour annuler.`);
         });
 
         document.addEventListener('mouseup', e => {
@@ -804,23 +1277,80 @@
                 setTimeout(() => isDraggingAction = false, 200); 
             }
 
-            const nextTasks = tasks.map(task => ({ ...task, dependencies: [...task.dependencies] }));
-            const task = nextTasks.find(task => task.id === dnd.taskId);
-            if (task && Math.abs(dx) > 3) {
-                if (dnd.type === 'resize') {
-                    task.duration = durationAfterDrag(task, dx, ganttScale, projectSettings.capacityPerWeek, state.projectStart);
-                } else {
-                    task.manualStart = dateAfterDrag(task, dx, ganttScale);
-                }
-                commitProject({ ...currentProject(), tasks: nextTasks });
-            }
+            const gesture = { ...dnd };
             dnd.active = false;
+            clearPlanningDropMarks();
             document.body.classList.remove('is-dragging', 'is-resizing');
             refreshAll();
+            if (gesture.type === 'reorder') {
+                if (gesture.target && (Math.abs(dx) > 3 || Math.abs(e.clientY - gesture.startY) > 3)) {
+                    isDraggingAction = true; setTimeout(() => isDraggingAction = false, 200);
+                    requestPlanningReorder(gesture.kind, gesture.source, gesture.target, gesture.after, gesture.snapshot);
+                }
+            } else if (Math.abs(dx) > 3) {
+                if (gesture.type === 'project-move') requestPlanningDates('lot', gesture.lotIndex, Math.round(dx / ganttScale), gesture.snapshot);
+                else if (gesture.type === 'move') requestPlanningDates('task', gesture.taskId, Math.round(dx / ganttScale), gesture.snapshot);
+                else {
+                    const nextTasks = tasks.map(task => ({ ...task, dependencies: [...task.dependencies] }));
+                    const task = nextTasks.find(task => task.id === gesture.taskId);
+                    if (task) {
+                        task.duration = durationAfterDrag(task, dx, ganttScale, projectSettings.capacityPerWeek, state.projectStart);
+                        try { proposePlanningChange({ ...currentProject(), tasks: nextTasks }, `Redimensionner : ${task.name}`, [task.id], false, gesture.snapshot); }
+                        catch (error) { planningFeedback(error.message); }
+                    }
+                }
+            }
+        });
+
+        document.addEventListener('keydown', e => {
+            if (taskDraftSnapshot !== null) {
+                if (e.key === 'Escape') { e.preventDefault(); closeTaskModal(); return; }
+                if (e.key === 'Tab') {
+                    const controls = Array.from(document.getElementById('task-modal').querySelectorAll('button,input,select,textarea,summary,[tabindex="0"]')).filter(node => !node.disabled && node.getClientRects().length);
+                    const first = controls[0], last = controls[controls.length - 1];
+                    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+                    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+                }
+                return;
+            }
+            if (e.key === 'Escape' && dnd.active) {
+                dnd.active = false; clearPlanningDropMarks();
+                document.body.classList.remove('is-dragging', 'is-resizing'); renderPlanningView();
+                planningFeedback('Geste annulé ; planning inchangé.'); return;
+            }
+            const grip = e.target.closest?.('.planning-grip');
+            const bar = e.target.closest?.('[data-date-kind]');
+            if (bar && ['Enter', ' '].includes(e.key)) { e.preventDefault(); openTimelineItem(bar); return; }
+            if (e.altKey && grip && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
+                e.preventDefault();
+                const kind = grip.dataset.reorderKind, id = grip.dataset.reorderId;
+                const source = kind === 'lot' ? Object.keys(state.groupedTasks)[Number(id)] : id;
+                const order = kind === 'lot' ? Object.keys(state.groupedTasks) : tasks.filter(task => task.lot === state.tasksDict[id]?.lot).map(task => task.id);
+                const step = e.key === 'ArrowUp' ? -1 : 1, target = order[order.indexOf(source) + step];
+                if (target) requestPlanningReorder(kind, source, target, step > 0);
+            } else if (e.altKey && bar && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                if (['months', 'years'].includes(zoomLevel)) { planningFeedback('Passe en Jours ou Semaines pour déplacer précisément les dates.'); return; }
+                const kind = bar.dataset.dateKind, id = kind === 'lot' ? bar.dataset.lotIndex : bar.dataset.id;
+                const selected = kind === 'lot' ? state.groupedTasks[Object.keys(state.groupedTasks)[Number(id)]] : [state.tasksDict[id]];
+                const first = new Date(Math.min(...selected.map(task => task.calcStart.getTime())));
+                let delta = e.key === 'ArrowLeft' ? -1 : 1;
+                const target = new Date(first); target.setDate(target.getDate() + delta);
+                while ([0, 6].includes(target.getDay())) { target.setDate(target.getDate() + Math.sign(delta)); delta += Math.sign(delta); }
+                requestPlanningDates(kind, id, delta);
+            }
+        });
+
+        window.addEventListener('blur', () => {
+            if (!dnd.active) return;
+            dnd.active = false; clearPlanningDropMarks();
+            document.body.classList.remove('is-dragging', 'is-resizing');
+            renderPlanningView(); planningFeedback('Geste annulé au changement de fenêtre.');
         });
 
         function switchView(viewId) {
-            ['dashboard', 'planning', 'risks'].forEach(v => {
+            for (const id of ['planning-header', 'planning-settings']) document.getElementById(id).hidden = viewId === 'workspace';
+            ['dashboard', 'planning', 'risks', 'workspace'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.add('hidden');
                 document.getElementById(`nav-${v}`).classList.remove('bg-blue-600', 'text-white', 'shadow-md');
                 document.getElementById(`nav-${v}`).classList.add('hover:bg-slate-800', 'hover:text-white');
@@ -830,11 +1360,50 @@
             if (viewId === 'planning') window.dispatchEvent(new Event('resize'));
         }
 
-        function setZoom(level) { 
+        function searchText(value) { return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').trim(); }
+        function setPlanningDisplay(key, enabled) { planningDisplay[key] = enabled; applyPlanningColumns(); renderPlanningView(); }
+        function timelinePeriods(origin, dayCount, level) {
+            const periods = [];
+            let offset = 0;
+            while (offset < dayCount) {
+                const date = new Date(origin); date.setDate(date.getDate() + offset);
+                const next = new Date(date);
+                if (level === 'years') next.setFullYear(date.getFullYear() + 1, 0, 1);
+                else if (level === 'months') next.setFullYear(date.getFullYear(), date.getMonth() + 1, 1);
+                else if (level === 'weeks') next.setDate(date.getDate() + (date.getDay() === 1 ? 7 : (8 - date.getDay()) % 7));
+                else next.setDate(date.getDate() + 1);
+                const days = Math.min(dayCount - offset, calendarSerial(next) - calendarSerial(date));
+                const label = level === 'years' ? String(date.getFullYear()) : date.toLocaleDateString('fr-FR', level === 'months' ? { month: 'short', year: 'numeric' } : level === 'weeks' ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+                periods.push({ days, label, weekend: level === 'days' && [0, 6].includes(date.getDay()) });
+                offset += days;
+            }
+            return periods;
+        }
+        function setZoom(level) {
+            if (!Object.hasOwn(timelineScales, level) || dnd.active) return;
+            const viewport = document.getElementById('gantt-viewport');
+            const dayOffset = (viewport.scrollLeft || 0) / ganttScale;
             zoomLevel = level;
-            document.getElementById('btn-zoom-days').className = level === 'days' ? 'px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 font-medium border border-blue-200 text-xs transition-colors' : 'px-3 py-1.5 rounded-md bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 text-xs transition-colors font-medium';
-            document.getElementById('btn-zoom-weeks').className = level === 'weeks' ? 'px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 font-medium border border-blue-200 text-xs transition-colors' : 'px-3 py-1.5 rounded-md bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 text-xs transition-colors font-medium';
-            renderPlanningView(); 
+            for (const key of Object.keys(timelineScales)) {
+                const button = document.getElementById('btn-zoom-' + key);
+                button.className = key === level ? 'scale-button selected' : 'scale-button';
+                button.setAttribute('aria-pressed', String(key === level));
+            }
+            renderPlanningView();
+            viewport.scrollLeft = dayOffset * ganttScale;
+        }
+        function navigatePlanningDate(value) {
+            if (!value) return;
+            const date = new Date(value + 'T12:00:00');
+            const offset = calendarSerial(date) - calendarSerial(state.renderStateGlobal.renderStartDate);
+            if (!Number.isFinite(offset) || offset < 0 || offset >= state.totalDays) { planningFeedback('Cette date est en dehors de la période du projet.'); return; }
+            document.getElementById('gantt-viewport').scrollLeft = Math.max(0, offset * ganttScale - 40);
+            planningFeedback('Calendrier positionné au ' + date.toLocaleDateString('fr-FR'));
+        }
+        function fitPlanning() {
+            const available = Math.max(180, document.getElementById('gantt-viewport').clientWidth - planningTableWidth());
+            setZoom(Object.keys(timelineScales).find(key => state.totalDays * timelineScales[key] <= available) || 'years');
+            document.getElementById('gantt-viewport').scrollLeft = 0;
         }
 
         function populateDependencySelect(excludeId) {
@@ -862,6 +1431,8 @@
         }
 
         function openTaskModal(taskId = null) {
+            if (taskDraftDirty() && !window.confirm('Abandonner les modifications de la fiche ?')) return;
+            taskReturnFocus = document.activeElement;
             populateDependencySelect(taskId);
             const modalTitle = document.getElementById('modal-title');
             const btnDelete = document.getElementById('btn-delete-task');
@@ -874,6 +1445,11 @@
                 
                 document.getElementById('task-id').value = t.id;
                 document.getElementById('task-name').value = t.name;
+                document.getElementById('task-subject').value = t.subject || '';
+                document.getElementById('task-priority').value = t.priority || '';
+                const c = ProjetPlanning.taskClassification(t, tasks);
+                document.getElementById('task-classification-hint').textContent = !t.subject || !t.priority ? `Proposition d’affichage : ${c.subject}, priorité ${c.priority}. Renseigne les champs pour confirmer ou corriger ; les dates ne changent pas.` : '';
+                document.getElementById('task-classification-hint').hidden = !!t.subject && !!t.priority;
                 document.getElementById('task-description').value = t.description || '';
                 editingChecklist = JSON.parse(JSON.stringify(t.checklist || []));
                 editingRisks = JSON.parse(JSON.stringify(t.risks || []));
@@ -895,6 +1471,8 @@
                 modalTitle.innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 mr-2 text-emerald-600"></i> Nouvelle Tâche`;
                 btnDelete.classList.add('hidden');
                 document.getElementById('task-form').reset();
+                document.getElementById('task-classification-hint').hidden = false;
+                document.getElementById('task-classification-hint').textContent = 'Choisis un sujet et une priorité ; les dates restent indépendantes.';
                 document.getElementById('task-progress-range').value = 0;
                 let suffix = 1; while (tasks.some(task => task.id === `T${suffix}`)) suffix++;
                 document.getElementById('task-id').value = `T${suffix}`;
@@ -910,6 +1488,24 @@
                 riskIds: editingRisks.map(item => item.id),
             };
             document.getElementById('task-parameters').open = !taskId;
+            document.getElementById('task-manual-start-field').hidden = !interfacePreferences.manualStart;
+            const manualStart = document.getElementById('task-manual-start').value;
+            const constraint = document.getElementById('task-constraint-note');
+            constraint.hidden = !manualStart || interfacePreferences.manualStart;
+            constraint.textContent = manualStart ? 'Date contrainte active : ' + new Date(manualStart + 'T12:00:00').toLocaleDateString('fr-FR') + ' · réglage dans Mon espace → Préférences.' : '';
+            const task = state.tasksDict[taskId];
+            const relativePeriods = projectSettings.timelineMode === 'periods';
+            document.getElementById('task-duration-caption').textContent = relativePeriods ? 'Charge de travail (jours-personne)' : 'Durée (Jours ouvrés)';
+            document.getElementById('task-period-fields').hidden = !relativePeriods;
+            document.getElementById('task-period-start').disabled = !relativePeriods;
+            document.getElementById('task-period-duration').disabled = !relativePeriods;
+            document.getElementById('task-period-start').value = task?.periodStart || 1;
+            document.getElementById('task-period-duration').value = task?.periodDuration ?? 1;
+            if (relativePeriods) document.getElementById('task-manual-start-field').hidden = true;
+            document.getElementById('task-date-summary').textContent = task?.calcStart ? 'Calendrier : ' + task.calcStart.toLocaleDateString('fr-FR') + ' → ' + task.calcEnd.toLocaleDateString('fr-FR') : '';
+            document.getElementById('task-risk-count').textContent = editingRisks.length ? '(' + editingRisks.length + (task && riskAttention(task) ? ' · attention requise' : '') + ')' : '';
+            document.getElementById('task-risk-section').open = false;
+            document.getElementById('task-new-result').value = '';
             document.getElementById('task-documentation').hidden = true;
             renderTaskChecklist();
             renderTaskRisks();
@@ -919,22 +1515,35 @@
             document.getElementById('task-modal').classList.add('open');
             document.getElementById('task-modal').inert = false;
             document.getElementById('task-modal').ariaHidden = 'false';
+            document.getElementById('project-main').inert = true;
+            document.querySelector?.('aside')?.setAttribute('inert', '');
+            taskDraftSnapshot = taskDraftValue();
+            updateTaskDraftStatus();
+            document.getElementById('task-name').focus?.();
         }
 
-        function closeTaskModal() {
+        function closeTaskModal(force = false) {
+            if (!force && taskDraftDirty() && !window.confirm('Abandonner les modifications non enregistrées ?')) return;
+            taskDraftSnapshot = null;
             document.getElementById('modal-backdrop').classList.remove('open');
             document.getElementById('task-modal').classList.remove('open');
             document.getElementById('task-modal').inert = true;
             document.getElementById('task-modal').ariaHidden = 'true';
+            document.getElementById('project-main').inert = false;
+            document.querySelector?.('aside')?.removeAttribute('inert');
             state.editingTaskId = null;
+            taskReturnFocus?.focus?.();
         }
 
         function saveTask() {
+            if (document.getElementById('task-new-result').value.trim()) addTaskResult();
             document.getElementById('task-parameters').open = true;
             if (!document.getElementById('task-form').reportValidity()) return;
             const taskData = {
                 id: document.getElementById('task-id').value,
                 name: document.getElementById('task-name').value.trim(),
+                ...(document.getElementById('task-subject').value.trim() ? { subject: document.getElementById('task-subject').value.trim() } : {}),
+                ...(document.getElementById('task-priority').value ? { priority: document.getElementById('task-priority').value } : {}),
                 ...taskDetailsForSave(tasks.find(task => task.id === state.editingTaskId)),
                 lot: document.getElementById('task-lot').value.trim(),
                 owner: document.getElementById('task-owner').value.trim(),
@@ -945,10 +1554,11 @@
                 dependencies: Array.from(document.getElementById('task-dependencies').selectedOptions).map(option => option.value),
                 riskWeight: document.getElementById('task-risk-weight').value,
                 riskStatus: document.getElementById('task-risk-status').value,
-                manualStart: document.getElementById('task-manual-start').value || null,
+                manualStart: projectSettings.timelineMode === 'periods' ? null : document.getElementById('task-manual-start').value || null,
+                ...(projectSettings.timelineMode === 'periods' ? {periodStart:Number(document.getElementById('task-period-start').value),periodDuration:document.getElementById('task-is-milestone').checked ? 0 : Number(document.getElementById('task-period-duration').value)} : {}),
             };
             const candidate = state.editingTaskId ? tasks.map(task => task.id === state.editingTaskId ? taskData : task) : [...tasks, taskData];
-            if (commitProject({ ...currentProject(), tasks: candidate }, { message: 'Tâche enregistrée' })) closeTaskModal();
+            if (commitProject({ ...currentProject(), tasks: candidate }, { message: 'Tâche enregistrée' })) closeTaskModal(true);
         }
 
         function deleteCurrentTask() {
@@ -957,7 +1567,7 @@
             const successors = tasks.filter(task => task.dependencies.includes(id));
             if (successors.length) { alert(`Suppression refusée : ${successors.map(task => task.id).join(', ')} dépend de cette tâche. Révise ces dépendances avant suppression.`); return; }
             if (!confirm('Supprimer cette tâche du planning local ?')) return;
-            if (commitProject({ ...currentProject(), tasks: tasks.filter(task => task.id !== id) }, { message: 'Tâche supprimée' })) closeTaskModal();
+            if (commitProject({ ...currentProject(), tasks: tasks.filter(task => task.id !== id) }, { message: 'Tâche supprimée' })) closeTaskModal(true);
         }
 
         function showToast(message, color = "emerald") {
@@ -987,10 +1597,14 @@
         document.addEventListener('DOMContentLoaded', () => {
             drawIcons();
             initializeLocalProject();
+            schedulePlanningDayRefresh();
         });
 
     </script>
-    <script src="./planning-local.js"></script>
-    <script src="./task-details.js"></script>
+    <script src="./planning-periods.js?v=20261119"></script>
+    <script src="./planning-local.js?v=periods-20261119"></script>
+    <script src="./task-details.js?v=interface-20261106"></script>
+    <script src="./planning-online.js?v=interface-20261106"></script>
+    <script src="/project-workspace.js?v=periods-20261119"></script>
 </body>
 </html>

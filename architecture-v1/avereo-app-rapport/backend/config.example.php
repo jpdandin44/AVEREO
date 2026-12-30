@@ -37,6 +37,17 @@ return [
     'connect_gate_session_seconds' => 1800,
     // IDs CONNECT autorises a administrer tous les rapports. Vide = aucun admin.
     'connect_admin_user_ids' => [],
+    // Le droit Rapport Technique est gere dans CONNECT puis projete dans connect_trial_access_file.
+    // Ni un profil professionnel ni le role administrateur ne l'accordent automatiquement.
 
-    'max_payload_bytes' => 50 * 1024 * 1024,
+    // Originaux privés : désactivés par défaut. Avant toute activation, qualifier
+    // la migration 003, la restauration SQL + fichiers et les limites sur la cible.
+    // Racine absolue préexistante hors document root, sans lien symbolique.
+    'photo_originals_enabled' => false,
+    'photo_originals_directory' => '',
+    // 0 = non configuré : l'activation est refusée. Choisir des octets positifs.
+    'photo_originals_max_bytes' => 0,
+    'photo_originals_owner_quota_bytes' => 0,
+
+    'max_payload_bytes' => 100_000_000,
 ];

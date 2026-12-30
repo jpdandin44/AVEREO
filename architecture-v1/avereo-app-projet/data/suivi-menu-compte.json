@@ -1,0 +1,168 @@
+{
+  "protocol": "developpement-github-cockpit",
+  "version": "git",
+  "iterationId": "projet-menu-compte-20261105",
+  "project": "avereo-app-projet",
+  "owner": "jpdandin",
+  "kind": "application",
+  "stage": "preproduction",
+  "status": "preproduction_menu_accepted",
+  "objective": "Ranger la déconnexion dans le menu Mon espace en bas à gauche pour dégager les formulaires.",
+  "phases": [
+    "Cadrage",
+    "Développement local",
+    "Préproduction",
+    "Mise en production"
+  ],
+  "candidate": {
+    "sourceSha": "679e201c2b548acde154a8df290340a07700e9bd",
+    "artifactSha256": "24cefe6d2d0fc30cb2b9de93c55b15be91f89fd1624279f6fd0a2d70f30ff4ee",
+    "files": {
+      "index.php": "975c1bb21bc09007f98b7afeaec8efc29abef125e61b86e17d1835281bf0d67e",
+      "index.html": "11e61c6e397575f10c918c85b1f06fc0fce2dfea5968e582bbb28fedfda88965",
+      "legacy-app.html": "fdb7bfe99521bc25d8669b83bb00cf29de3389de7a76c76d22b97e5ed926d3f8",
+      "project-workspace.js": "4abf762cd987c848e235853ba7bbd4805da96de3f54443e24dd1fb20e2c234fc",
+      "project-workspace.css": "1088a3de19e5cec54d3ea05472a3accfedcb89b28e544845da168340a2ecf1e3",
+      "assets/index-BRgM2m8J.css": "3e627af714ad7d8cfcefeaf265fc2f5c8c9a685917ad536b50872b9183724b8c",
+      "assets/index-CgN1R1PY.js": "e0ce1f75eeb5460b13f23d0b486a70a55383dafc804a5ccf55ea556930174ddf"
+    }
+  },
+  "targets": {
+    "preproduction": {
+      "id": "https://projet-preprod.avereo.fr",
+      "ready": true,
+      "isolated": true,
+      "empty": false,
+      "evidence": "Interface Mon espace accessible ; sept chemins contrôlés, sauvegarde et restauration vérifiées via cPanel.",
+      "observedAt": "2026-11-05T21:14:07.961682+00:00"
+    },
+    "production": {
+      "ready": false
+    }
+  },
+  "github": {
+    "repository": "jpdandin44/AVEREO",
+    "branch": "fix/projet-menu-compte-20261105",
+    "base": "main",
+    "prUrl": "https://github.com/jpdandin44/AVEREO/pull/110",
+    "humanAcceptanceVerified": true,
+    "headSha": "494448e93a6e93d3d1b200523eb49e276524e3a0",
+    "mergeable": false,
+    "observedAt": "2026-11-05T22:12:55.239624+00:00",
+    "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/42110767223",
+    "merged": true,
+    "mergeCommitSha": "13483a522295ad3dd59e333f1b4a369971f50adc",
+    "mergedAt": "2026-11-05T22:11:51Z",
+    "acceptanceScope": "Checklist de la PR #110 validée sur son environnement local déclaré ; ne constitue pas une validation humaine de la préproduction.",
+    "receiptBranch": "docs/projet-menu-recette-20261105"
+  },
+  "checks": [
+    {
+      "kind": "local",
+      "status": "passed",
+      "sourceSha": "679e201c2b548acde154a8df290340a07700e9bd",
+      "artifactSha256": "24cefe6d2d0fc30cb2b9de93c55b15be91f89fd1624279f6fd0a2d70f30ff4ee",
+      "target": "182 tests et recette visuelle locale",
+      "evidence": "data/menu-compte-checks.json",
+      "observedAt": "2026-11-05T21:11:39.805973+00:00"
+    },
+    {
+      "kind": "documentation",
+      "status": "passed",
+      "sourceSha": "679e201c2b548acde154a8df290340a07700e9bd",
+      "artifactSha256": "24cefe6d2d0fc30cb2b9de93c55b15be91f89fd1624279f6fd0a2d70f30ff4ee",
+      "target": "10 documents et 109 liens locaux",
+      "evidence": "data/menu-compte-checks.json",
+      "observedAt": "2026-11-05T21:11:39.805973+00:00"
+    },
+    {
+      "kind": "ci",
+      "status": "passed",
+      "sourceSha": "679e201c2b548acde154a8df290340a07700e9bd",
+      "artifactSha256": "24cefe6d2d0fc30cb2b9de93c55b15be91f89fd1624279f6fd0a2d70f30ff4ee",
+      "target": "GitHub : huit jobs ; code candidat inchangé dans le commit documentaire ca7a63a",
+      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/42110451662",
+      "observedAt": "2026-11-05T21:14:07.961682+00:00"
+    },
+    {
+      "kind": "preproduction",
+      "status": "passed",
+      "sourceSha": "679e201c2b548acde154a8df290340a07700e9bd",
+      "artifactSha256": "24cefe6d2d0fc30cb2b9de93c55b15be91f89fd1624279f6fd0a2d70f30ff4ee",
+      "target": "https://projet-preprod.avereo.fr",
+      "evidence": "data/menu-compte-checks.json ; reçu privé delivery-receipt.json",
+      "observedAt": "2026-11-05T22:11:59.618387+00:00"
+    }
+  ],
+  "approvals": [
+    {
+      "scope": "preproduction",
+      "status": "approved",
+      "sourceSha": "679e201c2b548acde154a8df290340a07700e9bd",
+      "artifactSha256": "24cefe6d2d0fc30cb2b9de93c55b15be91f89fd1624279f6fd0a2d70f30ff4ee",
+      "target": "https://projet-preprod.avereo.fr",
+      "actor": "jpdandin",
+      "source": "user_chat",
+      "recordedAt": "2026-11-05T22:05:57.785528+00:00",
+      "evidence": "Réponse à la question identifiant PR #110, la cible et les deux projets : Oui, installer et vérifier en préproduction. Aucun accord de merge ou de production."
+    }
+  ],
+  "backups": [
+    {
+      "target": "https://projet-preprod.avereo.fr",
+      "id": "projet-menu-679e201-20261105",
+      "status": "verified",
+      "restoreStatus": "passed",
+      "evidence": "Reçu privé prepare-receipt.json : sept chemins, fichiers existants copiés/restaurés à l’identique, quatre fichiers du sas protégés.",
+      "observedAt": "2026-11-05T21:14:07.961682+00:00"
+    }
+  ],
+  "delivery": {
+    "status": "delivered",
+    "target": "https://projet-preprod.avereo.fr",
+    "sourceSha": "679e201c2b548acde154a8df290340a07700e9bd",
+    "artifactSha256": "24cefe6d2d0fc30cb2b9de93c55b15be91f89fd1624279f6fd0a2d70f30ff4ee",
+    "deliveredAt": "2026-11-05T22:08:56.388292+00:00",
+    "files": 7,
+    "protectedFilesUnchanged": 4,
+    "privateDataUnchanged": true,
+    "evidence": "Reçu privé projet-menu-679e201-20261105/delivery-receipt.json ; installation et recette navigateur vérifiées."
+  },
+  "rollback": {
+    "status": "tested_on_copy",
+    "evidence": "Sauvegarde des fichiers existants restaurée sur copie et empreintes comparées avant installation. Retour arrière actif non nécessaire."
+  },
+  "blockers": [],
+  "nextAction": "Lot menu accepté en préproduction ; nouveau lot dans data/suivi-sujets-colonnes.json.",
+  "nextIteration": [
+    "Priorité emploi visible",
+    "Filtres par sujet sans recalcul du planning",
+    "Colonnes ajustables et titres lisibles"
+  ],
+  "humanReview": {
+    "status": "accepted",
+    "target": "https://projet-preprod.avereo.fr",
+    "scope": "Fonctionnement du menu Mon espace",
+    "source": "user_chat",
+    "evidence": "OK, le menu fonctionne bien",
+    "observedAt": "2026-11-05T22:24:28.385182+00:00"
+  },
+  "receiptPr": {
+    "url": "https://github.com/jpdandin44/AVEREO/pull/111",
+    "userReported": "merged",
+    "observedState": "closed",
+    "observedMerged": true,
+    "observedAt": "2026-11-06T07:14:11.010629+00:00",
+    "technicalCi": "passed",
+    "humanChecklist": "four_checked",
+    "nextAction": "Suivi intégré à main ; suite dans suivi-sujets-colonnes.json.",
+    "previousObservation": {
+      "observedState": "open",
+      "observedMerged": false,
+      "observedAt": "2026-11-05T22:24:28.385182+00:00",
+      "humanChecklist": "four_unchecked"
+    },
+    "mergeCommitSha": "4d2f7ff76f4f81301cf6c9d2675e625a2c0e5835",
+    "mergedAt": "2026-11-06T07:04:20Z"
+  }
+}

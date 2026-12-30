@@ -5,7 +5,7 @@ title: Génération et reprise du planning Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-09-24
+updated: 2026-11-08
 owner: jpdandin
 tags:
   - projet
@@ -13,6 +13,17 @@ tags:
 ---
 
 # Génération et reprise du planning Projet
+
+## CI Développements privée
+
+Le constructeur du paquet utilise aussi les modèles inactifs de `templates/` et le [plan structuré de préparation](development-preparation-plan.json). Le [guide de préproduction](../docs/preproduction-developpements.md) décrit publication privée et récupération ciblée, sans transport automatique, configuration active ou opération serveur.
+
+Le [workflow dédié](ci-developpements.md) décrit tests, fixtures, identité de source et preuves du paquet privé. Il ne génère pas le pilote, ne contacte aucun hébergement et ne déploie rien.
+
+## Import privé indépendant
+
+Le [workflow d’import privé](import-prive.md) utilise `preparer-import-prive.mjs` pour préparer une copie vérifiée hors dépôt, avant import dans Mon espace. Il conserve le document courant et ne déploie rien.
+
 
 La [revue locale et son workflow de développement](revue-developpement.md)
 forment un parcours distinct du générateur de planning décrit ici : lancement,

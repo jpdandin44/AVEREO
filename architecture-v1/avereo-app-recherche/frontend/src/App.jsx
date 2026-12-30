@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Toast from './components/Toast.jsx';
 import { useStore } from './hooks/useStore.js';
 import AddPage from './pages/AddPage.jsx';
-import ImprovePage from './pages/ImprovePage.jsx';
+import ImprovePage, { exportResearchBackup } from './pages/ImprovePage.jsx';
 import RegistryPage from './pages/RegistryPage.jsx';
 import ReviewPage from './pages/ReviewPage.jsx';
 import SearchPage from './pages/SearchPage.jsx';
-
-const CONNECT_URL = import.meta.env.VITE_CONNECT_URL || 'https://connect.avereo.fr';
 
 const PAGES = [
   { id: 'recherche', label: 'Rechercher', Component: SearchPage },
@@ -26,8 +24,18 @@ function parseHash() {
 
 export default function App() {
   const loaded = useStore(s => s.loaded);
+  const canExport = useStore(s => s.loaded && s.resources.length > 0);
   const pendingCount = useStore(s => s.resources.filter(r => r.client === 'ELIGIBLE_FOR_REVIEW').length);
   const [route, setRoute] = useState(parseHash);
+
+  const account = useRef(null);
+  const [portal, setPortal] = useState(null);
+  useEffect(() => {
+    const menu = account.current;
+    customElements.whenDefined('avereo-account-menu').then(() => {
+      if (menu?.isConnected) setPortal(menu.portal);
+    });
+  }, []);
 
   useEffect(() => { useStore.getState().hydrate(); }, []);
   useEffect(() => {
@@ -45,20 +53,17 @@ export default function App() {
 
   return (
     <div className="wrap">
-      <header className="top">
-        <div className="brand">
-          <a className="back" href={CONNECT_URL} title="Retour à AVEREO CONNECT">← CONNECT</a>
-          <b>AVEREO Collector</b><span>Recherche &amp; citation</span>
-        </div>
+      <div className="section-navigation">
         <nav className="tabs" aria-label="Sections">
+          {portal && <a href={portal + '/'}>← CONNECT</a>}
           {PAGES.map(p => (
             <a key={p.id} href={`#/${p.id}`} aria-current={route.page === p.id ? 'page' : undefined}>
               {p.label}{p.id === 'valider' && pendingCount > 0 && <span className="count-pill">{pendingCount}</span>}
             </a>
           ))}
         </nav>
-      </header>
-      <div className="thermo" aria-hidden="true" />
+        <avereo-account-menu ref={account} app-name="Recherche" connect-only="" local-portal={import.meta.env.VITE_CONNECT_URL}><button slot="local-copy" data-avereo-save="local" data-avereo-proxy="" onClick={exportResearchBackup} disabled={!canExport}>Exporter la sauvegarde JSON</button><a slot="items" href="#/amelioration">Sauvegardes</a></avereo-account-menu>
+      </div>
       {loaded ? <Current key={`${route.page}-${JSON.stringify(route.params)}`} params={route.params} navigate={navigate} /> : <p className="loading">Chargement du corpus…</p>}
       <footer className="foot">V0 · données stockées dans ce navigateur · <a href="#/amelioration">sauvegarder</a></footer>
       <Toast />

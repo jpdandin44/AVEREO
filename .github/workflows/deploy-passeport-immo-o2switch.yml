@@ -1,0 +1,57 @@
+name: Deploy Passeport Immo to O2Switch
+
+# Livraison de Passeport Immo en préproduction puis en production, par le modèle commun
+# _livraison-o2switch.yml (SSH/rsync, jeton cPanel, clé d'hôte épinglée, sauvegarde et retour arrière).
+# Les migrations de la base ne sont pas exécutées par la chaîne.
+# Procédure et réglages : docs/livraison-o2switch-ssh.md.
+run-name: Livraison passeport-immo - ${{ inputs.cible }} - ${{ github.ref_name }} - ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      cible:
+        description: Environnement visé (la production promeut le paquet validé en préproduction sur le même commit)
+        type: choice
+        options: [preproduction, production]
+        default: preproduction
+      confirmation:
+        description: Production uniquement - saisir exactement DEPLOYER PASSEPORT-IMMO EN PRODUCTION
+        type: string
+        required: false
+        default: ''
+      autoriser_suppressions:
+        description: Accepter les suppressions hors assets/ listées par une simulation précédente
+        type: boolean
+        default: false
+      autoriser_remplacements:
+        description: Accepter la perte de lignes de .htaccess ou .user.ini du serveur, listées par une simulation précédente
+        type: boolean
+        default: false
+      retour_run_id:
+        description: Retour arrière - numéro du lancement dont la sauvegarde doit être republiée (sinon vide)
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+
+concurrency:
+  group: livraison-passeport-immo-${{ inputs.cible }}
+  cancel-in-progress: false
+
+jobs:
+  livraison:
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: passeport-immo
+      cible: ${{ inputs.cible }}
+      confirmation: ${{ inputs.confirmation }}
+      autoriser_suppressions: ${{ inputs.autoriser_suppressions }}
+      autoriser_remplacements: ${{ inputs.autoriser_remplacements }}
+      retour_run_id: ${{ inputs.retour_run_id }}
+    # Sans transmission explicite, le modèle réutilisable ne voit aucun secret, pas même ceux
+    # de son environnement GitHub. Les secrets d'environnement restent prioritaires.
+    secrets: inherit

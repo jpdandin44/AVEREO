@@ -1,0 +1,324 @@
+{
+  "observedAt": "2026-12-16T17:55:53.844Z",
+  "cases": [
+    {
+      "query": "6 rue des Tilleuls 31220 Martres-Tolosane",
+      "ban": "31324_pfqfjy_00006",
+      "label": "6 Impasse,des Tilleuls 31220 Martres-Tolosane",
+      "start": [1.019242, 43.198218],
+      "startParcels": [
+        "31324000AP0004"
+      ],
+      "target": "GGGRPBEJXS16",
+      "targetParcels": [
+        "31324000AP0004"
+      ],
+      "groups": [
+        {
+          "batiment_groupe_id": "bdnb-bg-MC2M-3KGU-YF7T",
+          "annee_construction": 1988,
+          "usage_principal_bdnb_open": "Résidentiel individuel",
+          "nb_log": 1,
+          "nb_niveau": 1,
+          "mat_mur_txt": "BRIQUES",
+          "mat_toit_txt": "TUILES",
+          "type_batiment_dpe": null,
+          "classe_bilan_dpe": null
+        }
+      ],
+      "buildings": [
+        {
+          "batiment_groupe_id": "bdnb-bg-MC2M-3KGU-YF7T",
+          "rnb_id": "GGGRPBEJXS16",
+          "s_geom_cstr": 98,
+          "hauteur": 3.6,
+          "fictive_geom_cstr": false,
+          "linked": true,
+          "point": [1.01928891, 43.19821325],
+          "shape": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [1.01928413, 43.19817154],
+                  [1.01934067, 43.19817258],
+                  [1.01933279, 43.19825881],
+                  [1.01930455, 43.19825739],
+                  [1.01930111, 43.19828612],
+                  [1.01922248, 43.19828378],
+                  [1.01921141, 43.19828358],
+                  [1.01921366, 43.19825393],
+                  [1.01923698, 43.19825525],
+                  [1.0192448, 43.19817082],
+                  [1.01928413, 43.19817154]
+                ]
+              ]
+            ]
+          },
+          "dpe": {
+            "maison": 0,
+            "immeuble": 0,
+            "appartement": 0
+          }
+        }
+      ],
+      "dpe": {
+        "maison": 0,
+        "immeuble": 0,
+        "appartement": 0,
+        "total": 0,
+        "withoutRnb": 0,
+        "both": 0
+      },
+      "direct": [
+        "GGGRPBEJXS16"
+      ]
+    },
+    {
+      "query": "280 boulevard Michelet 13008 Marseille",
+      "ban": "13208_6045_00280",
+      "label": "280 Boulevard michelet 13008 Marseille",
+      "start": [5.397103, 43.261654],
+      "startParcels": [
+        "132088440C0030"
+      ],
+      "target": "BMX1WNJAB5P1",
+      "targetParcels": [
+        "132088440C0028"
+      ],
+      "groups": [
+        {
+          "batiment_groupe_id": "bdnb-bg-3VGS-TMVD-LN5U",
+          "annee_construction": 1900,
+          "usage_principal_bdnb_open": "Tertiaire",
+          "nb_log": 328,
+          "nb_niveau": 10,
+          "mat_mur_txt": "BETON",
+          "mat_toit_txt": "AUTRES",
+          "type_batiment_dpe": "appartement",
+          "classe_bilan_dpe": "C"
+        },
+        {
+          "batiment_groupe_id": "bdnb-bg-UKSB-64L8-V7JB",
+          "annee_construction": 1964,
+          "usage_principal_bdnb_open": "Secondaire",
+          "nb_log": 0,
+          "nb_niveau": 2,
+          "mat_mur_txt": "INDETERMINE",
+          "mat_toit_txt": "INDETERMINE",
+          "type_batiment_dpe": null,
+          "classe_bilan_dpe": null
+        }
+      ],
+      "buildings": [
+        {
+          "batiment_groupe_id": "bdnb-bg-3VGS-TMVD-LN5U",
+          "rnb_id": "91V3MQPGBK6G",
+          "s_geom_cstr": 204,
+          "hauteur": 5.7,
+          "fictive_geom_cstr": false,
+          "linked": false,
+          "point": [5.39600866, 43.26120403],
+          "shape": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [5.39606281, 43.26112685],
+                  [5.39606233, 43.26111516],
+                  [5.39599093, 43.26111584],
+                  [5.39599101, 43.26111764],
+                  [5.39599727, 43.2611202],
+                  [5.39596048, 43.26124251],
+                  [5.39586061, 43.26123933],
+                  [5.39585666, 43.26123312],
+                  [5.3958542, 43.26123317],
+                  [5.39585315, 43.26123769],
+                  [5.3958495, 43.26123867],
+                  [5.39587031, 43.26129491],
+                  [5.39593614, 43.26130875],
+                  [5.3960632, 43.26134373],
+                  [5.39606166, 43.26124747],
+                  [5.39611826, 43.26124621],
+                  [5.39611811, 43.26124262],
+                  [5.39610088, 43.261243],
+                  [5.39604545, 43.26124243],
+                  [5.39604511, 43.26117494],
+                  [5.39604462, 43.26116325],
+                  [5.39602486, 43.26116189],
+                  [5.39601241, 43.26115856],
+                  [5.39600734, 43.26115508],
+                  [5.39600343, 43.26114976],
+                  [5.39600197, 43.2611444],
+                  [5.39600298, 43.26113898],
+                  [5.39600648, 43.2611344],
+                  [5.39601122, 43.26112979],
+                  [5.39602337, 43.26112592],
+                  [5.39606281, 43.26112685]
+                ]
+              ]
+            ]
+          },
+          "dpe": {
+            "maison": 0,
+            "immeuble": 0,
+            "appartement": 0
+          }
+        },
+        {
+          "batiment_groupe_id": "bdnb-bg-3VGS-TMVD-LN5U",
+          "rnb_id": "BMX1WNJAB5P1",
+          "s_geom_cstr": 2919,
+          "hauteur": 55.3,
+          "fictive_geom_cstr": false,
+          "linked": false,
+          "point": [5.39627712, 43.26158016],
+          "shape": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [5.39614278, 43.26112507],
+                  [5.39614252, 43.26117818],
+                  [5.39614349, 43.26123125],
+                  [5.39614271, 43.26124207],
+                  [5.39614623, 43.26191966],
+                  [5.39616472, 43.26192015],
+                  [5.39618071, 43.26191979],
+                  [5.39641215, 43.26191826],
+                  [5.39640635, 43.26109673],
+                  [5.39640326, 43.26069632],
+                  [5.39613988, 43.26069946],
+                  [5.39614278, 43.26112507]
+                ]
+              ]
+            ]
+          },
+          "dpe": {
+            "maison": 0,
+            "immeuble": 0,
+            "appartement": 3
+          }
+        },
+        {
+          "batiment_groupe_id": "bdnb-bg-3VGS-TMVD-LN5U",
+          "rnb_id": "D2TWBCEPWX6N",
+          "s_geom_cstr": 54,
+          "hauteur": 7.5,
+          "fictive_geom_cstr": false,
+          "linked": false,
+          "point": [5.39627305, 43.26249534],
+          "shape": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [5.39630237, 43.26253626],
+                  [5.3963002, 43.26245441],
+                  [5.39630068, 43.2624364],
+                  [5.39629688, 43.26243379],
+                  [5.39625006, 43.26243303],
+                  [5.39624525, 43.26243583],
+                  [5.39624451, 43.26253664],
+                  [5.39625081, 43.2625401],
+                  [5.3962976, 43.26253997],
+                  [5.39630244, 43.26253806],
+                  [5.39630237, 43.26253626]
+                ]
+              ]
+            ]
+          },
+          "dpe": {
+            "maison": 0,
+            "immeuble": 0,
+            "appartement": 0
+          }
+        },
+        {
+          "batiment_groupe_id": "bdnb-bg-UKSB-64L8-V7JB",
+          "rnb_id": "DARM6865K5SJ",
+          "s_geom_cstr": 3322,
+          "hauteur": 6.6,
+          "fictive_geom_cstr": false,
+          "linked": false,
+          "point": [5.39493521, 43.26168103],
+          "shape": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [5.3948443, 43.26131856],
+                  [5.39447763, 43.26180007],
+                  [5.39504107, 43.26202426],
+                  [5.39507145, 43.26198489],
+                  [5.39539253, 43.26156199],
+                  [5.39542414, 43.26152259],
+                  [5.39498709, 43.2613469],
+                  [5.39491357, 43.26132603],
+                  [5.3948443, 43.26131856]
+                ]
+              ]
+            ]
+          },
+          "dpe": {
+            "maison": 0,
+            "immeuble": 0,
+            "appartement": 0
+          }
+        },
+        {
+          "batiment_groupe_id": "bdnb-bg-3VGS-TMVD-LN5U",
+          "rnb_id": "P45WQXQT54AE",
+          "s_geom_cstr": 115,
+          "hauteur": 17.7,
+          "fictive_geom_cstr": false,
+          "linked": false,
+          "point": [5.39609413, 43.26120472],
+          "shape": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [5.39614278, 43.26112507],
+                  [5.39606281, 43.26112685],
+                  [5.39602337, 43.26112592],
+                  [5.39601122, 43.26112979],
+                  [5.39600648, 43.2611344],
+                  [5.39600298, 43.26113898],
+                  [5.39600197, 43.2611444],
+                  [5.39600343, 43.26114976],
+                  [5.39600734, 43.26115508],
+                  [5.39601241, 43.26115856],
+                  [5.39602486, 43.26116189],
+                  [5.39604462, 43.26116325],
+                  [5.39604511, 43.26117494],
+                  [5.39604545, 43.26124243],
+                  [5.39610088, 43.261243],
+                  [5.39611811, 43.26124262],
+                  [5.39614271, 43.26124207],
+                  [5.39614349, 43.26123125],
+                  [5.39614252, 43.26117818],
+                  [5.39614278, 43.26112507]
+                ]
+              ]
+            ]
+          },
+          "dpe": {
+            "maison": 0,
+            "immeuble": 0,
+            "appartement": 0
+          }
+        }
+      ],
+      "dpe": {
+        "maison": 0,
+        "immeuble": 0,
+        "appartement": 57,
+        "total": 57,
+        "withoutRnb": 54,
+        "both": 3
+      },
+      "direct": []
+    }
+  ]
+}

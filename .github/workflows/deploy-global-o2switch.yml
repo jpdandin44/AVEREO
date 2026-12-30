@@ -1,0 +1,293 @@
+name: Livraison AVEREO Global
+
+# Une seule approbation pour tout le lot, sur l'environnement lot-preprod ou lot-prod.
+# Préproduction : les paquets sont construits sans secret. Production : ceux d'une préproduction
+# réussie sont repris sans reconstruction, depuis main et avec la phrase DEPLOYER LE LOT EN
+# PRODUCTION. Après approbation, une seule tâche contrôle toutes les
+# applications sur le serveur, puis les publie une par une, UNI en dernier (lot.sh).
+# Procédure : docs/livraison-o2switch-ssh.md.
+run-name: Livraison globale - ${{ inputs.cible }} - ${{ github.ref_name }} - ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      cible:
+        description: Environnement visé (la production reprend les paquets validés en préproduction)
+        type: choice
+        options: [preproduction, production]
+        default: preproduction
+      confirmation:
+        description: Production uniquement - saisir exactement DEPLOYER LE LOT EN PRODUCTION
+        type: string
+        required: false
+        default: ''
+      toutes:
+        description: Toutes les applications (UNI comprise, empreinte obligatoire)
+        type: boolean
+        default: false
+      connect:
+        description: CONNECT
+        type: boolean
+        default: false
+      coupe:
+        description: Coupe
+        type: boolean
+        default: false
+      passeport_immo:
+        description: Passeport Immo
+        type: boolean
+        default: false
+      rapport:
+        description: Rapport (Full, Light et RGA)
+        type: boolean
+        default: false
+      thermo:
+        description: Thermo
+        type: boolean
+        default: false
+      drone:
+        description: Drone
+        type: boolean
+        default: false
+      recherche:
+        description: Recherche
+        type: boolean
+        default: false
+      projet:
+        description: Projet
+        type: boolean
+        default: false
+      vision:
+        description: AVEREO Vision (sans migration)
+        type: boolean
+        default: false
+      uni:
+        description: AVEREO UNI (candidat privé préparé sur le serveur)
+        type: boolean
+        default: false
+      uni_sha256:
+        description: Empreinte SHA-256 du fichier privé UNI, si UNI est dans le lot
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+
+concurrency:
+  group: livraison-globale-${{ inputs.cible }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Lot à livrer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      applications: ${{ steps.lot.outputs.applications }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Contrôler la sélection et les environnements
+        id: lot
+        env:
+          CHOIX: ${{ toJSON(inputs) }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/o2switch/global.mjs preparer
+
+  # Construction et tests en préproduction, reprise du paquet validé en production. Sans secret. Un seul échec et aucune application n'est publiée.
+  paquets:
+    name: Préparer
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        application: ${{ fromJSON(needs.plan.outputs.applications) }}
+    uses: ./.github/workflows/_livraison-o2switch.yml
+    with:
+      application: ${{ matrix.application }}
+      cible: ${{ inputs.cible }}
+      confirmation: ${{ inputs.confirmation }}
+      etape: paquet
+      uni_sha256: ${{ matrix.application == 'uni' && inputs.uni_sha256 || '' }}
+
+  # Seule tâche qui reçoit des secrets, après l'unique approbation du lot.
+  publier:
+    name: Publier le lot
+    needs: [plan, paquets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Une seule publication à la fois par cible, lot ou application seule ; les autres attendent.
+    concurrency:
+      group: publication-${{ inputs.cible }}
+      queue: max
+    environment:
+      name: ${{ inputs.cible == 'production' && 'lot-prod' || 'lot-preprod' }}
+    env:
+      LOT: ${{ needs.plan.outputs.applications }}
+      CIBLE: ${{ inputs.cible }}
+      UNI_SHA256: ${{ inputs.uni_sha256 }}
+      O2SWITCH_HOST: ${{ secrets.O2SWITCH_HOST }}
+      O2SWITCH_USER: ${{ secrets.O2SWITCH_USER }}
+      O2SWITCH_PORT: '22'
+      CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+      CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+      CPANEL_SERVER: ${{ secrets.CPANEL_SERVER }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier la présence des secrets
+        env:
+          CLE: ${{ secrets.O2SWITCH_SSH_KEY }}
+        run: |
+          for nom in CPANEL_USERNAME CPANEL_API_TOKEN CPANEL_SERVER O2SWITCH_HOST O2SWITCH_USER CLE; do
+            [ -n "${!nom:-}" ] || { echo "Secret $nom absent de l'environnement du lot (CLE : O2SWITCH_SSH_KEY)." >&2; exit 1; }
+          done
+
+      - name: Récupérer les paquets
+        if: needs.plan.outputs.applications != '["uni"]'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: paquet-*
+          path: ${{ runner.temp }}/livraisons
+
+      - name: Identifier le runner
+        id: runner
+        run: echo "ipv4=$(curl -fsS --max-time 20 https://api.ipify.org)" >> "$GITHUB_OUTPUT"
+
+      - name: Autoriser temporairement SSH
+        env:
+          RUNNER_IPV4: ${{ steps.runner.outputs.ipv4 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'AUTORISATION_DEMANDEE=1' >> "$GITHUB_ENV"
+          bash .github/scripts/o2switch/autoriser-ssh.sh add
+
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.O2SWITCH_SSH_KEY }}
+
+      - name: Épingler la clé d'hôte et vérifier la connexion
+        env:
+          CLE_HOTE: ${{ vars.O2SWITCH_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          # Clé d'hôte relevée indépendamment (Terminal cPanel), jamais apprise à la connexion.
+          [[ "$CLE_HOTE" =~ ^ssh-(ed25519|rsa)\ [A-Za-z0-9+/=]+$ ]] || { echo 'Variable O2SWITCH_HOST_KEY absente ou invalide.' >&2; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s %s\n' "$O2SWITCH_HOST" "$CLE_HOTE" > ~/.ssh/known_hosts
+          for essai in $(seq 1 12); do
+            timeout 10 bash -c "</dev/tcp/$O2SWITCH_HOST/$O2SWITCH_PORT" 2>/dev/null && break
+            echo "Port SSH pas encore joignable (essai $essai/12)."; sleep 15
+          done
+          commande="ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p $O2SWITCH_PORT"
+          echo "RSYNC_RSH=$commande" >> "$GITHUB_ENV"
+          echo "Clé SSH utilisée : $(ssh-add -l | cut -d' ' -f1-3)"
+          $commande "$O2SWITCH_USER@$O2SWITCH_HOST" true || { echo "Connexion SSH refusée : vérifier O2SWITCH_SSH_KEY dans l'environnement du lot (empreinte ci-dessus)." >&2; exit 1; }
+
+      - name: Contrôler tout le lot avant de publier
+        env:
+          LIVRAISONS: ${{ runner.temp }}/livraisons
+          RESULTATS: ${{ runner.temp }}/resultats
+        run: bash .github/scripts/o2switch/lot.sh controler
+
+      - name: Publier les applications dans l'ordre
+        env:
+          LIVRAISONS: ${{ runner.temp }}/livraisons
+          RESULTATS: ${{ runner.temp }}/resultats
+        run: bash .github/scripts/o2switch/lot.sh publier
+
+      - name: Retirer l'autorisation SSH du runner
+        if: always() && env.AUTORISATION_DEMANDEE == '1'
+        env:
+          RUNNER_IPV4: ${{ steps.runner.outputs.ipv4 }}
+        run: bash .github/scripts/o2switch/autoriser-ssh.sh remove
+
+      # Reçus et état de chaque application, rien qui soit lu sur le serveur.
+      - name: Conserver les résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats-lot
+          path: ${{ runner.temp }}/resultats
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+  # Un reçu par application livrée, même si le lot s'est arrêté ensuite. Celui de préproduction
+  # qualifie la production.
+  recus:
+    name: Reçu
+    needs: [plan, publier]
+    if: ${{ always() && contains(fromJSON('["success","failure","cancelled"]'), needs.publier.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        application: ${{ fromJSON(needs.plan.outputs.applications) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: resultats-lot
+          path: resultats
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recu-${{ matrix.application }}-${{ inputs.cible }}
+          path: resultats/${{ matrix.application }}/recu.json
+          if-no-files-found: ignore
+          retention-days: 90
+          overwrite: true
+
+  bilan:
+    name: Bilan du lot
+    needs: [plan, paquets, publier]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: resultats-lot
+          path: ${{ runner.temp }}/resultats
+
+      - name: Écrire le bilan
+        env:
+          CHOIX: ${{ toJSON(inputs) }}
+          BESOINS: ${{ toJSON(needs) }}
+          RESULTATS: ${{ runner.temp }}/resultats
+        run: node .github/scripts/o2switch/global.mjs bilan
+
+  # Préproduction seulement : campagne de recevabilité sur les sites tout juste livrés. Son succès
+  # conditionne la mise en production (verifier-promotion.mjs). Seul secret : le compte de test,
+  # porté par l'environnement recette-preprod, sans approbation supplémentaire.
+  recevabilite:
+    name: Recevabilité
+    needs: [plan, publier]
+    # PROVISOIRE : un échec reste visible sans faire échouer le lot (voir RECEVABILITE_BLOQUANTE).
+    continue-on-error: true
+    if: ${{ inputs.cible == 'preproduction' && needs.publier.result == 'success' }}
+    # Playwright 1.56.0 ne prend pas en charge Ubuntu 26.04 (ubuntu-latest) : même image que la CI UNI.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: recette-preprod
+    concurrency:
+      group: recevabilite-preproduction
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/recevabilite
+        with:
+          applications: ${{ needs.plan.outputs.applications }}
+          commit: ${{ github.sha }}
+          identifiant: ${{ secrets.RECETTE_IDENTIFIANT }}
+          mot-de-passe: ${{ secrets.RECETTE_MOT_DE_PASSE }}

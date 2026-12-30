@@ -1,0 +1,308 @@
+{
+  "protocol": "developpement-github-cockpit",
+  "version": "git",
+  "iterationId": "passeport-immo-ux-ui",
+  "project": "avereo-app-passeport-immo",
+  "owner": "jpdandin",
+  "kind": "application_iteration",
+  "stage": "preproduction",
+  "status": "preproduction_installed_awaiting_human_review",
+  "objective": "Développer la bibliothèque documentaire AVEREO et la navigation du bien, préserver les contenus, droits et parcours existants.",
+  "candidate": {
+    "sourceSha": "f91e98cc25a7f4f906f3201286ade7f3611db7be",
+    "artifactSha256": "967407e1b86e346907ae997363b438809c8aae3f76321fe86413fe75f22771f9",
+    "mockupSha256": "4b008e3215e9b63fa02739c0b9a9adee64b500bfab578bcbdd6f06b09533304e",
+    "mockupPath": "C:\\Users\\examg\\.codex\\visualizations\\2026\\10\\03\\01a102c7-978e-78b1-8fb1-5845aa45e2ea\\passeport-immo-ux-ui.html",
+    "type": "application_runtime",
+    "baseSha": "5f59740",
+    "artifactPath": ".local/ci-f91/candidate.zip",
+    "manifestPath": ".local/ci-f91/candidate.manifest.json",
+    "files": 22,
+    "archiveReadback": "passed",
+    "runtimeSourceSha": "9b4ccc9814f14a3a9f8881d6184f29b6d58a1b76",
+    "localWindowsArtifactSha256": "623e3aaa249d65d78e8364e0a66400e4acdeeb95637a2aafa8a15ffd583a36c9",
+    "artifactComparisonEvidence": "api/ux-ui-local-observation.json#artifactComparison"
+  },
+  "targets": {
+    "preproduction": {
+      "id": "https://passeport-immo-preprod.avereo.fr/",
+      "ready": true,
+      "isolated": true,
+      "empty": false,
+      "evidence": "api/preproduction-ux-ui-observation.json#preparation",
+      "observedAt": "2026-11-24T08:50:20+00:00"
+    },
+    "production": {
+      "id": null,
+      "ready": false,
+      "evidence": null,
+      "observedAt": null
+    }
+  },
+  "github": {
+    "repository": "jpdandin44/AVEREO",
+    "prUrl": "https://github.com/jpdandin44/AVEREO/pull/191",
+    "acceptedSourceSha": "f91e98cc25a7f4f906f3201286ade7f3611db7be",
+    "acceptedArtifactSha256": "967407e1b86e346907ae997363b438809c8aae3f76321fe86413fe75f22771f9",
+    "humanAcceptanceVerified": true,
+    "evidence": "api/preproduction-ux-ui-observation.json#github",
+    "observedAt": "2026-11-24T08:53:07.118926+00:00",
+    "observedHeadSha": "aeeda82e3afe24767ab5080ec4586ac67fc3c224",
+    "policy": {
+      "status": "passed",
+      "evidence": "api/preproduction-ux-ui-observation.json#github",
+      "observedAt": "2026-11-24T08:53:07.118926+00:00"
+    },
+    "acceptedHeadSha": "aeeda82e3afe24767ab5080ec4586ac67fc3c224",
+    "mergeSha": "2f5a15f65195f8a9934fdb57deffba246669c509",
+    "preMergeObservationEvidence": "api/ux-ui-local-observation.json#pullRequest",
+    "state": "merged",
+    "mergedAt": "2026-11-24T08:39:57Z",
+    "operatorPrUrl": "https://github.com/jpdandin44/AVEREO/pull/194"
+  },
+  "approvals": [
+    {
+      "scope": "preproduction",
+      "status": "approved",
+      "source": "user_chat",
+      "actor": "jpdandin",
+      "target": "https://passeport-immo-preprod.avereo.fr/",
+      "sourceSha": "f91e98cc25a7f4f906f3201286ade7f3611db7be",
+      "artifactSha256": "967407e1b86e346907ae997363b438809c8aae3f76321fe86413fe75f22771f9",
+      "evidence": "api/preproduction-ux-ui-observation.json#authorization",
+      "observedAt": "2026-11-24T08:53:07.118926+00:00"
+    }
+  ],
+  "backups": [
+    {
+      "id": "ui-20261124-fc985021ed68",
+      "target": "https://passeport-immo-preprod.avereo.fr/",
+      "status": "verified",
+      "restoreStatus": "passed",
+      "evidence": "api/preproduction-ux-ui-observation.json#preparation/dataRecovery",
+      "observedAt": "2026-11-24T08:50:20+00:00"
+    }
+  ],
+  "rollback": {
+    "status": "tested",
+    "target": "https://passeport-immo-preprod.avereo.fr/",
+    "artifactSha256": "967407e1b86e346907ae997363b438809c8aae3f76321fe86413fe75f22771f9",
+    "evidence": "api/preproduction-ux-ui-observation.json#preparation/rollbackRehearsal",
+    "observedAt": "2026-11-24T08:50:20+00:00"
+  },
+  "delivery": {
+    "status": "delivered",
+    "environment": "preproduction",
+    "sourceSha": "f91e98cc25a7f4f906f3201286ade7f3611db7be",
+    "artifactSha256": "967407e1b86e346907ae997363b438809c8aae3f76321fe86413fe75f22771f9",
+    "target": "https://passeport-immo-preprod.avereo.fr/",
+    "evidence": "api/preproduction-ux-ui-observation.json#delivery",
+    "observedAt": "2026-11-24T08:53:18+00:00"
+  },
+  "blockers": [],
+  "nextAction": "Effectuer la recette humaine hébergée UX01–UX06 et revoir PR194 ; la production conserve son accord distinct.",
+  "nextIteration": [],
+  "budget": {
+    "limit": null,
+    "unit": null,
+    "observedUsage": null,
+    "observedAt": null
+  },
+  "phaseModelRef": "../../../outillage/protocole-developpement/skills/developpement-github-cockpit/assets/phase-model.json",
+  "documentation": "docs/ux-ui-bibliotheque.md",
+  "phases": [
+    {
+      "id": 0,
+      "title": "Cadrage",
+      "status": "scoped"
+    },
+    {
+      "id": 1,
+      "title": "Développement local",
+      "status": "accepted_in_merged_pr"
+    },
+    {
+      "id": 2,
+      "title": "Préproduction",
+      "status": "awaiting_review"
+    },
+    {
+      "id": 3,
+      "title": "Mise en production",
+      "status": "not_started"
+    }
+  ],
+  "scope": {
+    "proposalOnly": false,
+    "applicationCodeChanged": true,
+    "liveHostingChecked": true,
+    "privateCustomerDataUsed": true,
+    "reviewDate": "2026-11-24",
+    "runtimeInspected": {
+      "path": "C:/Users/examg/Documents local/passeport-immo-ux-ui",
+      "baseSha": "5f59740"
+    },
+    "historicalInvitationOperationResumed": false,
+    "sharedAccountMenuReused": true,
+    "backendChanged": false,
+    "migrationRequired": false,
+    "privateCustomerDataMode": "Read-only hosted qualification; no business rows or private document content committed."
+  },
+  "recommendation": {
+    "variant": "Bibliothèque",
+    "alternative": "Fiche du bien",
+    "priorityOrder": [
+      "navigation-du-bien",
+      "documents-et-apercu",
+      "import-et-enregistrement",
+      "partage-et-confidentialite"
+    ],
+    "functionalFollowUps": [
+      "operations-multiples",
+      "lot-cil"
+    ]
+  },
+  "remainingVerification": [
+    "Recette humaine de préproduction UX01–UX06 sur ce candidat.",
+    "Nouveaux imports volumineux, mutations documentaires positives et génération PDF à contrôler humainement selon le guide ; aucune donnée réelle modifiée pour la démonstration.",
+    "Nouvelle authentification du destinataire partagé et contrôle tactile réel non exécutés dans ce lot.",
+    "Mise en production non réalisée ; préparation et accord distincts."
+  ],
+  "branch": "chore/passeport-immo-bibliotheque-preproduction",
+  "proposalChecks": [
+    {
+      "kind": "prototype_syntax",
+      "status": "passed",
+      "evidence": "docs/proposition-ux-ui.md#contrôles-de-cette-proposition-et-documentation"
+    },
+    {
+      "kind": "palette_contrast_on_white",
+      "status": "passed",
+      "scope": "Quatre couples seulement ; pas un audit de conformité global.",
+      "evidence": "docs/proposition-ux-ui.md#accessibilité-et-critères-de-recette-proposés"
+    },
+    {
+      "kind": "desktop_mockup",
+      "status": "passed",
+      "scope": "Deux dispositions, filtre par catégorie, aperçu, conservation du dossier replié.",
+      "evidence": "docs/proposition-ux-ui.md#contrôles-de-cette-proposition-et-documentation"
+    },
+    {
+      "kind": "documentation",
+      "status": "passed",
+      "scope": "Métadonnées, liens locaux, rattachement au cockpit et conservation des preuves approuvées.",
+      "evidence": "docs/proposition-ux-ui.md#contrôles-de-cette-proposition-et-documentation"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "frontend",
+      "status": "passed",
+      "observedAt": "2026-11-24T08:15:02.126650+00:00",
+      "evidence": "api/ux-ui-local-observation.json#checks/frontend",
+      "sourceSha": "9b4ccc9814f14a3a9f8881d6184f29b6d58a1b76",
+      "artifactSha256": "623e3aaa249d65d78e8364e0a66400e4acdeeb95637a2aafa8a15ffd583a36c9"
+    },
+    {
+      "kind": "python",
+      "status": "passed",
+      "observedAt": "2026-11-24T08:15:02.126710+00:00",
+      "evidence": "api/ux-ui-local-observation.json#checks/python",
+      "sourceSha": "9b4ccc9814f14a3a9f8881d6184f29b6d58a1b76",
+      "artifactSha256": "623e3aaa249d65d78e8364e0a66400e4acdeeb95637a2aafa8a15ffd583a36c9"
+    },
+    {
+      "kind": "parity",
+      "status": "passed",
+      "observedAt": "2026-11-24T08:15:02.126715+00:00",
+      "evidence": "api/ux-ui-local-observation.json#checks/parity",
+      "sourceSha": "9b4ccc9814f14a3a9f8881d6184f29b6d58a1b76",
+      "artifactSha256": "623e3aaa249d65d78e8364e0a66400e4acdeeb95637a2aafa8a15ffd583a36c9"
+    },
+    {
+      "kind": "cockpit",
+      "status": "passed",
+      "observedAt": "2026-11-24T08:15:02.126718+00:00",
+      "evidence": "api/ux-ui-local-observation.json#checks/cockpit",
+      "sourceSha": "9b4ccc9814f14a3a9f8881d6184f29b6d58a1b76",
+      "artifactSha256": "623e3aaa249d65d78e8364e0a66400e4acdeeb95637a2aafa8a15ffd583a36c9"
+    },
+    {
+      "kind": "build",
+      "status": "passed",
+      "observedAt": "2026-11-24T08:15:02.126722+00:00",
+      "evidence": "api/ux-ui-local-observation.json#checks/build",
+      "sourceSha": "9b4ccc9814f14a3a9f8881d6184f29b6d58a1b76",
+      "artifactSha256": "623e3aaa249d65d78e8364e0a66400e4acdeeb95637a2aafa8a15ffd583a36c9"
+    },
+    {
+      "kind": "documentation",
+      "status": "passed",
+      "observedAt": "2026-11-24T08:15:02.126724+00:00",
+      "evidence": "api/ux-ui-local-observation.json#checks/documentation",
+      "sourceSha": "9b4ccc9814f14a3a9f8881d6184f29b6d58a1b76",
+      "artifactSha256": "623e3aaa249d65d78e8364e0a66400e4acdeeb95637a2aafa8a15ffd583a36c9"
+    },
+    {
+      "kind": "browser_local",
+      "status": "passed",
+      "scope": "Bibliothèque, import, téléchargement, continuité des saisies, corbeille ; bureau et petit écran.",
+      "evidence": "api/ux-ui-local-observation.json#browser",
+      "sourceSha": "9b4ccc9814f14a3a9f8881d6184f29b6d58a1b76",
+      "artifactSha256": "623e3aaa249d65d78e8364e0a66400e4acdeeb95637a2aafa8a15ffd583a36c9"
+    },
+    {
+      "kind": "ci",
+      "status": "passed",
+      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/45354624103",
+      "sourceSha": "f91e98cc25a7f4f906f3201286ade7f3611db7be",
+      "artifactSha256": "967407e1b86e346907ae997363b438809c8aae3f76321fe86413fe75f22771f9",
+      "observedAt": "2026-11-24T08:20:54.916309+00:00",
+      "scope": "Frontend, parité, cockpit, PHP, HTTP Apache isolé, stockage MariaDB, packaging et archive CI relue."
+    },
+    {
+      "kind": "local",
+      "status": "passed",
+      "sourceSha": "f91e98cc25a7f4f906f3201286ade7f3611db7be",
+      "artifactSha256": "967407e1b86e346907ae997363b438809c8aae3f76321fe86413fe75f22771f9",
+      "observedAt": "2026-11-24T08:20:54.916309+00:00",
+      "scope": "Qualification locale et rapprochement du paquet CI : assets applicatifs identiques ; index et menu diffèrent uniquement par CRLF/LF.",
+      "evidence": "api/ux-ui-local-observation.json#artifactComparison"
+    },
+    {
+      "kind": "documentation",
+      "status": "passed",
+      "sourceSha": "f91e98cc25a7f4f906f3201286ade7f3611db7be",
+      "artifactSha256": "967407e1b86e346907ae997363b438809c8aae3f76321fe86413fe75f22771f9",
+      "observedAt": "2026-11-24T08:53:07.118926+00:00",
+      "scope": "Reprise de la PR fusionnée, périmètre, sauvegarde/retour arrière et plan d’écriture explicités.",
+      "evidence": "docs/preproduction-ux-ui.md"
+    },
+    {
+      "kind": "preproduction",
+      "status": "passed",
+      "sourceSha": "f91e98cc25a7f4f906f3201286ade7f3611db7be",
+      "artifactSha256": "967407e1b86e346907ae997363b438809c8aae3f76321fe86413fe75f22771f9",
+      "target": "https://passeport-immo-preprod.avereo.fr/",
+      "scope": "212 assertions HTTPS, lecteur PDF et navigation réels, intégrité des quatre tables et trente fichiers après navigateur ; recette humaine et mutations positives distinctes.",
+      "evidence": "api/preproduction-ux-ui-observation.json",
+      "observedAt": "2026-11-24T09:03:20.855943+00:00"
+    }
+  ],
+  "reviewEnvironment": {
+    "phase": 2,
+    "environment": "preproduction",
+    "url": "https://connect-preprod.avereo.fr/?app=passeport-immo",
+    "scope": "Recette humaine de la bibliothèque installée, distincte de la revue locale PR191 déjà fusionnée."
+  },
+  "gates": [
+    {
+      "gate": "preproduction",
+      "declaredEvidenceConsistent": true,
+      "errors": [],
+      "limitation": "Déclarations à vérifier aux sources ; ce résultat ne déploie pas et ne donne aucun accord.",
+      "observedAt": "2026-11-24T09:03:20.855943+00:00",
+      "evidence": "api/preproduction-ux-ui-observation.json#gatePreproduction"
+    }
+  ]
+}

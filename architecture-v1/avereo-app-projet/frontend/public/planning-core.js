@@ -248,7 +248,7 @@
         if (ordered.length !== tasks.length) fail('Cycle de dépendances : ' + tasks.filter(task => remaining.get(task.id) > 0).map(task => task.id).slice(0, 10).join(', '));
         return ordered;
     }
-    function validateTasks(input) {
+    function validateTasks(input, periods = false) {
         if (!Array.isArray(input) || input.length > MAX_TASKS) fail('La liste doit contenir au maximum ' + MAX_TASKS + ' tâches.');
         const seen = new Set();
         const tasks = input.map((entry, index) => {
@@ -257,14 +257,25 @@
             if (seen.has(id)) fail('ID dupliqué : ' + id);
             seen.add(id);
             const duration = parseNumber(entry.duration, 'Durée de ' + id, { min: 0, max: 3650 });
-            if (entry.isMilestone === true && duration !== 0) fail('Le jalon ' + id + ' doit avoir une durée nulle.');
+            if (!periods && entry.isMilestone === true && duration !== 0) fail('Le jalon ' + id + ' doit avoir une durée nulle.');
             if (entry.dependencies !== undefined && !Array.isArray(entry.dependencies)) fail('Les dépendances de ' + id + ' doivent être une liste.');
             const dependencies = [...new Set((entry.dependencies || []).map(dep => identifier(dep, 'Dépendance de ' + id)))];
             if (dependencies.includes(id)) fail('Une tâche ne peut pas dépendre d’elle-même : ' + id);
             const manualStart = entry.manualStart === undefined || entry.manualStart === null || entry.manualStart === '' ? null : isoDate(dateValue(entry.manualStart, 'Début manuel de ' + id));
+            let periodFields = {};
+            if (periods) {
+                const periodStart = parseNumber(entry.periodStart, 'Période de début de ' + id, {min:1,max:120});
+                const periodDuration = parseNumber(entry.periodDuration, 'Durée en périodes de ' + id, {min:0,max:120});
+                if (!Number.isInteger(periodStart) || !Number.isInteger(periodDuration) || periodStart - 1 + periodDuration > 120) fail('Périodes entières entre P1 et P120 requises.');
+                if (manualStart) fail('Un planning par périodes ne contient pas de dates de début manuelles.');
+                periodFields = {periodStart, periodDuration};
+            } else if (entry.periodStart !== undefined || entry.periodDuration !== undefined) fail('Les périodes nécessitent le mode périodes sans dates.');
             return {
+                ...periodFields,
                 id,
                 name: text(entry.name, 'Nom de ' + id, 1000, true),
+                ...(entry.subject === undefined ? {} : { subject: text(entry.subject, 'Sujet de ' + id, 80, true) }),
+                ...(entry.priority === undefined ? {} : { priority: choice(entry.priority, ['haute', 'normale', 'basse'], 'Priorité de ' + id) }),
                 description: text(entry.description === undefined ? '' : entry.description, 'Description de ' + id, 12000, false),
                 checklist: validateChecklist(entry.checklist, id),
                 risks: validateRisks(entry.risks, id),
@@ -276,7 +287,7 @@
                 progress: parseNumber(entry.progress === undefined || entry.progress === '' ? 0 : entry.progress, 'Avancement de ' + id, { min: 0, max: 100 }),
                 riskWeight: choice(entry.riskWeight === undefined || entry.riskWeight === '' ? 'Mineur' : entry.riskWeight, RISK_WEIGHTS, 'Criticité de ' + id),
                 riskStatus: choice(entry.riskStatus === undefined || entry.riskStatus === '' ? 'Aucun' : entry.riskStatus, RISK_STATUSES, 'État du risque de ' + id),
-                isMilestone: duration === 0,
+                isMilestone: periods ? periodFields.periodDuration === 0 : duration === 0,
                 manualStart
             };
         });
@@ -286,13 +297,16 @@
     function normalizeProject(input) {
         object(input, 'Projet');
         if (input.schemaVersion !== 1) fail('Version de sauvegarde non prise en charge.');
-        const startDate = isoDate(dateValue(input.startDate, 'Début du projet'));
+        const periods = input.timelineMode === 'periods';
+        if (input.timelineMode !== undefined && !['calendar','periods'].includes(input.timelineMode)) fail('Mode de calendrier invalide.');
+        if (periods && (input.startDate || input.targetDate)) fail('Un planning par périodes ne contient pas de dates.');
+        const startDate = periods ? null : isoDate(dateValue(input.startDate, 'Début du projet'));
         const targetDate = input.targetDate === undefined || input.targetDate === null || input.targetDate === '' ? null : isoDate(dateValue(input.targetDate, 'Objectif du projet'));
         if (targetDate && targetDate < startDate) fail('L’objectif du projet précède son début.');
         const capacityPerWeek = parseNumber(input.capacityPerWeek, 'Capacité par semaine');
         if (capacityPerWeek <= 0) fail('La capacité par semaine doit être strictement positive.');
         const schedulingMode = choice(input.schedulingMode, ['sequential', 'dependencies'], 'Mode de planification');
-        const tasks = validateTasks(input.tasks);
+        const tasks = validateTasks(input.tasks, periods);
         if (schedulingMode === 'sequential') {
             const positions = new Map(tasks.map((task, index) => [task.id, index]));
             tasks.forEach((task, index) => task.dependencies.forEach(id => {
@@ -301,6 +315,7 @@
         }
         const project = {
             schemaVersion: 1,
+            ...(periods ? {timelineMode:'periods'} : {}),
             name: text(input.name, 'Nom du projet', 200, true),
             startDate,
             targetDate,
@@ -313,6 +328,16 @@
     }
     function schedule(input, todayISO) {
         const project = normalizeProject(input);
+        if (project.timelineMode === 'periods') {
+            const byId = new Map(project.tasks.map(task => [task.id,task]));
+            for (const task of project.tasks) for (const dep of task.dependencies) {
+                const previous = byId.get(dep);
+                if (task.periodStart < previous.periodStart + previous.periodDuration) fail('Une dépendance se termine après le début de ' + task.id + '.');
+            }
+            const totalPeriods = Math.max(1,...project.tasks.map(task => task.periodStart - 1 + Math.max(1,task.periodDuration)));
+            return {tasks:project.tasks.map(task => ({...task,calcStart:null,calcEnd:null,isLate:false,startOffset:task.periodStart-1,endOffset:task.periodStart-1+task.periodDuration})),
+                projectStart:null,projectEnd:null,totalDays:totalPeriods,totalPeriods,totalWorkDays:null,totalDuration:roundOffset(project.tasks.reduce((sum,task)=>sum+task.duration,0))};
+        }
         const start = workingDate(dateValue(project.startDate));
         const today = todayISO ? dateValue(todayISO, 'Date courante') : dateValue(new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0'));
         const order = project.schedulingMode === 'sequential' ? project.tasks : topologicalOrder(project.tasks);
@@ -355,6 +380,57 @@
             totalWorkDays: maximumEnd,
             totalDuration: roundOffset(project.tasks.reduce((sum, task) => sum + task.duration, 0))
         };
+    }
+
+    // Planning gestures return a validated candidate, never mutate the input.
+    function movePlanningDates(input, ids, calendarDays) {
+        const project = normalizeProject(input);
+        calendarDays = parseNumber(calendarDays, 'Décalage calendaire', { min: -MAX_CALENDAR_DAYS, max: MAX_CALENDAR_DAYS });
+        if (!Number.isInteger(calendarDays)) fail('Le déplacement doit être un nombre entier de jours.');
+        if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length) fail('Sélection de tâches invalide.');
+        const selected = new Set(ids);
+        const scheduled = schedule(project).tasks;
+        if (ids.some(id => !scheduled.some(task => task.id === id))) fail('Tâche déplacée introuvable.');
+        if (!calendarDays) return project;
+        project.tasks = project.tasks.map((task, index) => {
+            if (!selected.has(task.id)) return task;
+            const start = scheduled[index].calcStart;
+            const date = dateValue(`${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`);
+            date.setUTCDate(date.getUTCDate() + calendarDays);
+            return { ...task, manualStart: isoDate(workingDate(date)) };
+        });
+        schedule(project); // Dependencies, horizon and sequential rules remain authoritative.
+        return project;
+    }
+
+    function reorderPlanning(input, kind, source, target, after = false) {
+        const project = normalizeProject(input);
+        choice(kind, ['task', 'lot'], 'Type de déplacement');
+        if (typeof after !== 'boolean') fail('Position de dépôt invalide.');
+        const lots = [...new Set(project.tasks.map(task => task.lot))];
+        const move = list => {
+            const from = list.indexOf(source), to = list.indexOf(target);
+            if (from < 0 || to < 0) fail('Élément déplacé ou cible introuvable.');
+            if (source === target) return list;
+            const next = list.filter(value => value !== source);
+            next.splice(next.indexOf(target) + (after ? 1 : 0), 0, source);
+            return next;
+        };
+        if (kind === 'lot') {
+            project.tasks = move(lots).flatMap(lot => project.tasks.filter(task => task.lot === lot));
+        } else {
+            const task = project.tasks.find(task => task.id === source);
+            const destination = project.tasks.find(task => task.id === target);
+            if (!task || !destination) fail('Tâche déplacée ou cible introuvable.');
+            if (task.lot !== destination.lot) fail('Réordonner les sujets dans leur projet ; changer de projet se fait dans la fiche.');
+            const order = move(project.tasks.filter(item => item.lot === task.lot).map(item => item.id));
+            const byId = new Map(project.tasks.map(item => [item.id, item]));
+            let index = 0;
+            project.tasks = project.tasks.map(item => item.lot === task.lot ? byId.get(order[index++]) : item);
+        }
+        const normalized = normalizeProject(project);
+        schedule(normalized); // A sequential order contradicting a dependency is refused.
+        return normalized;
     }
 
     function parseCsv(input) {
@@ -407,6 +483,7 @@
     }
     function headerKey(value) { return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9%]/g, ''); }
     const ALIASES = {
+        subject: ['sujet', 'subject'], priority: ['priorite', 'prioritemetier', 'priority'],
         id: ['id', 'identifiant'], name: ['nom', 'tache', 'task', 'name'], lot: ['lot', 'phase'],
         duration: ['duree', 'dureejours', 'dureejoursouvres', 'duration', 'jours', 'jh'],
         dependencies: ['dependances', 'dependance', 'dependencies', 'predecesseur', 'predecesseurs'],
@@ -435,6 +512,8 @@
             if (task.id === undefined || task.name === undefined || task.duration === undefined) fail('Colonnes obligatoires : ID, Nom et Durée (ligne ' + (index + 1) + ').');
             task.id = String(task.id).trim();
             task.name = String(task.name);
+            for (const field of ['subject', 'priority']) if (task[field] !== undefined && String(task[field]).trim() === '') delete task[field];
+            if (typeof task.priority === 'string') task.priority = task.priority.trim().toLowerCase();
             if (task.dependencies === undefined || task.dependencies === '') task.dependencies = [];
             else if (typeof task.dependencies === 'string') task.dependencies = task.dependencies.split(',').map(id => id.trim()).filter(Boolean);
             if (typeof task.progress === 'string' && task.progress.trim().endsWith('%')) task.progress = task.progress.trim().slice(0, -1).trim();
@@ -452,8 +531,13 @@
     }
     function tasksToCsv(input) {
         const tasks = validateTasks(input);
+        const classified = tasks.some(task => task.subject !== undefined || task.priority !== undefined);
         const rows = [['ID', 'Nom', 'Lot', 'Durée (jours ouvrés)', 'Dépendances', 'Responsable', 'Statut', 'Avancement (%)', 'Criticité']];
         tasks.forEach(task => rows.push([task.id, task.name, task.lot, task.duration, task.dependencies.join(','), task.owner, task.status, task.progress, task.riskWeight]));
+        if (classified) {
+            rows[0].push('Sujet', 'Priorité');
+            tasks.forEach((task, i) => rows[i + 1].push(task.subject || '', task.priority || ''));
+        }
         function cell(value) {
             let result = String(value);
             if (/^'|^\s*[=+\-@]/.test(result)) result = "'" + result;
@@ -461,9 +545,34 @@
         }
         return '\uFEFF' + rows.map(row => row.map(cell).join(';')).join('\r\n') + '\r\n';
     }
+    // Legacy suggestions are display-only until explicitly confirmed in the task form.
+    function taskClassification(task, allTasks = [], seen = new Set()) {
+        const hint = (String(task.id || '') + ' ' + String(task.lot || '') + ' ' + String(task.name || '')).toLowerCase();
+        let suggested = 'À classer';
+        if (/_emploi\b|recherche d.emploi|candidatur|entretien|offres d.emploi/.test(hint)) suggested = 'Emploi';
+        else if (/_club\b|tc\s*longages|tennis|rtennis|rtcsite|site tc\b/.test(hint)) suggested = 'TC Longages';
+        else if (/ressources|continuité|_cockpit\b|pilotage/.test(hint)) suggested = 'Transversal';
+        else if (/_creation\b|_site\b|_revenus\b|avereo|création|rapport|passeport|thermo|drone|plans automatiques|coupe|partenariat|saisie unique|erim/.test(hint)) suggested = 'AVEREO';
+        if (suggested === 'À classer' && (task.duration === 0 || task.isMilestone) && !seen.has(task.id)) {
+            const nextSeen = new Set(seen); nextSeen.add(task.id);
+            const predecessors = (task.dependencies || []).map(id => allTasks.find(item => item.id === id)).filter(Boolean);
+            const subjects = [...new Set(predecessors.map(item => taskClassification(item, allTasks, nextSeen).subject))];
+            if (subjects.length === 1) suggested = subjects[0];
+        }
+        const subject = task.subject || suggested;
+        const priority = task.priority || (subject === 'Emploi' ? 'haute' : 'normale');
+        return { subject, priority, suggestedSubject: !task.subject, suggestedPriority: !task.priority };
+    }
+    function filterTasks(tasks, subject = '', priority = '') {
+        return tasks.filter(task => {
+            const value = taskClassification(task, tasks);
+            return (!subject || value.subject === subject) && (!priority || value.priority === priority);
+        });
+    }
     return Object.freeze({
         parseNumber, parseCsv, mapRows, validateTasks, normalizeProject, schedule,
         offsetToDate, encodeProject, decodeProject, tasksToCsv, riskScore, riskLevel,
+        movePlanningDates, reorderPlanning, taskClassification, filterTasks,
         STATUSES: Object.freeze(STATUSES),
         LIMITS: Object.freeze({ maxTasks: MAX_TASKS, maxWorkingDays: MAX_HORIZON, maxCalendarDays: MAX_CALENDAR_DAYS, maxChecklistItems: MAX_CHECKLIST_ITEMS, maxRisks: MAX_RISKS, maxProjectCharacters: MAX_PROJECT_CHARACTERS, maxProjectBytes: MAX_PROJECT_BYTES })
     });

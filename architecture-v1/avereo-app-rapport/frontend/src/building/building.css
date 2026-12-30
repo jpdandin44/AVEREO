@@ -1,0 +1,10 @@
+.building-panel { margin:16px 0; padding:clamp(14px,3vw,26px); background:#fff; border:1px solid #dce3e9; border-radius:14px; line-height:1.55; }
+.building-panel .button { margin:4px 8px 4px 0; white-space:normal; }
+.building-panel .building-options { display:grid; justify-items:start; }
+.building-panel .findings { border-top:1px solid #cedce6; margin-top:18px; padding-top:12px; }
+.building-panel dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; overflow-wrap:anywhere; }
+.building-panel dd { text-align:right; font-weight:650; margin:0; }
+.building-panel .ratings { display:flex; flex-wrap:wrap; gap:8px; }
+.building-panel .ratings b, .building-panel .info { background:#e9f5f3; color:#104f48; border-radius:8px; padding:10px; }
+.building-panel .caution { background:#fff4dc; color:#78460d; border-radius:8px; padding:10px; }
+.building-panel .hint { color:#40566c; font-size:.9rem; }

@@ -1,5 +1,7 @@
 # Deploiement O2Switch
 
+> **Remplacé pour CONNECT, Rapport, Coupe et le module Drupal** par [livraison-o2switch-ssh.md](livraison-o2switch-ssh.md) (01/12/2026) : jeton d'API cPanel, SSH/rsync, clé d'hôte épinglée, préproduction puis promotion du même paquet. Le mot de passe cPanel est refusé par l'API depuis l'activation de la double authentification, et le serveur FTP présente une chaîne de certificats non validable. La suite de ce document décrit l'ancien fonctionnement, qui ne vaut plus que pour Projet, Thermo, Drone et Recherche, dont les workflows restent à convertir.
+
 Ce repo utilise des workflows GitHub Actions a la racine pour deployer les applications stockees dans `architecture-v1/`.
 
 ## Environnements GitHub

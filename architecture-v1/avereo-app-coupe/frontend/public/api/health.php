@@ -23,7 +23,6 @@ if (!$hasDatabaseConfig || !$hasAuthConfig) {
 }
 
 $pdo = api_pdo($config);
-api_ensure_schema($pdo);
 $pdo->query('SELECT 1');
 
 api_json(200, [

@@ -1,4 +1,7 @@
-﻿import React, { useState, useEffect } from 'react';
+import { AVEREO_NAME, AVEREO_LOGO, AVEREO_COMPANY_LINES } from '../../../avereo-platform/shared/report-identity.js';
+import { readMissions, writeMissions } from './mission-storage.js';
+import { useAppPreferences } from '../../../avereo-platform/shared/use-app-preferences.js';
+import React, { useState, useEffect } from 'react';
 import { 
   Plane, 
   MapPin, 
@@ -72,6 +75,7 @@ interface OpsData {
 }
 
 interface Mission {
+  missionBrief?: Record<string,string>;
   id: string;
   client: string;
   site_name: string;
@@ -127,8 +131,12 @@ const EXTERNAL_LINKS = [
 
 // --- COMPONENTS ---
 
+const dronePreferences = [{"key": "sort", "label": "Ordre des missions", "type": "select", "default": "recent", "options": [{"value": "recent", "label": "Plus récentes en premier"}, {"value": "site", "label": "Nom du site, de A à Z"}]}, {"key": "archived", "label": "Afficher les missions archivées", "type": "checkbox", "default": true}];
+
 // 1. DASHBOARD COMPONENT
-const Dashboard = ({ missions, onCreate, onEdit, onDelete }: any) => {
+const Dashboard = ({ missions, onCreate, onEdit, onDelete, onPrint }: any) => {
+  const preferences = useAppPreferences('drone', dronePreferences, { useState, useEffect });
+  const visibleMissions = missions.filter((m: Mission) => preferences.archived || m.status !== 'ARCHIVED').slice().sort((a: Mission,b: Mission) => preferences.sort === 'site' ? String(a.site_name || '').localeCompare(String(b.site_name || ''), 'fr') : (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
   const getStatusColor = (status: MissionStatus) => {
     switch (status) {
       case 'DRAFT': return 'bg-gray-100 text-gray-600 border-gray-300';
@@ -141,10 +149,10 @@ const Dashboard = ({ missions, onCreate, onEdit, onDelete }: any) => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-slate-800">Missions AVEREO</h1>
-          <p className="text-slate-500 mt-1">Gestion des opérations drone & conformité</p>
+          <h1 id="drone-projects" tabIndex={-1} className="text-3xl font-bold text-slate-800">Mes projets — Missions Drone</h1>
+          <p className="text-slate-500 mt-1">Missions conservées dans ce navigateur</p>
         </div>
         <button 
           onClick={onCreate}
@@ -152,10 +160,11 @@ const Dashboard = ({ missions, onCreate, onEdit, onDelete }: any) => {
         >
           <Plus size={20} /> Nouvelle Mission
         </button>
+        <avereo-account-menu preferences-app="drone" preferences-label="Drone" preferences-fields={JSON.stringify(dronePreferences)}><button slot="items" type="button" onClick={() => document.getElementById('drone-projects')?.focus()}>Mes projets</button></avereo-account-menu>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {missions.length === 0 && (
+        {visibleMissions.length === 0 && (
           <div className="col-span-full text-center py-20 bg-slate-50 rounded-xl border-2 border-dashed border-slate-300">
             <Plane className="mx-auto h-12 w-12 text-slate-400 mb-4" />
             <h3 className="text-lg font-medium text-slate-900">Aucune mission</h3>
@@ -163,7 +172,7 @@ const Dashboard = ({ missions, onCreate, onEdit, onDelete }: any) => {
           </div>
         )}
         
-        {missions.map((m: Mission) => (
+        {visibleMissions.map((m: Mission) => (
           <div key={m.id} className="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow overflow-hidden group">
             <div className="p-5">
               <div className="flex justify-between items-start mb-4">
@@ -193,6 +202,9 @@ const Dashboard = ({ missions, onCreate, onEdit, onDelete }: any) => {
               <button onClick={() => onEdit(m)} className="text-sm font-medium text-indigo-600 hover:text-indigo-800">
                 Ouvrir le dossier
               </button>
+              <button onClick={() => onPrint(m)} className="flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-800">
+                <Printer size={16} aria-hidden="true" /> Ordre de mission
+              </button>
               <button onClick={() => onDelete(m.id)} className="text-slate-400 hover:text-red-600 transition-colors">
                 <Trash2 size={16} />
               </button>
@@ -205,8 +217,14 @@ const Dashboard = ({ missions, onCreate, onEdit, onDelete }: any) => {
 };
 
 // 2. WIZARD / MISSION EDITOR
-const MissionEditor = ({ mission: initialData, onSave, onCancel }: any) => {
+const MissionEditor = ({ mission: initialData, onSave, onCancel, onProjects }: any) => {
   const [mission, setMission] = useState<Mission>(initialData);
+  useMissionDossier(useEffect, {
+    label: 'Mission Drone · '+(mission.client || mission.type),
+    fields: {...mission.missionBrief,client:mission.client,adresseBien:mission.address,date:mission.date,referenceDossier:mission.id},
+    apply: (values: Record<string,string>) => setMission(previous => ({...previous,
+      client:values.client,address:values.adresseBien,date:values.date,missionBrief:missionDetails(values,true)})),
+  });
   const [step, setStep] = useState(1);
   const [showLinks, setShowLinks] = useState(false);
 
@@ -263,8 +281,8 @@ const MissionEditor = ({ mission: initialData, onSave, onCancel }: any) => {
       {/* SIDEBAR TOOLS */}
       <div className={`${showLinks ? 'w-64' : 'w-16'} bg-slate-900 text-white transition-all duration-300 flex flex-col shadow-2xl z-20`}>
         <div className="p-4 flex items-center justify-between border-b border-slate-700">
-           {showLinks && <span className="font-bold tracking-wider text-sm">AVEREO TOOLS</span>}
-           <button onClick={() => setShowLinks(!showLinks)} className="p-1 hover:bg-slate-800 rounded">
+           {showLinks && <span className="font-bold tracking-wider text-sm">Outils de mission</span>}
+           <button aria-label={showLinks ? "Réduire les outils" : "Afficher les outils"} aria-expanded={showLinks} onClick={() => setShowLinks(!showLinks)} className="p-1 hover:bg-slate-800 rounded">
              <Menu size={20} />
            </button>
         </div>
@@ -294,6 +312,7 @@ const MissionEditor = ({ mission: initialData, onSave, onCancel }: any) => {
               {showLinks && <span className="text-xs text-slate-400">Mission prête: {calculateProgress()}%</span>}
            </div>
         </div>
+        <avereo-account-menu placement="sidebar" compact={showLinks ? undefined : "always"} preferences-app="drone" preferences-label="Drone" preferences-fields={JSON.stringify(dronePreferences)}><button slot="items" type="button" onClick={() => onProjects(mission)}>Mes projets</button></avereo-account-menu>
       </div>
 
       {/* MAIN CONTENT */}
@@ -309,7 +328,7 @@ const MissionEditor = ({ mission: initialData, onSave, onCancel }: any) => {
           </div>
           <div className="flex gap-3">
             <button onClick={onCancel} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Fermer</button>
-            <button onClick={() => onSave(mission)} className="flex items-center gap-2 px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm font-medium">
+            <button data-avereo-save="local" onClick={() => onSave(mission)} className="flex items-center gap-2 px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm font-medium">
               <Save size={18} /> Sauvegarder
             </button>
           </div>
@@ -619,22 +638,20 @@ const MissionEditor = ({ mission: initialData, onSave, onCancel }: any) => {
 
 // 3. PRINT VIEW
 const PrintView = ({ mission, onClose }: any) => {
-  useEffect(() => {
-    // Auto-trigger print
-    setTimeout(() => window.print(), 500);
-  }, []);
-
   return (
     <div className="bg-white min-h-screen p-8 text-black print-container relative">
-      <button onClick={onClose} className="fixed top-4 right-4 bg-red-600 text-white px-4 py-2 rounded shadow print:hidden">
-         Fermer l'aperçu
-      </button>
+      <nav data-print-controls aria-label="Actions de l’ordre de mission" className="flex justify-end gap-3 mb-4 print:hidden">
+        <button onClick={onClose} className="border px-4 py-2 rounded">Mes missions</button>
+        <button onClick={() => window.print()} className="bg-indigo-600 text-white px-4 py-2 rounded">Imprimer ou enregistrer en PDF</button>
+      </nav>
 
       <div className="max-w-[21cm] mx-auto border border-gray-200 p-8 print:border-0 print:p-0">
          <div className="flex justify-between items-end border-b-2 border-slate-900 pb-4 mb-8">
             <div>
+               <img src={AVEREO_LOGO} alt={AVEREO_NAME} style={{ width: 180, height: 'auto', marginBottom: 16 }} />
+               <div className="text-xs text-slate-600 mb-4" style={{ breakInside: 'avoid' }}>{AVEREO_COMPANY_LINES.map((line, index) => <p key={index}>{line}</p>)}</div>
                <h1 className="text-3xl font-bold uppercase tracking-widest text-slate-900">Ordre de Mission</h1>
-               <p className="text-slate-500">AVEREO - Opérations Aériennes</p>
+               <p className="text-slate-500">{AVEREO_NAME} - Opérations Aériennes</p>
             </div>
             <div className="text-right">
                <div className="font-mono text-xl font-bold">{mission.date}</div>
@@ -645,6 +662,7 @@ const PrintView = ({ mission, onClose }: any) => {
          <div className="grid grid-cols-2 gap-8 mb-8">
             <div className="border p-4 rounded bg-slate-50 print:bg-white print:border-slate-300">
                <h3 className="font-bold border-b pb-2 mb-2">CLIENT & LIEU</h3>
+               {missionContactLines(mission.missionBrief).map(([label,value]) => <p key={label}><b>{label} :</b> {value}</p>)}
                <p><span className="text-slate-500 text-sm">Client:</span> {mission.client}</p>
                <p><span className="text-slate-500 text-sm">Adresse:</span> {mission.address}</p>
                <p><span className="text-slate-500 text-sm">Type:</span> {mission.type}</p>
@@ -719,25 +737,20 @@ export default function App() {
   const [missions, setMissions] = useState<Mission[]>([]);
   const [currentMission, setCurrentMission] = useState<Mission | null>(null);
 
-  // Load from local storage on mount
+  const [storageError, setStorageError] = useState('');
   useEffect(() => {
-    const saved = localStorage.getItem('avereo_missions');
-    if (saved) {
-      try {
-        setMissions(JSON.parse(saved));
-      } catch (e) {
-        console.error("Failed to load missions", e);
-      }
-    }
+    try { setMissions(readMissions()); }
+    catch { setStorageError('La liste des missions ne peut pas être lue. Son contenu est conservé sans remplacement.'); }
   }, []);
-
-  // Save to local storage on change
-  useEffect(() => {
-    localStorage.setItem('avereo_missions', JSON.stringify(missions));
-  }, [missions]);
+  const persistMissions = (next: Mission[]) => {
+    try { writeMissions(next); setMissions(next); setStorageError(''); return true; }
+    catch { setStorageError('Enregistrement impossible. La mission reste ouverte ; vérifiez le stockage de ce navigateur.'); return false; }
+  };
+  const updatedMissions = (mission: Mission) => missions.some(item => item.id === mission.id)
+    ? missions.map(item => item.id === mission.id ? mission : item) : [...missions, mission];
 
   const handleCreate = () => {
-    const newMission = { ...initialMission, id: Date.now().toString() };
+    const newMission = { ...initialMission, id: crypto.randomUUID(), createdAt: Date.now() };
     setCurrentMission(newMission);
     setView('editor');
   };
@@ -749,42 +762,32 @@ export default function App() {
 
   const handleDelete = (id: string) => {
     if (confirm('Supprimer cette mission définitivement ?')) {
-      setMissions(prev => prev.filter(m => m.id !== id));
+      persistMissions(missions.filter(m => m.id !== id));
     }
   };
 
   const handleSave = (mission: Mission) => {
-    setMissions(prev => {
-      const exists = prev.find(m => m.id === mission.id);
-      if (exists) {
-        return prev.map(m => m.id === mission.id ? mission : m);
-      }
-      return [...prev, mission];
-    });
-    // Check if we want to print or just go back
-    if (confirm('Mission sauvegardée. Voulez-vous imprimer la fiche mission PDF maintenant ?')) {
-      setCurrentMission(mission);
-      setView('print');
-    } else {
-      setView('dashboard');
-    }
+    if (!persistMissions(updatedMissions(mission))) return;
+    setView('dashboard');
   };
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-900">
        <style>{`
         @media print {
-          .print:hidden { display: none !important; }
+          [data-print-controls] { display: none !important; }
           body { background: white; }
-          .print-container { padding: 0; }
+          .print-container { padding: 0; min-height: 0; }
         }
       `}</style>
 
+      {storageError && <p role="alert" className="p-4 bg-red-50 text-red-800">{storageError}</p>}
       {view === 'dashboard' && (
         <Dashboard 
           missions={missions} 
           onCreate={handleCreate} 
           onEdit={handleEdit} 
+          onPrint={(mission: Mission) => { setCurrentMission(mission); setView('print'); }}
           onDelete={handleDelete} 
         />
       )}
@@ -792,6 +795,7 @@ export default function App() {
       {view === 'editor' && currentMission && (
         <MissionEditor 
           mission={currentMission} 
+          onProjects={(mission: Mission) => { if (persistMissions(updatedMissions(mission))) setView('dashboard'); }}
           onSave={handleSave} 
           onCancel={() => setView('dashboard')} 
         />
@@ -806,3 +810,4 @@ export default function App() {
     </div>
   );
 }
+import { useMissionDossier, missionDetails, missionContactLines } from '../../../avereo-platform/shared/mission-dossier.js';

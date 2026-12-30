@@ -1,3 +1,15 @@
+---
+project: avereo
+document_type: agent-instructions
+title: Règles de développement du monorepo AVEREO
+status: active
+version: git
+created: 2026-09-15
+updated: 2026-12-17
+owner: jpdandin
+tags: [avereo, developpement, github]
+---
+
 # Règles de développement du projet
 
 Ces règles constituent la base de fonctionnement du monorepo. Elles s'appliquent à toute intervention, y compris lorsqu'un `AGENTS.md` plus spécifique complète les contraintes d'une application.
@@ -121,10 +133,28 @@ Ne pas réaliser sans autorisation explicite :
 
 - conserver la structure de `.github/pull_request_template.md` sauf demande explicite du responsable du projet ;
 - utiliser le fichier `.github/PULL_REQUEST_TEMPLATE.md` comme source unique des libelles et conserver son encodage UTF-8 ; ne jamais ressaisir ou simplifier les textes de la checklist ;
-- remplacer les emplacements du modèle par les liens directs vers l'application locale, le diff de la pull request, la validation sécurité/données et la documentation ;
+- appliquer le protocole commun : revue locale pour 0 Cadrage et 1 Développement local ; revue en préproduction pour 2 Préproduction et 3 Mise en production ; nommer la phase, le candidat et son point d'entrée réel dans la PR, puis relier le diff, la validation sécurité/données et la documentation ; les contrôles après livraison de phase 3 portent toujours sur la production réelle ; la recette désigne les vérifications sur une cible ;
 - laisser toutes les cases décochées lors de la création ou de la mise à jour d'une pull request ;
 - fournir les contrôles exécutés et leurs résultats dans la section `Validation`, sans les transformer en attestation humaine ;
 - réserver la validation et le cochage de la checklist au responsable humain du projet ;
 - avant de créer ou modifier une pull request, valider le fichier de description avec `python .github/scripts/check-pr-policy.py --allow-unchecked --title "TYPE(SCOPE): DESCRIPTION" --body-file CHEMIN_DESCRIPTION` ;
 - après une validation humaine, relire puis contrôler la description réellement enregistrée avec `python .github/scripts/check-pr-policy.py --pr-number NUMERO --repo PROPRIETAIRE/DEPOT` avant d'annoncer que la policy doit passer ;
 - ne jamais contourner un échec du vérificateur en modifiant les libelles attendus, en cochant une case ou en assouplissant la policy.
+
+## 11. Protocole commun
+
+Le [socle transverse](outillage/protocole-developpement/README.md) héberge le processus
+commun et les skills. Appliquer ce protocole aux lots de développement en conservant
+les règles et suivis existants. Le mot-clé `DEV :` et le skill `$dev` utilisent la même
+source. L'installateur rend les skills disponibles au niveau utilisateur pour les autres
+dépôts ; les commandes, cibles et accords restent qualifiés projet par projet.
+
+## 12. Fonctionnalités communes AVEREO
+
+Pour toute évolution applicative, appliquer les [contrôles par entrée](outillage/protocole-developpement/skills/developpement-github-cockpit/references/protocole.md#applications-avereo) et la [vérification de l’inventaire](architecture-v1/avereo-platform/docs/fonctionnalites-communes.md#vérifier-chaque-entrée). Dans Validation et Risks de la PR, indiquer les entrées, les droits et les cibles testés, les preuves, les réserves et les cas sans objet justifiés.
+
+Pour une fonction partagée entre applications, appliquer la [règle commune](architecture-v1/avereo-platform/docs/fonctionnalites-communes.md). Réutiliser le composant existant et ses libellés ; conserver les actions métier, documenter les écarts et tester chaque intégration concernée. La généralisation ne vaut pas autorisation de modifier les droits, de migrer les données ou de déployer. Mon espace est le premier composant appliquant cette règle.
+
+## 13. Numéros de version
+
+Toute PR qui modifie les fichiers publiés d'une application augmente son numéro dans `architecture-v1/avereo-platform/data/versions.json` (correction : x.x.+1 ; fonction : x.+1.0 ; refonte : +1.0.0). La [règle de version](architecture-v1/avereo-platform/docs/versionnage.md) précise les cas ; la CI la contrôle.

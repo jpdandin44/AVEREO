@@ -1,0 +1,6 @@
+.notice.local-backup-notice { display: block; max-width: 1100px; margin: 12px auto; padding: 14px; font-weight: 400; }
+.notice.local-backup-notice:not(.warning) { background: #f0fdf4; color: #15532d; }
+.local-backup-notice p { margin: 0 0 10px; }
+.local-backup-notice .button { min-height: 44px; white-space: normal; }
+@media (max-width: 600px) { .local-backup-notice { margin: 10px 12px; } .local-backup-notice .button { width: 100%; } }
+@media print { .notice.local-backup-notice { display: none; } }

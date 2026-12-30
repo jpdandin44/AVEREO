@@ -20,6 +20,7 @@ export const REPORT_CATEGORIES = Object.freeze({
     description: 'Constat terrain, recherche de pathologies et synthese technique.',
     subcategories: [DEFAULT_SUBCATEGORY, 'Mesures', 'cartographie', 'pathologies'],
     legacySubcategories: ['Constat general', 'Fissures', 'Humidite', 'Toiture'],
+    selectable: false,
   },
   [HABITOLOGIE_CATEGORY]: {
     description: 'Lecture globale et ordonnee du bien : Eau, Air, Terre puis Feu.',
@@ -119,7 +120,8 @@ export function normalizeReportClassification(incoming = {}) {
     ...(categoryDefinition.legacySubcategories || []),
   ];
   const requestedSubcategory = report.sous_categorie;
-  const sousCategorie = categorie === HABITOLOGIE_CATEGORY
+  const emptyTechnicalSubcategory = categorie === DEFAULT_CATEGORY && report.sous_categorie === '' && isRecord(report.mission_technique);
+  const sousCategorie = emptyTechnicalSubcategory ? '' : categorie === HABITOLOGIE_CATEGORY
     ? HABITOLOGIE_HOUSING_TYPES.includes(requestedSubcategory)
       ? requestedSubcategory
       : HABITOLOGIE_DEFAULT_HOUSING_TYPE

@@ -5,11 +5,18 @@ declare(strict_types=1);
 namespace Avereo\Connect\Repository;
 
 use Avereo\Connect\Http\ApiException;
+use Avereo\Connect\Administration\ApplicationAccessDelegations;
 
 final class PdoConnectRepository implements ConnectRepository
 {
-    public function __construct(private readonly \PDO $pdo)
+    public function __construct(private readonly \PDO $pdo, private readonly ?ApplicationAccessDelegations $delegations = null,
+        private readonly ?\Avereo\Connect\Administration\ProfileCatalog $profiles = null)
     {
+    }
+
+    public function isExplicitAccount(int $id):bool
+    {
+        $s=$this->pdo->prepare('SELECT application_access_mode FROM users WHERE id=?');$s->execute([$id]);return $s->fetchColumn()==='explicit';
     }
 
     public function databaseStatus(): string
@@ -38,10 +45,18 @@ final class PdoConnectRepository implements ConnectRepository
         return $userId === false ? null : (int) $userId;
     }
 
+    public function isAccountSessionRevoked(int $userId, ?int $authenticatedAt): bool
+    {
+        $statement = $this->pdo->prepare('SELECT sessions_revoked_at FROM users WHERE id=?');
+        $statement->execute([$userId]);
+        $revokedAt = (int) $statement->fetchColumn();
+        return $revokedAt > 0 && ($authenticatedAt ?? 0) <= $revokedAt;
+    }
+
     public function findIdentityStatusByDrupalSubject(string $drupalSubject): ?string
     {
         $userStatement = $this->pdo->prepare(
-            'SELECT status, onboarding_status AS onboardingStatus '
+            'SELECT status, onboarding_status AS onboardingStatus, access_starts_at, access_ends_at '
             . 'FROM users WHERE drupal_subject = :drupal_subject',
         );
         $userStatement->execute(['drupal_subject' => $drupalSubject]);
@@ -51,6 +66,8 @@ final class PdoConnectRepository implements ConnectRepository
             if ($status === 'active' && ($user['onboardingStatus'] ?? null) !== 'completed') {
                 return 'activation_required';
             }
+            if ($status === 'active' && $user['access_starts_at'] !== null && strtotime($user['access_starts_at'].' UTC') > time()) return 'not_started';
+            if ($status === 'active' && $user['access_ends_at'] !== null && strtotime($user['access_ends_at'].' UTC') <= time()) return 'expired';
             return $status;
         }
 
@@ -85,6 +102,11 @@ final class PdoConnectRepository implements ConnectRepository
 
     public function canLaunchApplication(int $userId, string $applicationCode): bool
     {
+        return $this->hasApplicationAccess($userId, $applicationCode);
+    }
+
+    public function hasApplicationAccess(int $userId, string $applicationCode, ?int $organizationId = null, bool $lock = false): bool
+    {
         $statement = $this->pdo->prepare(
             'SELECT 1 '
             . 'FROM users u '
@@ -96,19 +118,31 @@ final class PdoConnectRepository implements ConnectRepository
             . 'AND ua.user_id = u.id AND ua.application_id = a.id '
             . 'WHERE u.id = :user_id AND u.status = \'active\' '
             . 'AND u.onboarding_status = \'completed\' AND a.code = :application_code '
-            . 'AND (ua.status IS NULL OR ua.status = \'active\') '
+            . 'AND ((ua.status IS NULL AND u.application_access_mode = \'inherit\' AND a.code <> \'rapport-light\') OR ua.status = \'active\') '
+            . 'AND (u.access_starts_at IS NULL OR u.access_starts_at <= UTC_TIMESTAMP(6)) '
+            . 'AND (u.access_ends_at IS NULL OR u.access_ends_at > UTC_TIMESTAMP(6)) '
             . 'AND (e.valid_from IS NULL OR e.valid_from <= UTC_TIMESTAMP(6)) '
             . 'AND (e.valid_to IS NULL OR e.valid_to > UTC_TIMESTAMP(6)) '
-            . 'LIMIT 1',
+            . ($organizationId !== null ? 'AND o.id = :organization_id ' : '')
+            . 'LIMIT 1' . ($lock && $this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : ''),
         );
-        $statement->execute([
-            'user_id' => $userId,
-            'application_code' => $applicationCode,
-        ]);
-        return $statement->fetchColumn() !== false;
+        $parameters = ['user_id' => $userId, 'application_code' => $applicationCode];
+        if ($organizationId !== null) $parameters['organization_id'] = $organizationId;
+        $statement->execute($parameters);
+        return $statement->fetchColumn() !== false && ($this->profiles===null || $this->profiles->allowsApplication($userId,$applicationCode));
     }
 
     public function listCatalog(int $userId): array
+    {
+        return $this->applicationCatalog($userId, true);
+    }
+
+    public function listLifecycleApplications(int $userId, bool $includeUpcoming = false): array
+    {
+        return array_column($this->applicationCatalog($userId, false, $includeUpcoming), 'code');
+    }
+
+    private function applicationCatalog(int $userId, bool $availableNow, bool $includeUpcoming = false): array
     {
         $statement = $this->pdo->prepare(
             'SELECT DISTINCT a.code, a.name, a.description, a.display_order AS displayOrder '
@@ -119,15 +153,20 @@ final class PdoConnectRepository implements ConnectRepository
             . 'INNER JOIN applications a ON a.id = e.application_id AND a.status = \'active\' '
             . 'LEFT JOIN user_application_access ua ON ua.organization_id = o.id '
             . 'AND ua.user_id = u.id AND ua.application_id = a.id '
-            . 'WHERE u.id = :user_id AND u.status = \'active\' '
-            . 'AND u.onboarding_status = \'completed\' '
-            . 'AND (ua.status IS NULL OR ua.status = \'active\') '
-            . 'AND (e.valid_from IS NULL OR e.valid_from <= UTC_TIMESTAMP(6)) '
+            . 'WHERE u.id = :user_id '
+            . 'AND ((ua.status IS NULL AND u.application_access_mode = \'inherit\' AND a.code <> \'rapport-light\') OR ua.status = \'active\') '
+            . ($availableNow
+                ? 'AND u.status = \'active\' AND u.onboarding_status = \'completed\' '
+                    . 'AND (u.access_starts_at IS NULL OR u.access_starts_at <= UTC_TIMESTAMP(6)) '
+                    . 'AND (u.access_ends_at IS NULL OR u.access_ends_at > UTC_TIMESTAMP(6)) '
+                : '')
+            . ($includeUpcoming ? '' : 'AND (e.valid_from IS NULL OR e.valid_from <= UTC_TIMESTAMP(6)) ')
             . 'AND (e.valid_to IS NULL OR e.valid_to > UTC_TIMESTAMP(6)) '
             . 'ORDER BY a.display_order, a.name, a.code',
         );
         $statement->execute(['user_id' => $userId]);
-        return $statement->fetchAll();
+        $applications=$statement->fetchAll();
+        return $this->profiles===null ? $applications : $this->profiles->filterApplications($userId,$applications);
     }
 
     public function findUserProfile(int $userId): array
@@ -156,7 +195,15 @@ final class PdoConnectRepository implements ConnectRepository
             . 'ORDER BY o.name, o.id',
         );
         $statement->execute(['user_id' => $userId]);
-        return $statement->fetchAll();
+        $organizations = $statement->fetchAll();
+        if ($this->delegations !== null) {
+            $allowed = $this->delegations->organizations($userId);
+            foreach ($organizations as &$organization) {
+                $organization['canManageApplicationAccess'] = in_array((int) $organization['id'], $allowed, true);
+            }
+            unset($organization);
+        }
+        return $organizations;
     }
 
     public function listApplications(int $userId, int $organizationId): array
@@ -167,17 +214,21 @@ final class PdoConnectRepository implements ConnectRepository
             . 'e.status AS entitlementStatus, e.valid_from AS validFrom, e.valid_to AS validTo '
             . 'FROM entitlements e '
             . 'INNER JOIN applications a ON a.id = e.application_id '
+            . 'INNER JOIN users u ON u.id = :access_user_id '
             . 'LEFT JOIN user_application_access ua ON ua.organization_id = e.organization_id '
             . 'AND ua.user_id = :user_id AND ua.application_id = a.id '
             . 'WHERE e.organization_id = :organization_id '
             . 'AND e.status = \'active\' AND a.status = \'active\' '
-            . 'AND (ua.status IS NULL OR ua.status = \'active\') '
+            . 'AND ((ua.status IS NULL AND u.application_access_mode = \'inherit\' AND a.code <> \'rapport-light\') OR ua.status = \'active\') '
+            . 'AND (u.access_starts_at IS NULL OR u.access_starts_at <= UTC_TIMESTAMP(6)) '
+            . 'AND (u.access_ends_at IS NULL OR u.access_ends_at > UTC_TIMESTAMP(6)) '
             . 'AND (e.valid_from IS NULL OR e.valid_from <= UTC_TIMESTAMP(6)) '
             . 'AND (e.valid_to IS NULL OR e.valid_to > UTC_TIMESTAMP(6)) '
             . 'ORDER BY a.name, a.id',
         );
-        $statement->execute(['organization_id' => $organizationId, 'user_id' => $userId]);
-        return $statement->fetchAll();
+        $statement->execute(['organization_id' => $organizationId, 'user_id' => $userId, 'access_user_id'=>$userId]);
+        $applications=$statement->fetchAll();
+        return $this->profiles===null ? $applications : $this->profiles->filterApplications($userId,$applications);
     }
 
     public function listEntitlements(int $userId, int $organizationId): array
@@ -280,7 +331,8 @@ final class PdoConnectRepository implements ConnectRepository
 
     public function getAccountAdministration(int $actorUserId, int $organizationId): array
     {
-        $actorRole = $this->administrationRole($actorUserId, $organizationId);
+        $actorRole = $this->applicationAccessRole($actorUserId, $organizationId);
+        $delegate = $actorRole === 'access_manager';
         $organizationStatement = $this->pdo->prepare(
             'SELECT id, name, slug, status FROM organizations '
             . 'WHERE id = :organization_id AND status = \'active\'',
@@ -292,7 +344,7 @@ final class PdoConnectRepository implements ConnectRepository
         }
         $organization['role'] = $actorRole;
 
-        $pending = $this->pdo->query(
+        $pending = $delegate ? [] : $this->pdo->query(
             'SELECT id, email_normalized AS email, display_name AS displayName, '
             . 'first_seen_at AS firstSeenAt, last_seen_at AS lastSeenAt '
             . 'FROM pending_identities WHERE status = \'pending\' '
@@ -302,7 +354,7 @@ final class PdoConnectRepository implements ConnectRepository
         $usersStatement = $this->pdo->prepare(
             'SELECT u.id, u.email_normalized AS email, u.display_name AS displayName, '
             . 'u.status, u.onboarding_status AS onboardingStatus, '
-            . 'u.activation_email_sent_at AS activationEmailSentAt, '
+            . 'u.activation_email_sent_at AS activationEmailSentAt, u.access_starts_at AS accessStartsAt, u.access_ends_at AS accessEndsAt, u.application_access_mode AS applicationAccessMode, '
             . 'm.role, m.status AS membershipStatus, u.created_at AS createdAt '
             . 'FROM memberships m INNER JOIN users u ON u.id = m.user_id '
             . 'WHERE m.organization_id = :organization_id '
@@ -342,9 +394,16 @@ final class PdoConnectRepository implements ConnectRepository
             $accessByUser[(int) $access['userId']][(string) $access['code']] = (string) $access['status'];
         }
 
+        if ($delegate) {
+            $users = array_values(array_filter($users, static fn(array $user): bool =>
+                ApplicationAccessDelegations::eligibleTarget($actorUserId, (int) $user['id'], $user)));
+        }
+        $profileSnapshot=$this->profiles?->read();
         foreach ($users as &$user) {
             $targetRole = (string) ($user['role'] ?? '');
             $targetUserId = (int) ($user['id'] ?? 0);
+            $profileId=$profileSnapshot['assignments'][(string)$targetUserId]??null;
+            $user['accessProfile']=$profileId===null?null:$profileSnapshot['profiles'][$profileId];
             $user['canChangeStatus'] = $actorRole === 'owner'
                 && $targetUserId !== $actorUserId
                 && ($targetRole !== 'owner' || $activeOwnerCount > 1);
@@ -355,28 +414,42 @@ final class PdoConnectRepository implements ConnectRepository
                     $actorRole === 'owner'
                     || ($actorRole === 'admin' && in_array($targetRole, ['member', 'viewer'], true))
                 );
+            $user['canSendPasswordResetEmail'] = ($user['onboardingStatus'] ?? null) === 'completed'
+                && ($user['status'] ?? null) === 'active'
+                && ($user['membershipStatus'] ?? null) === 'active'
+                && $user['canManageApplications'];
+            $accessMode = (string)($user['applicationAccessMode'] ?? 'inherit');
+            $user['canChangePeriod'] = $accessMode === 'explicit' && $user['canManageApplications'];
             $user['applications'] = array_map(
-                static function (array $application) use ($accessByUser, $targetUserId): array {
+                static function (array $application) use ($accessByUser, $targetUserId, $accessMode): array {
                     $code = (string) ($application['code'] ?? '');
                     $explicitStatus = $accessByUser[$targetUserId][$code] ?? null;
+                    $inherited = $accessMode === 'inherit' && $code !== 'rapport-light';
                     return [
                         'code' => $code,
                         'name' => (string) ($application['name'] ?? $code),
-                        'status' => $explicitStatus ?? 'active',
-                        'inherited' => $explicitStatus === null,
+                        'status' => $explicitStatus ?? ($inherited ? 'active' : 'revoked'),
+                        'inherited' => $explicitStatus === null && $inherited,
                     ];
                 },
                 $applications,
             );
         }
         unset($user);
+        if ($delegate) {
+            foreach ($users as &$user) {
+                $user = array_intersect_key($user, array_flip(['id','displayName','role','membershipStatus','status','applications']));
+                $user['canManageApplications'] = true;
+            }
+            unset($user);
+        }
 
         return [
             'organization' => $organization,
             'actorRole' => $actorRole,
-            'assignableRoles' => $actorRole === 'owner'
+            'assignableRoles' => $delegate ? [] : ($actorRole === 'owner'
                 ? ['owner', 'admin', 'member', 'viewer']
-                : ['member', 'viewer'],
+                : ['member', 'viewer']),
             'applications' => $applications,
             'pendingIdentities' => $pending,
             'users' => $users,
@@ -435,11 +508,14 @@ final class PdoConnectRepository implements ConnectRepository
             }
 
             $conflictStatement = $this->pdo->prepare(
-                'SELECT id, drupal_subject FROM users '
+                'SELECT id, drupal_subject, application_access_mode FROM users '
                 . 'WHERE drupal_subject = :subject OR email_normalized = :email FOR UPDATE',
             );
             $conflictStatement->execute(['subject' => $subject, 'email' => $email]);
             foreach ($conflictStatement->fetchAll() as $existingUser) {
+                if ($existingUser['application_access_mode'] === 'explicit') {
+                    throw new ApiException(409, 'ACCOUNT_ALREADY_MANAGED', 'Ce compte est déjà géré dans l’administration.');
+                }
                 if (($existingUser['drupal_subject'] ?? null) !== $subject) {
                     throw new ApiException(
                         409,
@@ -608,7 +684,24 @@ final class PdoConnectRepository implements ConnectRepository
         int $organizationId,
         int $targetUserId,
     ): array {
+        return $this->accountMailTarget($actorUserId, $organizationId, $targetUserId, false);
+    }
+
+    public function accountPasswordResetTarget(int $actorUserId, int $organizationId, int $targetUserId): array
+    {
+        return $this->accountMailTarget($actorUserId, $organizationId, $targetUserId, true);
+    }
+
+    private function accountMailTarget(int $actorUserId, int $organizationId, int $targetUserId, bool $passwordReset): array
+    {
         $actorRole = $this->administrationRole($actorUserId, $organizationId);
+        if ($passwordReset) {
+            $actor = $this->pdo->prepare('SELECT onboarding_status FROM users WHERE id = ?');
+            $actor->execute([$actorUserId]);
+            if ($actor->fetchColumn() !== 'completed') {
+                throw new ApiException(403, 'ACCOUNT_ADMINISTRATION_DENIED', 'Le compte administrateur doit avoir terminé son activation.');
+            }
+        }
         $statement = $this->pdo->prepare(
             'SELECT u.id, u.drupal_subject AS drupalSubject, '
             . 'u.email_normalized AS email, u.display_name AS displayName, '
@@ -635,7 +728,10 @@ final class PdoConnectRepository implements ConnectRepository
                 'Un administrateur ne peut pas renvoyer l’activation d’un autre administrateur.',
             );
         }
-        if (($target['onboardingStatus'] ?? null) === 'completed') {
+        if ($passwordReset && ($target['onboardingStatus'] ?? null) !== 'completed') {
+            throw new ApiException(409, 'ACCOUNT_ACTIVATION_REQUIRED', 'Utilisez le lien d’activation pour initialiser ce compte.');
+        }
+        if (!$passwordReset && ($target['onboardingStatus'] ?? null) === 'completed') {
             throw new ApiException(
                 409,
                 'ACCOUNT_ACTIVATION_ALREADY_COMPLETED',
@@ -675,12 +771,20 @@ final class PdoConnectRepository implements ConnectRepository
         );
     }
 
+    public function recordAccountPasswordResetDelivery(int $actorUserId, int $organizationId, int $targetUserId, string $outcome, string $requestId): void
+    {
+        if (!in_array($outcome, ['success', 'failure'], true)) {
+            throw new \InvalidArgumentException('Résultat de réinitialisation invalide.');
+        }
+        $this->recordAudit($actorUserId, $organizationId, 'identity.password_reset_email', 'user', (string) $targetUserId, $outcome, $requestId, []);
+    }
+
     public function completeAccountActivation(int $targetUserId, string $requestId): void
     {
         try {
             $this->pdo->beginTransaction();
             $target = $this->pdo->prepare(
-                'SELECT u.id, u.onboarding_status AS onboardingStatus, '
+                'SELECT u.id, u.status, u.onboarding_status AS onboardingStatus, '
                 . '(SELECT m.organization_id FROM memberships m '
                 . 'WHERE m.user_id = u.id AND m.status = \'active\' ORDER BY m.id LIMIT 1) AS organizationId '
                 . 'FROM users u WHERE u.id = :user_id FOR UPDATE',
@@ -689,6 +793,9 @@ final class PdoConnectRepository implements ConnectRepository
             $user = $target->fetch();
             if (!is_array($user)) {
                 throw new ApiException(404, 'USER_NOT_FOUND', 'Le compte CONNECT est introuvable.');
+            }
+            if ($user['status'] !== 'active') {
+                throw new ApiException(409, 'ACCOUNT_INACTIVE', 'Le compte CONNECT est indisponible.');
             }
             if (($user['onboardingStatus'] ?? null) !== 'completed') {
                 $update = $this->pdo->prepare(
@@ -745,7 +852,7 @@ final class PdoConnectRepository implements ConnectRepository
             $this->pdo->beginTransaction();
             $targetStatement = $this->pdo->prepare(
                 'SELECT u.id, u.email_normalized AS email, u.display_name AS displayName, '
-                . 'u.status, m.role FROM memberships m INNER JOIN users u ON u.id = m.user_id '
+                . 'u.status, u.archived_from_status, m.role FROM memberships m INNER JOIN users u ON u.id = m.user_id '
                 . 'WHERE m.organization_id = :organization_id AND u.id = :user_id FOR UPDATE',
             );
             $targetStatement->execute([
@@ -755,6 +862,10 @@ final class PdoConnectRepository implements ConnectRepository
             $target = $targetStatement->fetch();
             if (!is_array($target)) {
                 throw new ApiException(404, 'USER_NOT_FOUND', 'Le compte est introuvable dans cette organisation.');
+            }
+
+            if ($target['archived_from_status'] !== null) {
+                throw new ApiException(409, 'ACCOUNT_ARCHIVED', 'Restaurez le compte depuis son action dédiée.');
             }
 
             if (($target['role'] ?? null) === 'owner' && $status !== 'active') {
@@ -812,7 +923,7 @@ final class PdoConnectRepository implements ConnectRepository
         string $status,
         string $requestId,
     ): array {
-        $actorRole = $this->administrationRole($actorUserId, $organizationId);
+        $actorRole = $this->applicationAccessRole($actorUserId, $organizationId);
         $targetStatement = $this->pdo->prepare(
             'SELECT u.id, u.display_name AS displayName, u.status, m.role, m.status AS membershipStatus '
             . 'FROM memberships m INNER JOIN users u ON u.id = m.user_id '
@@ -827,8 +938,9 @@ final class PdoConnectRepository implements ConnectRepository
             throw new ApiException(404, 'USER_NOT_FOUND', 'Le compte est introuvable dans cette organisation.');
         }
         if (
-            $actorRole !== 'owner'
-            && !in_array((string) ($target['role'] ?? ''), ['member', 'viewer'], true)
+            ($actorRole === 'access_manager' && !ApplicationAccessDelegations::eligibleTarget($actorUserId, $targetUserId, $target))
+            || ($actorRole !== 'owner'
+            && !in_array((string) ($target['role'] ?? ''), ['member', 'viewer'], true))
         ) {
             $this->recordAudit(
                 $actorUserId,
@@ -870,12 +982,29 @@ final class PdoConnectRepository implements ConnectRepository
 
         try {
             $this->pdo->beginTransaction();
+            if ($actorRole === 'access_manager') {
+                $allowed = $this->delegations?->organizations($actorUserId, $organizationId) ?? [];
+                if (!in_array($organizationId,$allowed,true)) {
+                    throw new ApiException(403,'ACCOUNT_ADMINISTRATION_DENIED','Délégation retirée.');
+                }
+                $lock = $this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+                $targetCheck = $this->pdo->prepare($targetStatement->queryString . $lock);
+                $targetCheck->execute(['organization_id'=>$organizationId,'user_id'=>$targetUserId]);
+                $current = $targetCheck->fetch();
+                $appCheck = $this->pdo->prepare($applicationStatement->queryString . $lock);
+                $appCheck->execute(['organization_id'=>$organizationId,'application_code'=>$applicationCode]);
+                if (!$current || !ApplicationAccessDelegations::eligibleTarget($actorUserId,$targetUserId,$current)
+                    || !$appCheck->fetchColumn()) {
+                    throw new ApiException(403,'APPLICATION_ACCESS_DENIED','Accès hors du périmètre délégué.');
+                }
+            }
             $update = $this->pdo->prepare(
                 'INSERT INTO user_application_access '
                 . '(organization_id, user_id, application_id, status, granted_by_user_id) '
                 . 'VALUES (:organization_id, :user_id, :application_id, :status, :actor_id) '
-                . 'ON DUPLICATE KEY UPDATE status = VALUES(status), '
-                . 'granted_by_user_id = VALUES(granted_by_user_id), updated_at = UTC_TIMESTAMP(6)',
+                . ($this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                    ? 'ON CONFLICT(organization_id,user_id,application_id) DO UPDATE SET status=excluded.status, granted_by_user_id=excluded.granted_by_user_id'
+                    : 'ON DUPLICATE KEY UPDATE status = VALUES(status), granted_by_user_id = VALUES(granted_by_user_id), updated_at = UTC_TIMESTAMP(6)'),
             );
             $update->execute([
                 'organization_id' => $organizationId,
@@ -909,6 +1038,14 @@ final class PdoConnectRepository implements ConnectRepository
             'status' => $status,
             'inherited' => false,
         ];
+    }
+
+    private function applicationAccessRole(int $userId, int $organizationId): string
+    {
+        $role = $this->roleForOrganization($userId, $organizationId);
+        if (in_array($role, ['owner', 'admin'], true)) return $role;
+        if (in_array($organizationId, $this->delegations?->organizations($userId) ?? [], true)) return 'access_manager';
+        throw new ApiException(403, 'ACCOUNT_ADMINISTRATION_DENIED', 'Gestion des accès non autorisée.');
     }
 
     private function administrationRole(int $userId, int $organizationId): string

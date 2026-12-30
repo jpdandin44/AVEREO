@@ -1,0 +1,101 @@
+{
+  "protocol": "developpement-github-cockpit",
+  "version": "git",
+  "iterationId": "identite-livrables-20261106",
+  "project": "avereo-platform",
+  "owner": "jpdandin",
+  "kind": "application",
+  "stage": "development",
+  "status": "merged_followup_in_local_qualification",
+  "phases": [
+    "Cadrage",
+    "Développement local",
+    "Préproduction",
+    "Mise en production"
+  ],
+  "objective": "Présenter les livrables au nom AVEREO puis permettre leur configuration par le seul administrateur de chaque organisation.",
+  "scope": [
+    "rapport",
+    "thermo",
+    "drone",
+    "passeport-immo"
+  ],
+  "candidate": {
+    "scope": "Nom, logo et informations provisoires AVEREO communs ; immatriculation préparée et vide",
+    "sourceBase": "4f61b77c320716f4966d12d041034356e9ae9c42",
+    "manifest": "identite-livrables/formation-20261107/qualification-locale.json",
+    "artifact": null,
+    "identityProfile": "report-organization.json",
+    "qualificationBasis": "Empreintes SHA-256 LF des sources dans le manifeste ; tête publiée suivie dans GitHub et le cockpit opérationnel",
+    "previousCodeSourceSha": "46e131c95b1c8ea7d4055dd15793512dd3135659"
+  },
+  "github": {
+    "repository": "jpdandin44/AVEREO",
+    "branch": "feat/livrables-identite-avereo-20261106",
+    "base": "docs/rga-livraison-pr122-20261106",
+    "prUrl": "https://github.com/jpdandin44/AVEREO/pull/124",
+    "merged": true,
+    "dependsOnPr": "https://github.com/jpdandin44/AVEREO/pull/123",
+    "draft": false,
+    "mergeBase": "main",
+    "baseBeforeMerge": "efd108f6fc1e3aa621a11c0e0c08067303996ec2",
+    "mergedAt": "2026-11-07T08:52:41Z",
+    "headSha": "cc336fff75bacf723766879caa79f36fd4021dd3",
+    "mergeSha": "1d483e8419f16bd34fc4809cc2e72a9065a6a2a7"
+  },
+  "checks": [
+    {
+      "id": "builds-and-regressions",
+      "status": "passed",
+      "environment": "local",
+      "evidence": "identite-livrables/formation-20261107/qualification-locale.json"
+    },
+    {
+      "id": "browser-full-export-flows",
+      "status": "partial",
+      "environment": "local",
+      "evidence": "../docs/identite-livrables.md"
+    }
+  ],
+  "approvals": [],
+  "deployment": null,
+  "production": null,
+  "requirements": [
+    {
+      "id": "avereo-first",
+      "status": "implemented_locally_name_logo_provisional_company"
+    },
+    {
+      "id": "company-legal-identity",
+      "status": "user_provided_provisional_identity_implemented_locally",
+      "source": "Réponse directe du responsable le 2026-11-07",
+      "registration": "Intentionnellement vide, à compléter après immatriculation"
+    },
+    {
+      "id": "organization-admin-only",
+      "status": "specified_not_implemented",
+      "authorization": "Reuse active CONNECT organization membership owner/admin; server-controlled writes; deny members and cross-organization requests"
+    },
+    {
+      "id": "application-specific-output-preferences",
+      "status": "specified_not_implemented"
+    }
+  ],
+  "nextAction": "Revoir la préparation Missions et ses sorties. Renseigner ultérieurement les références d’immatriculation. Le service de préférences administrateur reste à réaliser.",
+  "updatedAt": "2026-11-07T10:16:20.569988+00:00",
+  "historicalReservations": {
+    "atPr124": [
+      {
+        "id": "drone-full-print-recipe",
+        "impact": "Dialogue et sortie PDF du parcours Drone encore non qualifiés",
+        "nextAction": "Terminer la recette d’impression sur fixture avant livraison"
+      },
+      {
+        "id": "thermo-historical-word",
+        "impact": "Sommaire à actualiser dans Word ; signature textuelle de test rendue comme image invalide",
+        "nextAction": "Traiter le rendu de signature dans un lot Thermo distinct ; code de signature non modifié ici"
+      }
+    ],
+    "followUp": "suivi-missions.json"
+  }
+}

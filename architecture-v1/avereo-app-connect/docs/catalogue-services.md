@@ -1,3 +1,15 @@
+---
+project: avereo-app-connect
+document_type: procedure
+title: Catalogue des services AVEREO
+status: active
+version: git
+created: 2026-07-30
+updated: 2026-12-17
+owner: jpdandin
+tags: [connect, catalogue, droits]
+---
+
 # Catalogue des services AVEREO
 
 ## Source d'autorité
@@ -6,13 +18,11 @@ Le « store » du catalogue est la base MySQL de CONNECT, et plus précisément 
 table `applications`. Drupal reste le fournisseur d'identité : il ne publie pas
 les applications et ne porte pas les habilitations métier.
 
-Une carte peut être affichée dans CONNECT uniquement si les trois conditions
-suivantes sont réunies :
+Pour les services contrôlés par CONNECT, distinguer trois vérifications.
 
-1. l'application existe avec `applications.status = active` ;
-2. l'organisation active de l'utilisateur possède une habilitation active et
-   valide dans `entitlements` ;
-3. CONNECT possède une URL d'entrée et un secret de sas valides pour ce code.
+1. Le catalogue contient le code actif. L’organisation et l’adhésion sont actives, les habilitations valides et les restrictions du compte et du profil respectées. Le droit Light est nominatif.
+2. Le service possède une URL d’entrée et une clé de lancement valides. Une configuration manquante peut produire l’état `configuration_required`. Le portail peut masquer ces services selon les préférences d’affichage.
+3. Le site et son contrôle de session doivent fonctionner pour que le lancement aboutisse. Une livraison GitHub ne crée ni ligne de catalogue ni habilitation. Vérifier la [préparation de Recherche](../../../docs/livraison-o2switch-ssh.md#recherche-et-le-catalogue-connect) avant son activation.
 
 Le navigateur ne reçoit jamais le secret ni l'URL publique directe. Il reçoit
 seulement `/api/v1/apps/{code}/launch`.
@@ -65,6 +75,8 @@ habilitations : elle retire immédiatement la carte et bloque les lancements.
 
 ## Préproduction
 
+Les adresses ci-dessous désignent les cibles attendues. La présence d’une ligne dans ce tableau ne prouve pas une installation ou un accès accordé.
+
 | Code | Point d'entrée signé |
 |---|---|
 | `rapport` | `https://rapport-preprod.avereo.fr/connect/entry.php` |
@@ -75,7 +87,7 @@ habilitations : elle retire immédiatement la carte et bloque les lancements.
 | `recherche` | `https://recherche-preprod.avereo.fr/connect/entry.php` |
 
 Chaque application utilise un secret différent et un répertoire anti-rejeu
-privé différent. Les six configurations applicatives pointent vers
+privé différent. Les configurations de préproduction doivent pointer vers
 `https://connect-preprod.avereo.fr/`.
 
 ## Session et déconnexion

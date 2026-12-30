@@ -1,0 +1,151 @@
+{
+  "videoT12": {
+    "phase": "Développement local",
+    "branch": "vision/lot-3b-video",
+    "status": "qualification_incomplete",
+    "evidence": "docs/video-donnees-verification.md",
+    "nextAction": "Relecture et qualification locale stricte PHP 8.3/MySQL par Claude Code ; interface séparée",
+    "preproductionAccess": false,
+    "deployment": false,
+    "commit": false
+  },
+  "protocol": "developpement-github-cockpit",
+  "project": "avereo-app-vision",
+  "owner": "jpdandin",
+  "version": "git",
+  "iterationId": "vision-v1",
+  "title": "AVEREO Vision V1 — relevé, métré et modélisation 2D/3D (équivalent Visuary)",
+  "status": "lot3b_merged_awaiting_device_tests",
+  "stage": "cadrage",
+  "updatedAt": "2026-12-04",
+  "objective": "Construire lot par lot une PWA AVEREO de relevé de l'existant (vidéo, métrés ±2 cm, plan 2D, maquette 3D, exports PDF/DXF/IFC/glTF/OBJ/CSV) sur des moteurs open source sous licence MIT, BSD ou Apache 2.0.",
+  "lotPlan": {
+    "source": "docs/plan-lots.md",
+    "status": "produced_in_lot0_awaiting_validation",
+    "meaning": "Lots fonctionnels distincts des quatre phases ; le détail des lots et des tâches (statut, pourquoi, Claude Code ou Codex, modèle, effort, job Codex) est tenu uniquement dans la source Markdown."
+  },
+  "activeLot": {"id": "LOT-3B", "title": "Vidéo jointe au relevé", "branch": "vision/lot-3b-video", "scope": "preproduction", "status": "mergé (PR #220) ; essais Android restants"},
+  "candidate": {"sourceSha": "2f5ae2917c0e5d748867581d98bad992f54498f9", "artifactSha256": null},
+  "phases": [
+    {"id": 0, "label": "Cadrage", "status": "technically_verified_awaiting_human_review", "criteria": []},
+    {"id": 1, "label": "Développement local", "status": "in_progress", "criteria": []},
+    {"id": 2, "label": "Préproduction", "status": "in_progress", "criteria": []},
+    {"id": 3, "label": "Mise en production", "status": "not_started", "criteria": []}
+  ],
+  "currentPhase": 0,
+  "checks": [
+    {"id": "preprod-lot3b-run-46247180323", "title": "Livraison du lot 3B en préproduction réussie (migration 005 comprise) ; essais Android non faits", "kind": "preproduction", "status": "passed", "sourceSha": "2f5ae2917c0e5d748867581d98bad992f54498f9", "target": "https://vision-preprod.avereo.fr/", "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/46247180323", "observedAt": "2026-11-29T09:25:11Z"}
+  ],
+  "proofs": [
+    {"id": "adr4-pr-222-20261130", "phaseId": 0, "title": "ADR 0004 capture assistée : proposition mergée (PR #222), décision du responsable en attente", "kind": "github_pull_request", "status": "reviewable", "evidence": "https://github.com/jpdandin44/AVEREO/pull/222", "observedAt": "2026-11-30"},
+    {"id": "lot3b-pr-220-20261130", "phaseId": 1, "title": "PR Lot 3B (vidéo jointe au relevé) mergée le 30/11/2026, commit 0371dd8", "kind": "github_pull_request", "status": "reviewable", "evidence": "https://github.com/jpdandin44/AVEREO/pull/220", "observedAt": "2026-11-30"},
+    {"id": "lot3a-pr-217-20261126", "phaseId": 1, "title": "PR Lot 3A (cotes laser, photos, commentaires) mergée le 26/11/2026, commit 7915ded", "kind": "github_pull_request", "status": "reviewable", "evidence": "https://github.com/jpdandin44/AVEREO/pull/217", "observedAt": "2026-11-26"},
+    {"id": "lot2d-pr-213-20261126", "phaseId": 1, "title": "PR Lot 2D (menu Mon compte, Se reconnecter) mergée le 26/11/2026, commit 41f89ac", "kind": "github_pull_request", "status": "reviewable", "evidence": "https://github.com/jpdandin44/AVEREO/pull/213", "observedAt": "2026-11-26"},
+    {"id": "lot2c-pr-203-20261125", "phaseId": 1, "title": "PR Lot 2C (application installable, rechargement hors ligne) mergée le 25/11/2026, commit 92af31b", "kind": "github_pull_request", "status": "reviewable", "evidence": "https://github.com/jpdandin44/AVEREO/pull/203", "observedAt": "2026-11-25"},
+    {"id": "lot3b-donnees-20261129", "phaseId": 1, "title": "Lot 3B : rapport de vérification (envoi reprenable, sécurité, recette locale)", "kind": "reference_document", "status": "reviewable", "evidence": "docs/video-donnees-verification.md", "observedAt": "2026-11-29"},
+    {"id": "validation-preprod-20261126", "phaseId": 2, "title": "Préproduction en service : déploiement automatisé de main (b1e08b3), lancement depuis CONNECT préproduction, isolation entre deux comptes et essai Android hors ligne (navigateur) constatés par le responsable", "kind": "reference_document", "status": "partially_verified", "evidence": "docs/deploiement-mutualise.md", "observedAt": "2026-11-26"},
+    {"id": "t08-deploiement-automatise-20261126", "phaseId": 1, "title": "T-08 : préparation locale du workflow, aucune exécution distante", "kind": "reference_document", "status": "partially_verified", "evidence": "docs/deploiement-automatise-verification.md", "observedAt": "2026-11-26"},
+    {"id": "revue-locale-20261125", "phaseId": 1, "title": "Recette locale (candidat de PR, http://127.0.0.1:5250/revue/, comptes fictifs par la vraie passerelle CONNECT) ; validation = préproduction (https://vision-preprod.avereo.fr/, non installée)", "kind": "reference_document", "status": "reviewable", "evidence": "docs/revue-locale.md", "observedAt": "2026-11-25"},
+    {"id": "etude-outils-20261120", "phaseId": 0, "title": "Étude des outils open source du 20/11/2026", "kind": "reference_document", "status": "reviewable", "evidence": "docs/etude-outils-resume.md", "observedAt": "2026-11-20"},
+    {"id": "lot0-exigences-20261123", "phaseId": 0, "title": "Lot 0 — Exigences R01 à R48", "kind": "reference_document", "status": "reviewable", "evidence": "docs/exigences.md", "observedAt": "2026-11-23"},
+    {"id": "lot0-adr-moteurs-20261123", "phaseId": 0, "title": "Lot 0 — ADR 0001 — choix des moteurs", "kind": "reference_document", "status": "reviewable", "evidence": "docs/adr/0001-moteurs.md", "observedAt": "2026-11-23"},
+    {"id": "lot0-architecture-20261123", "phaseId": 0, "title": "Lot 0 — Architecture", "kind": "reference_document", "status": "reviewable", "evidence": "docs/architecture.md", "observedAt": "2026-11-23"},
+    {"id": "lot0-plan-lots-20261123", "phaseId": 0, "title": "Lot 0 — Plan des lots", "kind": "reference_document", "status": "reviewable", "evidence": "docs/plan-lots.md", "observedAt": "2026-11-23"},
+    {"id": "ovh-serveur-20261124", "phaseId": 0, "title": "Caractéristiques du serveur OVH relevées en lecture seule le 24/11/2026 (VPS-1, insuffisant pour la reconstruction)", "kind": "reference_document", "status": "reviewable", "evidence": "docs/serveur-ovh.md", "observedAt": "2026-11-24"},
+    {"id": "lot2a-pr-195-20261124", "phaseId": 1, "title": "PR Lot 2A ouverte vers main, en attente de relecture humaine (état observé sur GitHub, aucun merge)", "kind": "github_pull_request", "status": "reviewable", "evidence": "https://github.com/jpdandin44/AVEREO/pull/195", "observedAt": "2026-11-24"},
+    {"id": "lot2a-authentification-20261124", "phaseId": 1, "title": "Lot 2A : authentification et droits (CONNECT + jeton local, parcours testé avec des tickets forgés)", "kind": "reference_document", "status": "reviewable", "evidence": "docs/authentication.md", "observedAt": "2026-11-24"},
+    {"id": "lot2b-synchronisation-20261124", "phaseId": 1, "title": "Lot 2B : protocole de synchronisation, API, stockage local, enregistrement automatique, création de projet hors ligne (tests PHP et Node, essai navigateur : rechargement, hors ligne, deux appareils simulés)", "kind": "reference_document", "status": "reviewable", "evidence": "docs/synchronisation.md", "observedAt": "2026-11-24"},
+    {"id": "preprod-procedure-20261124", "phaseId": 2, "title": "Procédure de mise en ligne en préproduction (hébergement mutualisé O2Switch) : préparée, non exécutée", "kind": "reference_document", "status": "reviewable", "evidence": "docs/deploiement-mutualise.md", "observedAt": "2026-11-24"},
+    {"id": "contrat-connect-vision-20261124", "phaseId": 1, "title": "Contrat CONNECT/Vision : un ticket émis par le code de CONNECT (PR #196) est accepté par la passerelle de Vision, son rejeu est refusé (essai local, sans serveur hébergé)", "kind": "reference_document", "status": "reviewable", "evidence": "docs/authentication.md", "observedAt": "2026-11-24"},
+    {"id": "lot2a-developpement-local-20261124", "phaseId": 1, "title": "Lot 2A : développement local (pile Docker PHP et MySQL, tests)", "kind": "reference_document", "status": "reviewable", "evidence": "docs/local-development.md", "observedAt": "2026-11-24"},
+    {"id": "lot1-pr-190-20261124", "phaseId": 1, "title": "PR Lot 1 mergée dans main par le responsable le 24/11/2026 à 08:36 UTC, commit 6ca2822 (état observé sur GitHub)", "kind": "github_pull_request", "status": "reviewable", "evidence": "https://github.com/jpdandin44/AVEREO/pull/190", "observedAt": "2026-11-24"},
+    {"id": "lot0-pr-188-20261123", "phaseId": 0, "title": "PR Lot 0 mergée dans main par le responsable le 23/11/2026 à 21:29 UTC, commit 54d3fba (état observé sur GitHub)", "kind": "github_pull_request", "status": "reviewable", "evidence": "https://github.com/jpdandin44/AVEREO/pull/188", "observedAt": "2026-11-23"},
+    {"id": "lot0-licences-20261123", "phaseId": 0, "title": "Lot 0 — Licences des dépendances", "kind": "reference_document", "status": "reviewable", "evidence": "docs/licences.md", "observedAt": "2026-11-23"}
+  ],
+  "decisions": [
+    {"id": "D1", "title": "IFC : accepter web-ifc (MPL-2.0) ou générateur IFC4 STEP maison", "status": "decided", "decidedOn": "2026-11-23", "choice": "Générateur IFC4 STEP maison ; réexamen possible par nouvel ADR si le lot 6 s'avère trop long (web-ifc, MPL-2.0, resterait alors une option)"},
+    {"id": "D2", "title": "Serveur OVH : GPU ou CPU seul (reconstruction dense, MapAnything)", "status": "decided", "decidedOn": "2026-11-23", "choice": "CPU seul au départ ; D2 rouvert si l'essai du lot 7 montre une qualité insuffisante (un GPU serait un service payant, soumis à accord)"},
+    {"id": "D3", "title": "Mise à l'échelle des relevés vidéo", "status": "decided", "decidedOn": "2026-11-23", "choice": "2 cotes laser pour l'échelle + 1 cote de contrôle (écart > 2 cm = hors tolérance), mire ArUco en secours"},
+    {"id": "D4", "title": "Licences permissives hors liste : BSL-1.0 (Clipper2), FPDF, EDL-1.0 (JSTS)", "status": "decided", "decidedOn": "2026-11-23", "choice": "Refus de Clipper2 (BSL-1.0), FPDF et EDL-1.0 (JSTS) : inutiles, flatten-js et Gotenberg couvrent les besoins"},
+    {"id": "D5", "title": "Outil de validation IFC pendant les tests : IfcOpenShell (LGPL-3.0), hors application livrée", "status": "decided", "decidedOn": "2026-11-23", "choice": "IfcOpenShell (LGPL-3.0) accepté comme outil de test seulement : ni dans les dépendances de l'application, ni dans les conteneurs, ni en production"},
+    {"id": "D13", "title": "Licences ISC et BlueOak-1.0.0 des outils de construction de l'application installable (vite-plugin-pwa, workbox-build)", "status": "decided", "decidedOn": "2026-11-25", "choice": "Accepter : exception limitée aux outils de construction, rien de livré dans l'application"},
+    {"id": "D10", "title": "Découpage du reste du Lot 2 : 2B (stockage local, synchronisation, création de projet hors ligne) puis 2C (PWA, service worker, essais Android et iPhone)", "status": "decided", "decidedOn": "2026-11-24", "choice": "Deux PR : 2B puis 2C"},
+    {"id": "D11", "title": "Création de projet possible hors ligne : identifiant choisi par le navigateur, accepté par POST /api/projects.php (modification compatible de l'API du Lot 2A, aucun schéma livré modifié)", "status": "decided", "decidedOn": "2026-11-24", "choice": "Création hors ligne aussi"},
+    {"id": "D12", "title": "Icône d'application PWA provisoire (aplat bleu nuit, lettre V), signalée À VÉRIFIER : fichier logo carré ; remplaçable par un fichier fourni (Lot 2C)", "status": "decided", "decidedOn": "2026-11-24", "choice": "Icône provisoire"},
+    {"id": "D8", "title": "Authentification d'AVEREO Vision : ticket CONNECT échangé contre un cookie de passerelle, jeton local réservé au développement", "status": "decided", "decidedOn": "2026-11-24", "choice": "CONNECT + jeton local ; enregistrement de l'application « vision » dans CONNECT = PR séparée sur avereo-app-connect, avec accord du responsable"},
+    {"id": "D9", "title": "Découpage du Lot 2 en 2A (API, base, authentification, projets) et 2B (stockage local, synchronisation, PWA)", "status": "decided", "decidedOn": "2026-11-24", "choice": "Deux PR : 2A puis 2B"},
+    {"id": "D7", "title": "Licence CC-BY-4.0 de caniuse-lite (dépendance transitive de développement : données de compatibilité des navigateurs, non livrées dans l'application)", "status": "decided", "decidedOn": "2026-11-24", "choice": "Acceptée, exception limitée à cette dépendance de développement (données, pas du code)"},
+    {"id": "D6", "title": "Dépendances système hors liste des moteurs retenus : Boost (BSL-1.0) et Eigen (MPL-2.0) pour COLMAP, FFmpeg, Pango (WeasyPrint), LibreOffice et Chromium (Gotenberg)", "status": "decided", "decidedOn": "2026-11-23", "choice": "Règle étroite acceptée : un programme exécuté côté serveur, non modifié, non redistribué et inscrit dans docs/licences.md peut être sous BSL-1.0, MPL-2.0 ou LGPL ; AGPL, GPL, non commercial et propriétaire restent exclus. Boost, Eigen, FFmpeg (build sans composants GPL, à vérifier au lot 7) et l'image Gotenberg non modifiée (audit au lot 4, image sans LibreOffice à étudier) acceptés sous cette règle ; Pango (repli WeasyPrint) non décidé"}
+  ],
+  "developmentReviews": [],
+  "approvals": [],
+  "delivery": {"status": "delivered", "environment": "preproduction", "sourceSha": "2f5ae2917c0e5d748867581d98bad992f54498f9", "artifactSha256": null, "target": "https://vision-preprod.avereo.fr/", "observedAt": "2026-11-29T09:25:11Z", "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/46247180323"},
+  "blockers": [
+    "Service de traitement : essai en conteneur local autorisé (décision du 23/11/2026) ; mise en place sur le serveur OVH = accord séparé du responsable, après l'essai de précision du lot 7.",
+    "Serveur OVH relevé le 24/11/2026 : VPS-1, 2 vCores, 4 Go, 40 Go, sans GPU ; insuffisant pour la reconstruction 3D. Choix de l'offre (achat) = accord du responsable, avant le lot 7.",
+    "Pièce de référence et ses cotes laser à fournir par le responsable (exigence R29, lot 1)."
+  ],
+  "reserves": [
+    "À VÉRIFIER : précision réelle de chaque mode de capture (±2 cm) sur la pièce de référence.",
+    "À VÉRIFIER : ressources du service de reconstruction ; le VPS-1 relevé le 24/11/2026 est insuffisant ; reste à vérifier Docker, SSH et droits root, PHP et MySQL, débit, contenu actuel du VPS.",
+    "À VÉRIFIER : options de compilation COLMAP (LSD, SiftGPU, CGAL) dans l'image Docker.",
+    "À VÉRIFIER : MediaRecorder iOS/Android, caméra en PWA installée sur iOS, quota hors ligne iOS.",
+    "À VÉRIFIER : licences des programmes embarqués par Gotenberg (Chromium, LibreOffice) et FFmpeg.",
+    "À VÉRIFIER : saisie directe depuis un télémètre Bluetooth (Web Bluetooth sur Safari iOS).",
+    "À VÉRIFIER : essais tactiles et de réactivité du plan 2D et des métrés sur 1 Android et 1 iPhone (R27, R32).",
+    "À VÉRIFIER : le SVG du logo fourni a des lettres blanches (version pour fond sombre) ; l'écran affiche le PNG fourni.",
+    "À VÉRIFIER : essai avec un vrai ticket CONNECT après l'enregistrement de l'application « vision » dans CONNECT (secret distinct par environnement).",
+    "À VÉRIFIER : connexion forcée par ticket (login CSRF) : dépend de CONNECT ; comptes MySQL séparés application et migrations ; prise en compte de api/lib/.htaccess sur le serveur réel.",
+    "À VÉRIFIER : dépôt actuel d'OpenSfM et son chemin CPU, licences de Boost, Eigen, FFmpeg, Draco et Meshopt, exactitude des liens officiels de l'ADR (alertes de licence signalées par la relecture Codex, non revérifiées sur les sources amont).",
+    "À VÉRIFIER : format du CSV (séparateur, décimale, BOM) et valeurs proposées (délai de synchro, cibles tactiles, poids des photos).",
+    "À VÉRIFIER en préproduction : link() autorisé chez O2Switch (repli par renommage sinon) ; durée du calcul SHA-256 d'une vidéo de 1 Go à la fin de l'envoi."
+  ],
+  "nextAction": "Essais Android sur la préproduction (installation, hors ligne, vidéo du Lot 3B : R04, R09, R14 à R16) ; décider de la phase 1 de l'ADR 0004 ; fournir la pièce de référence (R29) ; puis Lot 4.",
+  "github": {"repository": "jpdandin44/AVEREO", "prUrl": "https://github.com/jpdandin44/AVEREO/pull/220", "branch": "vision/lot-3b-video", "headSha": "c3a55d60619c67f58cf4942f15e66c14c4df4c32", "mergeSha": "0371dd847de6eb18e0c51666d0ae5d50f8652e6e", "state": "merged", "observedAt": "2026-12-04"},
+  "registryIntegration": "registered_on_worktree", "registryNote": "Inscrit le 23/11/2026 dans cockpit-portefeuille-sources.json (entrée vision-v1) ; repointé le 24/11/2026 vers le worktree C:/Users/examg/Documents local/avereo-vision-lot1 (branche de suivi vision/lot-1-suivi-caniuse), à repointer vers le clone principal une fois à jour.",
+  "sessionClosure": {"date": "2026-11-23", "done": "Lot 0 livré : exigences R01 à R48, ADR 0001, architecture, plan de lots, licences ; décisions D1 à D6 prises ; PR #188 mergée ; inscription au registre du cockpit appliquée.", "inProgress": "Rien en cours.", "nextAction": "Lot 1 (fondations, plan 2D manuel, métrés, charte).", "toDecide": "Rien d'ouvert ; à fournir : caractéristiques du serveur OVH et pièce de référence."},
+  "automationT08": {"branch": "vision/deploiement-auto", "phase": "Développement local", "status": "qualification_incomplete", "nextAction": "Vérification stricte PHP 8.3/MySQL 8.4 sur GitHub après publication autorisée ; qualification hébergée séparée.", "approvals": []},
+  "accountT09": {"branch": "vision/lot-2d-compte", "phase": "Développement local", "status": "qualification_incomplete", "evidence": "docs/compte-reconnexion-verification.md", "requirement": "R49", "nextAction": "Relecture locale, qualification stricte PHP 8.3/MySQL par Claude Code puis recette mobile ; configurer le portail avant tout déploiement autorisé.", "approvals": []},
+  "terrainT10": {
+    "branch": "vision/lot-3a-terrain",
+    "phase": "Développement local",
+    "status": "qualification_incomplete",
+    "baseSha": "232887b4cd89653ff99bf18ea4eaa84762771a20",
+    "workingTree": true,
+    "evidence": "docs/terrain-donnees-verification.md",
+    "contract": "docs/synchronisation.md#8-contrat-terrain-t-10",
+    "requirements": [
+      "R17",
+      "R36",
+      "R37",
+      "R38"
+    ],
+    "checks": {
+      "frontend": "284 passed",
+      "deployment": "25 passed",
+      "build": "passed with --configLoader runner; default loader denied by Windows",
+      "bashSyntax": "passed (Git Bash)",
+      "php": "not run: no executable; Docker access denied",
+      "commit": "blocked: index.lock permission denied; changes in working tree",
+      "mysql": "not run"
+    },
+    "schemaAuthorization": {
+      "date": "2026-11-26",
+      "quote": "Oui, étendre",
+      "scope": "Append photo and commentaire only to vision_objects.kind and vision_sync_log.kind, migration 004; no other column or data change"
+    },
+    "nextAction": "Claude Code : qualifier PHP 8.3/MySQL en mode strict, relire puis réaliser les écrans 3A et essais mobiles ; aucun déploiement autorisé par T-10.",
+    "approvals": []
+  },
+  "terrainT11": {
+    "branch": "vision/lot-3a-terrain",
+    "phase": "Développement local",
+    "status": "qualification_incomplete",
+    "workingTree": true,
+    "evidence": "docs/terrain-interface-verification.md",
+    "requirements": ["R13", "R17", "R36", "R37", "R38"],
+    "nextAction": "Relire le diff local, recette 375 px et essais Android/iPhone ; Claude Code relance PHP. Aucun accès serveur ni déploiement par T-11.",
+    "approvals": []
+  },
+  "documentation": "docs/plan-lots.md"
+}

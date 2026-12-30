@@ -36,6 +36,7 @@ final class Config
         public readonly string $identityAccountActivationUrl = '',
         public readonly string $identityAccountActivationSecret = '',
         public readonly string $supportEmail = 'contact@avereo.fr',
+        public readonly int $lightOrganizationId = 0,
     ) {
         if ($sessionIdleSeconds < 60 || $sessionAbsoluteSeconds < $sessionIdleSeconds) {
             throw new \InvalidArgumentException('Durées de session invalides.');
@@ -96,19 +97,29 @@ final class Config
             self::env('OAUTH_PUBLIC_KEY_PATH'),
             [
                 'rapport' => self::env('APP_LAUNCH_RAPPORT_URL'),
+                'rapport-light' => self::env('APP_LAUNCH_RAPPORT_LIGHT_URL'),
+                'uni' => self::env('APP_LAUNCH_UNI_URL'),
+                'rga' => self::env('APP_LAUNCH_RGA_URL'),
                 'coupe' => self::env('APP_LAUNCH_COUPE_URL'),
                 'projet' => self::env('APP_LAUNCH_PROJET_URL'),
                 'thermo' => self::env('APP_LAUNCH_THERMO_URL'),
                 'drone' => self::env('APP_LAUNCH_DRONE_URL'),
                 'recherche' => self::env('APP_LAUNCH_RECHERCHE_URL'),
+                'passeport-immo' => self::env('APP_LAUNCH_PASSEPORT_IMMO_URL'),
+                'vision' => self::env('APP_LAUNCH_VISION_URL'),
             ],
             [
                 'rapport' => self::env('APP_LAUNCH_RAPPORT_SECRET'),
+                'rapport-light' => self::env('APP_LAUNCH_RAPPORT_LIGHT_SECRET'),
+                'uni' => self::env('APP_LAUNCH_UNI_SECRET'),
+                'rga' => self::env('APP_LAUNCH_RGA_SECRET'),
                 'coupe' => self::env('APP_LAUNCH_COUPE_SECRET'),
                 'projet' => self::env('APP_LAUNCH_PROJET_SECRET'),
                 'thermo' => self::env('APP_LAUNCH_THERMO_SECRET'),
                 'drone' => self::env('APP_LAUNCH_DRONE_SECRET'),
                 'recherche' => self::env('APP_LAUNCH_RECHERCHE_SECRET'),
+                'passeport-immo' => self::env('APP_LAUNCH_PASSEPORT_IMMO_SECRET'),
+                'vision' => self::env('APP_LAUNCH_VISION_SECRET'),
             ],
             self::envInt('APP_LAUNCH_TTL_SECONDS', 90),
             self::envInt('OAUTH_TRANSACTION_TTL_SECONDS', 900),
@@ -117,6 +128,7 @@ final class Config
             self::env('IDENTITY_ACCOUNT_ACTIVATION_URL'),
             self::env('IDENTITY_ACCOUNT_ACTIVATION_SECRET'),
             self::env('SUPPORT_EMAIL', 'contact@avereo.fr'),
+            self::envInt('RAPPORT_LIGHT_ORGANIZATION_ID', 0),
         );
     }
 
@@ -204,3 +216,4 @@ final class Config
         return (int) $value;
     }
 }
+

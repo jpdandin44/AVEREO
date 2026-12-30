@@ -1,3 +1,22 @@
+---
+project: avereo-app-coupe
+document_type: reference
+title: README
+status: active
+version: git
+created: 2026-11-04
+updated: 2026-11-06
+owner: jpdandin
+tags: [avereo, acces, documentation]
+---
+
+
+## Références actuelles
+
+[Architecture](architecture.md) · [Exigences](requirements.md) · [Feuille de route](roadmap.md) · [Décisions](decisions.md) · [Historique](changelog.md).
+
+Le lot des [accès temporaires](../avereo-app-connect/docs/acces-temporaires-applications.md) est un candidat local. PHP 8.3 et Node 22 sont utilisés en CI. Depuis la racine du monorepo, les tests `architecture-v1/avereo-platform/tests/temporary-access.php APPLICATION` et `temporary-access-http.py` qualifient la politique et les cookies. Générer d’abord le sas Passeport avec son script `workflows/prepare-connect-gate.mjs`. La présence du code ne prouve pas une installation hébergée.
+
 ﻿# Coupe AVEREO Reno Pro
 
 - Depot : avereo-app-coupe
@@ -9,7 +28,7 @@
 
 ## Architecture
 
-Ce depot est un vrai depot Git applicatif separe. Il contient un frontend Vite, des dossiers backend/ et database/ documentaires, la documentation de deploiement et les workflows GitHub Actions.
+Ce dossier appartient au monorepo AVEREO. Il contient un frontend Vite, des dossiers backend/ et database/ documentaires, la documentation de deploiement et les workflows GitHub Actions.
 
 ## Commandes locales
 
@@ -74,3 +93,17 @@ Voir `docs/auth-drupal.md` pour le retour arriere historique et
 - Backend : API PHP minimale pour la sauvegarde projet.
 - MySQL : table `coupe_projects`.
 - APIs : endpoints `/api/health.php` et `/api/projects.php`.
+
+## Mon espace — candidat commun du 6 novembre 2026
+
+Le menu est au pied de la barre latérale. Ouvrir en ligne et l’action d’authentification existante sont conservés ; le mode jeton API local reste accessible.
+
+**Supprimer en ligne** (version 2.2.0, bouton de l’en-tête) liste les projets en ligne du compte, demande lequel supprimer puis une confirmation définitive. Les fichiers enregistrés sur l’appareil ne sont pas touchés ; si le projet était ouvert, il est détaché de sa copie en ligne pour que « Sauver en ligne » n’en recrée pas une.
+
+[Règle commune](../avereo-platform/docs/fonctionnalites-communes.md) · [Qualification et suivi](../avereo-platform/docs/qualification-mon-espace.md). Ce candidat local ne prouve pas une installation hébergée.
+
+## Espaces applicatifs — candidat PR #121
+
+Mes projets ouvre le sélecteur natif des projets en ligne. Les préférences propres à Coupe règlent la grille et l’aimantation de l’éditeur dans ce navigateur. Le candidat de livraison doit appliquer ces raccordements à la variante HTML hébergée en conservant ses traitements OAuth et ses API.
+
+[Règle et portée](../avereo-platform/docs/fonctionnalites-communes.md) · [Qualification](../avereo-platform/docs/qualification-mon-espace.md).

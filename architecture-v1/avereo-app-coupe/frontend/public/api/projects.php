@@ -101,7 +101,8 @@ if ($method === 'POST') {
     $existing = $existingStatement->fetch();
     if ($existing && !$canManageAll) {
         $existingOwner = trim((string)($existing['owner_drupal_uid'] ?? ''));
-        if ($existingOwner !== '' && $existingOwner !== $ownerDrupalUid) {
+        // Un dossier sans proprietaire ne peut etre repris ou modifie que par un administrateur.
+        if ($existingOwner === '' || $existingOwner !== $ownerDrupalUid) {
             api_json(403, [
                 'ok' => false,
                 'error' => 'project_forbidden',

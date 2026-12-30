@@ -25,6 +25,109 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /me/preferences:
+    get:
+      tags: [Session]
+      operationId: readOwnPreferences
+      summary: Lire les préférences du seul compte actif de la session CONNECT
+      description: >-
+        Réponse privée no-store. Les lectures interorigines exigent l'origine exacte
+        d'une application de lancement configurée et une habilitation actuelle à cette application.
+        Aucun identifiant de compte cible n'est accepté. Aucun accès anonyme ou CORS joker.
+      parameters:
+        - name: application
+          in: query
+          required: false
+          schema: {type: string}
+          description: Code applicatif requis pour une lecture interorigine.
+      responses:
+        "200":
+          description: Préférence du compte courant et contexte opaque lié à la session.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [accountBadge, professionalProfile, accountContext, accountId]
+                    additionalProperties: false
+                    properties:
+                      accountBadge: {type: string, description: Une à trois lettres ou chiffres Unicode, default: MOI}
+                      professionalProfile: {type: string, enum: ['', habitologue, architecte, maitre_oeuvre], default: '', description: Défaut métier déclaré sans effet sur les droits}
+                      accessProfile: {description: 'Type administré du compte ou null, distinct de la préférence personnelle'}
+                      accountContext: {type: string, pattern: '^[a-f0-9]{64}$'}
+                      accountId: {type: integer, minimum: 1, description: Compte courant généré côté serveur pour vérifier la correspondance avec la session applicative}
+                  meta: {type: object}
+        "401": {description: Session anonyme}
+        "403": {description: "Compte inactif, origine ou application refusée"}
+        "503": {description: Service non configuré}
+    put:
+      tags: [Session]
+      operationId: saveOwnPreferences
+      summary: Modifier une préférence depuis CONNECT uniquement, en conservant l'autre
+      parameters:
+        - {$ref: "#/components/parameters/CsrfToken"}
+        - name: X-Account-Context
+          in: header
+          required: true
+          schema: {type: string, pattern: '^[a-f0-9]{64}$'}
+          description: Contexte reçu lors de la lecture des préférences du même compte et de la même session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              maxProperties: 1
+              properties:
+                accountBadge: {type: string, description: Une à trois lettres ou chiffres Unicode}
+                professionalProfile: {type: string, enum: ['', habitologue, architecte, maitre_oeuvre]}
+      responses:
+        "200": {description: Préférences accountBadge et professionalProfile complètes enregistrées dans l'enveloppe data/meta}
+        "401": {description: Session anonyme}
+        "403": {description: "CSRF, compte ou origine refusés"}
+        "409": {description: Le formulaire appartient à un autre compte ou une ancienne session}
+        "413": {description: Corps supérieur à 512 octets}
+        "422": {description: Valeur ou champ inattendu}
+        "503": {description: Service non configuré}
+  /appearance:
+    get:
+      tags: [System]
+      operationId: readPublicAppearance
+      summary: Modèle visuel public de cet environnement
+      security: []
+      responses:
+        "200": {$ref: "#/components/responses/Appearance"}
+  /admin/appearance:
+    get:
+      tags: [Administration]
+      operationId: readAdminAppearance
+      summary: Lire le modèle dans l’administration AVEREO
+      responses:
+        "200": {$ref: "#/components/responses/Appearance"}
+        "401": {$ref: "#/components/responses/AuthenticationRequired"}
+        "403": {$ref: "#/components/responses/OrganizationAccessDenied"}
+    put:
+      tags: [Administration]
+      operationId: updateAdminAppearance
+      summary: Appliquer le modèle commun à cet environnement
+      parameters:
+        - {$ref: "#/components/parameters/CsrfToken"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Appearance"}
+      responses:
+        "200": {$ref: "#/components/responses/Appearance"}
+        "401": {$ref: "#/components/responses/AuthenticationRequired"}
+        "403": {description: Autorisation ou jeton CSRF refusé}
+        "422": {description: Paramètres hors du modèle}
+        "503": {description: Stockage privé indisponible}
   /health:
     get:
       tags: [System]
@@ -81,6 +184,11 @@ paths:
       tags: [Catalog]
       operationId: launchApplication
       summary: Ouvrir une application au moyen d'un ticket CONNECT signe
+      description: >-
+        Le ticket est lié au code demandé. rapport-light ouvre la consultation du générateur Rapport
+        avec un droit nominatif indépendant. En préproduction comme en production, le serveur vérifie et
+        signe aussi l’organisation configurée. Sans ce réglage, Light reste fermé. Le code rapport reste requis
+        pour les dossiers et rga pour la carte autonome.
       parameters:
         - name: applicationCode
           in: path
@@ -361,6 +469,60 @@ paths:
         "403":
           description: Signature invalide ou expirée
   /admin/organizations/{organizationId}/accounts:
+    post:
+      tags: [Administration]
+      operationId: createPreparedAccount
+      summary: Créer un compte membre et ses accès sans envoyer de mail
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, displayName, applications]
+              properties:
+                email: {type: string, format: email, maxLength: 254}
+                displayName: {type: string, minLength: 1, maxLength: 191}
+                applications:
+                  type: array
+                  description: Applications disponibles choisies explicitement, en accès temporaire ou permanent. Leur sélection ne modifie pas la période du compte.
+                  minItems: 1
+                  maxItems: 32
+                  uniqueItems: true
+                  items: {type: string}
+                startsAt: {type: [string, "null"], format: date-time}
+                endsAt: {type: [string, "null"], format: date-time}
+                linkExisting:
+                  type: boolean
+                  default: false
+                  description: Choix explicite réservé au propriétaire pour rattacher une identité AVEREO existante.
+      responses:
+        "201":
+          description: Compte préparé, invitation non envoyée
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, email, displayName, invitationSent, identityLinked]
+                    properties:
+                      id: {type: integer}
+                      email: {type: string, format: email}
+                      displayName: {type: string}
+                      invitationSent: {type: boolean}
+                      identityLinked: {type: boolean}
+        "403": {description: 'Rôle, organisation ou CSRF refusé'}
+        "409": {description: Compte ou identité existant sans rapprochement automatique}
+        "422": {description: 'Champs, applications ou période invalides'}
+        "502": {description: Provisionnement non confirmé}
+        "503": {description: Paramètres privés de création indisponibles}
     get:
       tags: [Administration]
       operationId: getAccountAdministration
@@ -457,6 +619,37 @@ paths:
           description: Compte introuvable
         "409":
           description: Initialisation déjà terminée
+  /admin/organizations/{organizationId}/users/{userId}/password-reset-email:
+    post:
+      tags: [Administration]
+      operationId: sendAccountPasswordResetEmail
+      summary: Envoyer le reset natif du mot de passe d’un compte initialisé
+      description: >-
+        Réservé aux owner/admin autorisés. Le mot de passe reste exclusivement
+        géré par le fournisseur d'identité et n'est jamais retourné par CONNECT.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Résultat de l'envoi, audité côté CONNECT
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PasswordResetEmail"
+                  meta:
+                    $ref: "#/components/schemas/Meta"
+        "403":
+          description: Rôle insuffisant ou CSRF rejeté
+        "404":
+          description: Compte introuvable
+        "409":
+          description: Initialisation encore requise
   /admin/organizations/{organizationId}/pending-identities/{pendingIdentityId}/reject:
     post:
       tags: [Administration]
@@ -520,7 +713,9 @@ paths:
       operationId: updateManagedUserApplicationAccess
       summary: Autoriser ou révoquer une application pour un compte
       description: >-
-        Le droit individuel complète le catalogue de l'organisation. Une
+        Le droit individuel complète le catalogue de l'organisation. Le code rapport-light exige une
+        attribution nominative active. Sa modification ne change ni le profil métier ni les accès à
+        rapport et aux autres applications. Une
         révocation retire immédiatement l'application du catalogue du compte et
         bloque également son lancement direct. Les owners peuvent gérer tous les
         comptes ; les admins uniquement les membres et lecteurs.
@@ -559,6 +754,252 @@ paths:
           description: Compte ou application indisponible
         "422":
           $ref: "#/components/responses/ValidationError"
+  /admin/organizations/{organizationId}/users/{userId}/report-transfers:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      - { name: userId, in: path, required: true, description: Titulaire source, schema: { type: integer, minimum: 1 } }
+    get:
+      operationId: listVerifiedReportsForTransfer
+      summary: Lister les dossiers vérifiés du titulaire et les destinataires éligibles
+      responses:
+        '200': { description: "data.reports, data.recipients et data.remaining pour cette organisation" }
+        '403': { description: Habilitation de transfert requise }
+        '409': { description: Source indisponible }
+    post:
+      operationId: transferVerifiedReport
+      summary: Transférer le dossier et journaliser le changement de titulaire
+      parameters:
+        - { name: X-CSRF-Token, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reportId, operationId, recipientId, reason]
+              properties:
+                reportId: { type: string, pattern: '^[a-f0-9]{32}$' }
+                operationId: { type: string, pattern: '^[a-f0-9]{32}$' }
+                recipientId: { type: integer, minimum: 1 }
+                reason: { type: string, minLength: 1, maxLength: 190 }
+      responses:
+        '200': { description: Reçu du transfert ou de la confirmation déjà traitée }
+        '403': { description: Habilitation ou protection de confirmation manquante }
+        '409': { description: Titulaire ou périmètre modifié ou destinataire indisponible }
+        '422': { description: Confirmation invalide }
+  /admin/organizations/{organizationId}/users/{userId}/lifecycle:
+    parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+      - name: userId
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: setAccountArchived
+      summary: Archiver ou restaurer un compte éligible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [archived]
+              properties:
+                archived: { type: boolean }
+      responses:
+        '200': { description: État du compte appliqué }
+        '403': { description: Compte protégé ou droits insuffisants }
+        '409': { description: "Suppression en cours, compte partagé ou application à qualifier" }
+        '422': { description: Corps de demande invalide }
+        '503': { description: Gestion du cycle de vie indisponible }
+    delete:
+      operationId: deleteManagedAccount
+      summary: Supprimer définitivement le compte confirmé
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirmationEmail, keepReports]
+              properties:
+                confirmationEmail: { type: string, format: email }
+                keepReports: { type: boolean }
+      responses:
+        '200':
+          description: Compte CONNECT supprimé et choix de conservation des dossiers Rapport appliqué
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, deleted, reportsPreserved, identityPreserved]
+                    properties:
+                      id: { type: integer }
+                      deleted: { type: boolean }
+                      reportsPreserved: { type: boolean }
+                      identityPreserved: { type: boolean }
+        '403': { description: Compte protégé ou droits insuffisants }
+        '409': { description: Dépendance protégée ou choix de reprise différent }
+        '422': { description: Confirmation invalide }
+        '503': { description: Intégration indisponible ou suppression bloquée à reprendre avec le même choix }
+  /admin/organizations/{organizationId}/users/{userId}/access-period:
+    patch:
+      tags: [Administration]
+      operationId: updateAccountAccessPeriod
+      summary: Modifier la période d’un compte explicite membre
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [startsAt, endsAt]
+              properties:
+                startsAt: {type: [string, "null"], format: date-time}
+                endsAt: {type: [string, "null"], format: date-time}
+      responses:
+        "200": {description: Période enregistrée et projection publiée}
+        "403": {description: 'Compte protégé, autorisation ou CSRF refusé'}
+        "422": {description: Deux dates requises ou deux valeurs nulles pour accès permanent}
+        "503": {description: Service non configuré}
+  /profile-types:
+    get:
+      tags: [Session]
+      operationId: listActiveProfileTypes
+      summary: Lire les noms et parcours des types actifs sans attribuer de droits
+      responses:
+        "200": {description: Liste privée des choix id/name/template dans data}
+        "401": {$ref: "#/components/responses/AuthenticationRequired"}
+        "503": {description: Catalogue non configuré}
+  /admin/profiles:
+    get:
+      tags: [Administration]
+      operationId: readGlobalProfileCatalogue
+      summary: Lire le catalogue commun et son historique avec le seul compte global habilité
+      responses:
+        "200":
+          description: Catalogue privé et droits administrés
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: "#/components/schemas/ProfileCatalogue"}
+                  meta: {$ref: "#/components/schemas/Meta"}
+        "401": {$ref: "#/components/responses/AuthenticationRequired"}
+        "403": {description: Compte propriétaire exact et rôle global Drupal actuel requis}
+        "503": {description: Autorité ou catalogue non configuré}
+    post:
+      tags: [Administration]
+      operationId: createGlobalProfileType
+      summary: Créer un type sans affecter de compte automatiquement
+      parameters:
+        - {$ref: "#/components/parameters/CsrfToken"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProfileTypeInput"}
+      responses:
+        "200": {description: Identifiant généré côté serveur et nouvelle révision dans data}
+        "403": {description: Autorité globale ou origine ou CSRF refusé}
+        "409": {description: Nom déjà utilisé ou révision périmée}
+        "422": {$ref: "#/components/responses/ValidationError"}
+  /admin/profiles/{profileId}:
+    put:
+      tags: [Administration]
+      operationId: updateGlobalProfileType
+      summary: Modifier ou désactiver un type et recalculer les accès de ses comptes
+      parameters:
+        - {name: profileId, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9_-]{1,63}$'}}
+        - {$ref: "#/components/parameters/CsrfToken"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProfileTypeInput"}
+      responses:
+        "200": {description: Révision et nombre de comptes concernés dans data}
+        "403": {description: Autorité globale ou origine ou CSRF refusé}
+        "404": {description: Type introuvable}
+        "409": {description: Nom déjà utilisé ou révision périmée}
+        "422": {$ref: "#/components/responses/ValidationError"}
+  /admin/organizations/{organizationId}/users/{userId}/profile:
+    put:
+      tags: [Administration]
+      operationId: assignGlobalProfileToAccount
+      summary: Affecter un type actif au compte éligible sans modifier ses droits de base ou ses dates
+      description: Un profileId null retire explicitement le profil et rétablit le fonctionnement antérieur. Auto-affectation du compte administrateur global protégée.
+      parameters:
+        - {$ref: "#/components/parameters/OrganizationId"}
+        - {$ref: "#/components/parameters/UserId"}
+        - {$ref: "#/components/parameters/CsrfToken"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, profileId]
+              properties:
+                revision: {type: integer, minimum: 0}
+                profileId: {type: [string, "null"]}
+      responses:
+        "200": {description: Affectation enregistrée et projection privée actualisée}
+        "403": {description: Autorité ou origine ou CSRF ou compte protégé}
+        "409": {description: Révision périmée}
+        "422": {description: Type absent ou inactif ou entrée invalide}
+  /admin/organizations/{organizationId}/users/{userId}/technical-report-creation:
+    put:
+      tags: [Administration]
+      operationId: setAccountTechnicalReportCreation
+      summary: Autoriser ou retirer la création de nouveaux Rapports Techniques pour ce compte
+      description: >-
+        Réservé au propriétaire global avec rôle Drupal actuel. Droit indépendant des trois profils métier,
+        attaché au compte et projeté sous le verrou de politique existant. L'accès à Rapport et le droit
+        Créer restent requis. Le retrait ne bloque pas les dossiers techniques déjà enregistrés :
+        consultation, modification et export gardent leurs contrôles ordinaires. Aucune attribution implicite.
+      parameters:
+        - {$ref: "#/components/parameters/OrganizationId"}
+        - {$ref: "#/components/parameters/UserId"}
+        - {$ref: "#/components/parameters/CsrfToken"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, technicalReport]
+              properties:
+                revision: {type: integer, minimum: 0}
+                technicalReport: {type: boolean}
+      responses:
+        "200": {description: Droit enregistré, audité et projeté pour ce compte}
+        "403": {description: Autorité, origine, CSRF ou compte cible refusé}
+        "409": {description: Révision du catalogue périmée}
+        "422": {description: Booléen ou champs invalides}
+        "503": {description: Gestion des droits non configurée}
 components:
   securitySchemes:
     sessionCookie:
@@ -596,6 +1037,16 @@ components:
         minLength: 32
         maxLength: 128
   responses:
+    Appearance:
+      description: Réglages du bandeau et du menu de compte
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data, meta]
+            properties:
+              data: {$ref: "#/components/schemas/Appearance"}
+              meta: {$ref: "#/components/schemas/Meta"}
     AuthenticationRequired:
       description: Session absente ou expirée
       content:
@@ -627,6 +1078,21 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
   schemas:
+    Appearance:
+      type: object
+      additionalProperties: false
+      required: [headerHeight, logoWidth, accountTone]
+      properties:
+        headerHeight: {type: integer, enum: [56, 68, 84], default: 68}
+        logoWidth: {type: integer, enum: [100, 116, 136], default: 116}
+        accountTone: {type: string, enum: [mist, white], default: mist}
+        accountBadge:
+          type: string
+          minLength: 1
+          maxLength: 3
+          pattern: '^[\p{L}\p{Nd}]{1,3}$'
+          default: MOI
+          description: Texte du médaillon commun. Un ancien client qui omet ce champ conserve le texte enregistré.
     Meta:
       type: object
       required: [requestId]
@@ -730,7 +1196,8 @@ components:
           $ref: "#/components/schemas/Organization"
         actorRole:
           type: string
-          enum: [owner, admin]
+          enum: [owner, admin, access_manager]
+          description: Le gestionnaire délégué peut seulement modifier les accès applicatifs dans cette organisation.
         assignableRoles:
           type: array
           items:
@@ -775,7 +1242,7 @@ components:
     ManagedUser:
       type: object
       required:
-        [id, email, displayName, status, role, canManageApplications, applications]
+        [id, displayName, status, role, canManageApplications, applications]
       properties:
         id:
           type: integer
@@ -800,6 +1267,22 @@ components:
           type: boolean
         canSendActivationEmail:
           type: boolean
+        archived:
+          type: boolean
+        canArchive:
+          type: boolean
+        canRestore:
+          type: boolean
+        canDelete:
+          type: boolean
+        lifecycleUnavailableReason:
+          type: string
+        deleteUnavailableReason:
+          type: string
+        canDeleteReports:
+          type: boolean
+        pendingDeletionKeepsReports:
+          type: [boolean, "null"]
         onboardingStatus:
           type: string
           enum: [required, sent, completed]
@@ -833,6 +1316,20 @@ components:
         expiresInSeconds:
           type: integer
           const: 86400
+        supportEmail:
+          type: string
+          format: email
+    PasswordResetEmail:
+      type: object
+      required: [status, expiresInSeconds, supportEmail]
+      properties:
+        status:
+          type: string
+          enum: [sent, failed, not_configured]
+        expiresInSeconds:
+          type: integer
+          minimum: 0
+          description: Délai natif Drupal en cas de succès, zéro si envoi indisponible ou échoué.
         supportEmail:
           type: string
           format: email
@@ -897,7 +1394,10 @@ components:
           enum: [active]
         role:
           type: string
-          enum: [owner, admin, member, viewer]
+          enum: [owner, admin, member, viewer, access_manager]
+        canManageApplicationAccess:
+          type: boolean
+          description: Délégation applicative propre à cette adhésion.
     Application:
       type: object
       required: [code, name, launchUrl, entitlementStatus]
@@ -990,3 +1490,47 @@ components:
               additionalProperties: true
         meta:
           $ref: "#/components/schemas/Meta"
+    ProfileTypeInput:
+      type: object
+      additionalProperties: false
+      required: [revision, name, description, template, active, applications, reportActions]
+      properties:
+        revision: {type: integer, minimum: 0}
+        name: {type: string, minLength: 1, maxLength: 160, description: Limite de 160 octets UTF-8}
+        description: {type: string, maxLength: 1000, description: Limite de 1000 octets UTF-8}
+        template: {type: string, enum: [habitologue, architecte, maitre_oeuvre]}
+        active: {type: boolean}
+        applications:
+          type: array
+          maxItems: 32
+          uniqueItems: true
+          items: {type: string, pattern: '^[a-z][a-z0-9_-]{1,63}$'}
+        reportActions:
+          type: array
+          uniqueItems: true
+          maxItems: 5
+          items: {type: string, enum: [read, create, update, delete, export]}
+    ProfileCatalogue:
+      type: object
+      properties:
+        version: {type: integer, const: 1}
+        revision: {type: integer, minimum: 0}
+        actorId: {type: integer, minimum: 1}
+        profiles:
+          type: array
+          maxItems: 100
+          items: {type: object, description: Définition ProfileTypeInput sans revision avec id serveur stable}
+        assignments:
+          type: object
+          additionalProperties: {type: string}
+        technicalReportCreation:
+          type: object
+          description: Droit de créer de nouveaux Rapports Techniques par identifiant CONNECT ; absent vaut false
+          additionalProperties: {type: boolean}
+        applications:
+          type: array
+          items: {type: object, description: Code et nom des applications actives}
+        audit:
+          type: array
+          maxItems: 50
+          items: {type: object, description: Événement privé avec date et auteur et état avant/après}

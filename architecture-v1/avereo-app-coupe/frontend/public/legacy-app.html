@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <!-- Build: COUPE AVEREO RENO PRO V1.2 officielle - base V1.1.5 CAO stabilisée - préparée pour déploiement statique O2switch -->
 <html lang="fr">
 <head>
@@ -7,8 +7,6 @@
     <meta name="application-name" content="COUPE AVEREO RENO PRO">
     <meta name="description" content="Générateur de plans de coupe schématiques pour rénovation et analyse habitat — version V1.2 officielle — CAO accessible en mode autonome, base stable pré-production.">
     <title>COUPE AVEREO RENO PRO | V1.2 officielle</title>
-    <!-- PDF.js pour la lecture de plans PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <!-- Fabric.js pour l'interaction canvas (plan et coupe) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
     <!-- FontAwesome pour les icônes -->
@@ -34,9 +32,9 @@
         body { height: 100vh; display: flex; flex-direction: column; background-color: var(--bg-main); overflow: hidden; }
 
         /* HEADER */
-        header { background-color: var(--bg-header); color: var(--text-header); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 10; }
-        .header-title h1 { font-size: 1.2rem; font-weight: 600; }
-        .header-title p { font-size: 0.8rem; color: #bdc3c7; }
+        .editor-toolbar { background-color: var(--bg-header); color: var(--text-header); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 10; }
+
+
         .header-actions button { background-color: transparent; color: white; border: 1px solid white; padding: 5px 10px; margin-left: 5px; border-radius: 4px; cursor: pointer; transition: 0.2s; font-size: 0.9rem; }
         .header-actions button:hover { background-color: white; color: var(--bg-header); }
         .header-actions button.btn-primary { background-color: var(--accent); border-color: var(--accent); }
@@ -173,31 +171,28 @@
         #floating-3d-content { padding: 0; flex: 1; overflow: auto; background: var(--canvas-bg); display: flex; justify-content: center; align-items: center; }
         #floating-3d-img { max-width: 100%; max-height: 100%; object-fit: contain; }
     </style>
+    <script defer src="/account-menu.js"></script>
 </head>
 <body>
 <!-- Release V1.2 officielle — base V1.1.5 stabilisée, éditeur CAO autonome activé. -->
 
-    <header>
-        <div class="header-title">
-            <h1>COUPE AVEREO RENO PRO <span style="font-size:0.75rem; font-weight:400; color:#bdc3c7;">V1.2 officielle</span></h1>
-            <p>V1.2 officielle — CAO autonome, coupe éditable, export prêt O2switch</p>
-        </div>
+    <nav class="editor-toolbar" aria-label="Outils du projet de coupe">
         <div class="header-actions">
             <div class="btn-group">
                 <button onclick="app.undo()" title="Annuler l'action précédente (Ctrl+Z)"><i class="fas fa-undo"></i></button>
                 <button onclick="app.redo()" title="Refaire l'action annulée (Ctrl+Y)"><i class="fas fa-redo"></i></button>
             </div>
-            <button onclick="app.saveProject()"><i class="fas fa-save"></i> Sauvegarder</button>
+            <button data-avereo-save="local" onclick="app.saveProject()"><i class="fas fa-save"></i> Sauvegarder</button>
             <input type="file" id="load-project-input" accept=".json" style="display:none" onchange="app.loadProject(event)">
             <button onclick="document.getElementById('load-project-input').click()"><i class="fas fa-folder-open"></i> Charger</button>
-            <button onclick="app.saveProjectOnline()"><i class="fas fa-cloud-upload-alt"></i> Sauver en ligne</button>
+            <button data-avereo-save="online" onclick="app.saveProjectOnline()"><i class="fas fa-cloud-upload-alt"></i> Sauver en ligne</button>
             <button onclick="app.openProjectOnline()"><i class="fas fa-cloud-download-alt"></i> Ouvrir en ligne</button>
-            <button id="online-auth-btn" onclick="app.handleOnlineAuthClick()" title="Connexion utilisateur AVEREO"><i class="fas fa-user-circle"></i> Connexion AVEREO</button>
+            <button onclick="app.deleteProjectOnline()" title="Supprimer un projet enregistré en ligne"><i class="fas fa-trash"></i> Supprimer en ligne</button>
             <button onclick="app.resetProject()"><i class="fas fa-trash-alt"></i> Nouveau</button>
             <button onclick="app.openSectionEditorStandalone()" title="Ouvrir l'éditeur CAO sans ligne de coupe pour charger ou modifier une coupe existante"><i class="fas fa-drafting-compass"></i> Éditeur CAO</button>
             <button class="btn-primary" onclick="app.generateSection()"><i class="fas fa-building"></i> Générer la Coupe</button>
         </div>
-    </header>
+    </nav>
 
     <div id="app-container">
         <!-- LEFT PANEL : TOOLS & LAYERS -->
@@ -275,6 +270,10 @@
                 <ul class="item-list" id="cut-list"></ul>
 
             </div>
+            <avereo-account-menu id="coupe-account-menu" no-missions placement="sidebar" preferences-app="coupe" preferences-label="Coupe" preferences-fields="[{&quot;key&quot;: &quot;grid&quot;, &quot;label&quot;: &quot;Afficher la grille de l’éditeur de coupe&quot;, &quot;type&quot;: &quot;checkbox&quot;, &quot;default&quot;: true}, {&quot;key&quot;: &quot;snap&quot;, &quot;label&quot;: &quot;Activer l’aimantation sur 5 cm&quot;, &quot;type&quot;: &quot;checkbox&quot;, &quot;default&quot;: true}]">
+                <button slot="items" type="button" onclick="app.openProjectOnline()">Mes projets</button>
+                <button slot="logout" id="online-auth-btn" type="button" onclick="app.handleOnlineAuthClick()">Connexion AVEREO</button>
+            </avereo-account-menu>
         </aside>
 
         <!-- MAIN WORKSPACE : CANVAS -->
@@ -764,11 +763,8 @@
     </div>
 
     <script>
-        if (typeof pdfjsLib !== 'undefined') {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + pdfjsLib.version + '/pdf.worker.min.js';
-        } else {
-            console.error('PDF.js non chargé : vérifiez la connexion Internet ou installez les dépendances localement.');
-        }
+        // PDF.js (module ES) : chargé à la demande par loadPdf. Ne pas descendre sous 4.2.67 (CVE-2024-4367).
+        const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/';
 
         const appState = {
             projectInfo: { name: "", address: "", sources: "" },
@@ -1474,7 +1470,7 @@
 
                 if (this.authConfig?.mode === 'connect_gateway') {
                     const label = this.currentUser?.name || this.currentUser?.id || 'Compte CONNECT';
-                    btn.innerHTML = `<i class="fas fa-user-check"></i> ${this.escapeHTML(label)}`;
+                    btn.textContent = 'Se déconnecter';
                     btn.title = 'Se deconnecter et revenir a AVEREO CONNECT';
                     return;
                 }
@@ -1482,7 +1478,7 @@
                 if (this.authConfig?.mode === 'drupal_oauth') {
                     if (this.currentUser) {
                         const label = this.currentUser.name || this.currentUser.email || 'Connecté';
-                        btn.innerHTML = `<i class="fas fa-user-check"></i> ${this.escapeHTML(label)}`;
+                        btn.textContent = 'Se déconnecter';
                         btn.title = 'Déconnecter le compte AVEREO';
                     } else {
                         btn.innerHTML = '<i class="fas fa-user-circle"></i> Connexion AVEREO';
@@ -1741,30 +1737,68 @@
                 }
             },
 
+            // Liste les projets en ligne et fait choisir par numéro ou identifiant ; null si rien à choisir.
+            async pickOnlineProject(question) {
+                const data = await this.apiRequest('/projects.php?limit=50', { method: 'GET' });
+                const projects = data.projects || [];
+                if (!projects.length) {
+                    this.notify("Aucun projet en ligne.", "info");
+                    return null;
+                }
+
+                const list = projects.map((project, index) => {
+                    const name = project.name || "Projet sans nom";
+                    const date = project.updatedAt || "";
+                    return `${index + 1}. ${name} — ${date}`;
+                }).join('\n');
+
+                const answer = window.prompt(`${question} :\n\n${list}\n\nSaisissez un numéro ou un identifiant projet.`);
+                if (!answer) return null;
+
+                const index = Number(answer) - 1;
+                const selected = Number.isInteger(index) && projects[index] ? projects[index] : projects.find(project => project.id === answer.trim());
+                if (!selected) {
+                    this.notify("Projet en ligne introuvable.", "error");
+                    return null;
+                }
+                return selected;
+            },
+
+            // Supprime la copie en ligne seulement : le fichier enregistré avec « Sauvegarder » n'est pas touché.
+            async deleteProjectOnline() {
+                try {
+                    const selected = await this.pickOnlineProject("Projet à supprimer en ligne");
+                    if (!selected) return;
+                    const name = selected.name || "Projet sans nom";
+                    this.showModal({
+                        title: "Supprimer en ligne",
+                        message: `Supprimer définitivement « ${name} » en ligne ? Cette action ne peut pas être annulée. Les fichiers déjà enregistrés sur votre appareil ne sont pas touchés.`,
+                        type: "confirm",
+                        callback: async (confirmed) => {
+                            if (!confirmed) return;
+                            try {
+                                const result = await this.apiRequest(`/projects.php?id=${encodeURIComponent(selected.id)}`, { method: 'DELETE' });
+                                if (result.deleted !== true) {
+                                    this.notify("Ce projet n'existe plus en ligne ou ne vous appartient pas : rien n'a été supprimé.", "error", 7000);
+                                    return;
+                                }
+                                // Un projet encore ouvert sous cet identifiant serait recréé au prochain « Sauver en ligne ».
+                                if (appState.onlineProjectId === selected.id) appState.onlineProjectId = null;
+                                this.notify(`Projet « ${name} » supprimé en ligne ✓`, "success", 5000);
+                            } catch (err) {
+                                this.notify("Suppression en ligne impossible : " + err.message, "error", 7000);
+                            }
+                        },
+                    });
+                } catch (err) {
+                    this.notify("Suppression en ligne impossible : " + err.message, "error", 7000);
+                }
+            },
+
             async openProjectOnline() {
                 try {
-                    const data = await this.apiRequest('/projects.php?limit=50', { method: 'GET' });
-                    const projects = data.projects || [];
-                    if (!projects.length) {
-                        this.notify("Aucun projet en ligne.", "info");
-                        return;
-                    }
-
-                    const list = projects.map((project, index) => {
-                        const name = project.name || "Projet sans nom";
-                        const date = project.updatedAt || "";
-                        return `${index + 1}. ${name} — ${date}`;
-                    }).join('\n');
-
-                    const answer = window.prompt(`Projet à charger :\n\n${list}\n\nSaisissez un numéro ou un identifiant projet.`);
-                    if (!answer) return;
-
-                    const index = Number(answer) - 1;
-                    const selected = Number.isInteger(index) && projects[index] ? projects[index] : projects.find(project => project.id === answer.trim());
-                    if (!selected) {
-                        this.notify("Projet en ligne introuvable.", "error");
-                        return;
-                    }
+                    const selected = await this.pickOnlineProject("Projet à charger");
+                    if (!selected) return;
 
                     const projectData = await this.apiRequest(`/projects.php?id=${encodeURIComponent(selected.id)}`, { method: 'GET' });
                     this.applyProjectData(projectData.project.payload, "Projet en ligne chargé ✓", selected.id);
@@ -2591,7 +2625,12 @@
             },
 
             async loadPdf(file, fileName, targetLevelId = appState.activeLevelId) {
-                if (typeof pdfjsLib === 'undefined') {
+                let pdfjsLib;
+                try {
+                    pdfjsLib = await import(PDFJS_URL + 'pdf.min.mjs');
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_URL + 'pdf.worker.min.mjs';
+                } catch (err) {
+                    console.error(err);
                     this.notify("PDF.js n'est pas chargé : import PDF impossible.", "error");
                     return;
                 }
@@ -2600,7 +2639,7 @@
                 reader.onerror = () => this.notify("Erreur de lecture du fichier PDF.", "error");
                 reader.onload = async (e) => {
                     try {
-                        const pdf = await pdfjsLib.getDocument(new Uint8Array(e.target.result)).promise;
+                        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(e.target.result), isEvalSupported: false }).promise;
                         let pageNumber = 1;
                         if (pdf.numPages > 1) {
                             const res = await this.asyncPromptModal({
@@ -5979,6 +6018,18 @@
             }
         };
 
+        /* AVEREO Coupe preferences begin */
+        function applyCoupePreferences() {
+            const values = document.getElementById('coupe-account-menu').settings;
+            document.getElementById('cad-grid-toggle').checked = values.grid;
+            document.getElementById('cad-snap-toggle').checked = values.snap;
+            app.toggleGrid();
+        }
+        document.addEventListener('avereo-preferences-change', event => {
+            if (event.detail.app === 'coupe') applyCoupePreferences();
+        });
+        window.addEventListener('load', () => customElements.whenDefined('avereo-account-menu').then(applyCoupePreferences));
+        /* AVEREO Coupe preferences end */
         window.onload = () => app.init();
     </script>
 </body>

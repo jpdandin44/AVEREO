@@ -1,0 +1,178 @@
+{
+  "protocol": "developpement-github-cockpit",
+  "version": "git",
+  "iterationId": "projet-import-prive-20261105",
+  "project": "avereo-app-projet",
+  "owner": "jpdandin",
+  "kind": "outillage",
+  "stage": "preproduction",
+  "status": "private_import_verified",
+  "objective": "Préparer l’intégration d’un planning privé dans un projet indépendant, sur la base Mon espace, sans publication des données.",
+  "candidate": {
+    "sourceSha": "203641a6ea6293a01a8ea11e5df08c2246c30014",
+    "artifactSha256": "a1c6c058db3e64d768354744cb4a5a6cf278049a688057c9875124b7906ae032",
+    "artifactPath": "workflows/preparer-import-prive.mjs",
+    "note": "Empreinte de l’outil générique ; le paquet nominatif reste hors dépôt. Les commits suivants ne changent que les preuves documentaires."
+  },
+  "targets": {
+    "preproduction": {
+      "id": "https://projet-preprod.avereo.fr",
+      "ready": true,
+      "isolated": true,
+      "empty": false,
+      "evidence": "Compte propriétaire : un projet avant import ; interface Mon espace disponible. Sauvegarde privée et restauration sur copie vérifiées via cPanel.",
+      "observedAt": "2026-11-05T21:05:22.292380+00:00"
+    },
+    "production": {
+      "id": null,
+      "ready": false,
+      "evidence": null,
+      "observedAt": null
+    }
+  },
+  "github": {
+    "repository": "jpdandin44/AVEREO",
+    "prUrl": "https://github.com/jpdandin44/AVEREO/pull/109",
+    "acceptedSourceSha": null,
+    "acceptedArtifactSha256": null,
+    "humanAcceptanceVerified": false,
+    "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/42099159966",
+    "observedAt": "2026-11-05T21:05:22.292380+00:00",
+    "branch": "feat/projet-import-prive-20261105",
+    "base": "main",
+    "baseSha": "a1fd69134cbc9076217053cc3c7cc17f8982c480",
+    "dependsOn": [
+      "https://github.com/jpdandin44/AVEREO/pull/107",
+      "https://github.com/jpdandin44/AVEREO/pull/108"
+    ],
+    "headSha": "203641a6ea6293a01a8ea11e5df08c2246c30014",
+    "mergeable": true,
+    "draft": false,
+    "merged": true,
+    "mergeCommitSha": "3636f590db863d30cd29ba14c23d8a6de8305a69"
+  },
+  "checks": [
+    {
+      "kind": "local",
+      "status": "passed",
+      "sourceSha": "203641a6ea6293a01a8ea11e5df08c2246c30014",
+      "artifactSha256": "a1c6c058db3e64d768354744cb4a5a6cf278049a688057c9875124b7906ae032",
+      "target": "182 tests Node, 59 contrôles HTTP fictifs, build et 20 fichiers de livraison",
+      "evidence": "data/import-prive-checks.json",
+      "observedAt": "2026-11-05T20:01:24.044290+00:00"
+    },
+    {
+      "kind": "documentation",
+      "status": "passed",
+      "sourceSha": "203641a6ea6293a01a8ea11e5df08c2246c30014",
+      "artifactSha256": "a1c6c058db3e64d768354744cb4a5a6cf278049a688057c9875124b7906ae032",
+      "target": "Socle des deux racines, 11 documents et 104 liens locaux",
+      "evidence": "data/import-prive-checks.json",
+      "observedAt": "2026-11-05T20:01:24.044290+00:00"
+    },
+    {
+      "kind": "ci",
+      "status": "passed",
+      "sourceSha": "203641a6ea6293a01a8ea11e5df08c2246c30014",
+      "artifactSha256": "a1c6c058db3e64d768354744cb4a5a6cf278049a688057c9875124b7906ae032",
+      "target": "GitHub Actions : huit jobs, candidat technique",
+      "evidence": "https://github.com/jpdandin44/AVEREO/actions/runs/42099159966",
+      "observedAt": "2026-11-05T20:01:24.044290+00:00"
+    }
+  ],
+  "approvals": [
+    {
+      "scope": "preproduction",
+      "status": "approved",
+      "sourceSha": "203641a6ea6293a01a8ea11e5df08c2246c30014",
+      "artifactSha256": "a1c6c058db3e64d768354744cb4a5a6cf278049a688057c9875124b7906ae032",
+      "target": "https://projet-preprod.avereo.fr",
+      "actor": "jpdandin",
+      "source": "user_chat",
+      "recordedAt": "2026-11-05T21:05:22.292380+00:00",
+      "evidence": "Demande directe : OK la PR#108 est mergée, peut-on faire l’import pour la suite ? Contexte : fichier privé préparé, nouveau projet indépendant en préproduction.",
+      "privatePayloadSha256": "a0566bd0265e9638a9ff12cdb170626a9ca2c172a2e125da4dd9cb8044e0c7f3"
+    }
+  ],
+  "backups": [
+    {
+      "target": "https://projet-preprod.avereo.fr",
+      "id": "projet-import-20261105-2207",
+      "status": "verified",
+      "restoreStatus": "passed",
+      "evidence": "Copie privée des fichiers JSON, seconde copie restore relue par planning_read et planning_validate ; empreintes identiques. Révision courante 5.",
+      "observedAt": "2026-11-05T21:05:22.292380+00:00"
+    }
+  ],
+  "rollback": {
+    "status": "not_tested",
+    "target": null,
+    "artifactSha256": null,
+    "evidence": null,
+    "observedAt": null
+  },
+  "delivery": {
+    "status": "not_delivered",
+    "sourceSha": null,
+    "artifactSha256": null,
+    "target": null,
+    "evidence": null,
+    "observedAt": null
+  },
+  "blockers": [],
+  "nextAction": "Utiliser le nouveau planning privé ; la correction du menu de compte est suivie séparément.",
+  "nextIteration": [
+    "Après import autorisé : vérifier rechargement, export complet et planning courant inchangé."
+  ],
+  "budget": {
+    "limit": null,
+    "unit": null,
+    "observedUsage": null,
+    "observedAt": null
+  },
+  "phases": [
+    "Cadrage",
+    "Développement local",
+    "Préproduction",
+    "Mise en production"
+  ],
+  "phaseStates": [
+    {
+      "phase": "Cadrage",
+      "status": "validée",
+      "evidence": "Périmètre confirmé par demande directe."
+    },
+    {
+      "phase": "Développement local",
+      "status": "validée",
+      "evidence": "PR #109 fusionnée et checklist humaine cochée."
+    },
+    {
+      "phase": "Préproduction",
+      "status": "à valider",
+      "evidence": "Import réel et contrôles réussis ; revue métier utilisateur distincte."
+    },
+    {
+      "phase": "Mise en production",
+      "status": "bloquée",
+      "reason": "Aucune demande de production."
+    }
+  ],
+  "dataImport": {
+    "status": "imported_verified",
+    "target": "https://projet-preprod.avereo.fr",
+    "savedAt": "2026-11-05T21:06:13Z",
+    "revision": 1,
+    "taskCount": 45,
+    "newProjectsCreated": 1,
+    "canonicalSha256": "4cf4ecef3344cf17f6baebaec18537d01307ed3e851c20b2e859369cb0deb9c2",
+    "sourceSha256": "a0566bd0265e9638a9ff12cdb170626a9ca2c172a2e125da4dd9cb8044e0c7f3",
+    "fullContentIdentical": true,
+    "principalRevision": 5,
+    "principalByteIdentical": true,
+    "browserReloadVerified": true,
+    "evidence": "Reçu privé import-receipt.json dans la sauvegarde projet-import-20261105-2207 ; deux projets visibles après rechargement.",
+    "observedAt": "2026-11-05T21:11:01.808410+00:00",
+    "limitation": "Téléchargement navigateur non obtenu dans le navigateur intégré ; comparaison intégrale par JSON canonique du document serveur et contrôle des octets du principal. Première tentative réseau en échec, catalogue relu avant une seule reprise réussie."
+  }
+}

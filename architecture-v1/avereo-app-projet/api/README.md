@@ -5,7 +5,7 @@ title: API et frontières de Projet
 status: active
 version: git
 created: 2026-09-19
-updated: 2026-09-24
+updated: 2026-11-19
 owner: jpdandin
 tags:
   - projet
@@ -13,6 +13,24 @@ tags:
 ---
 
 # API et frontières de Projet
+
+## Service V2 de sauvegarde privée
+
+Le lecteur Développements transporte aussi l'état facultatif signé du [publicateur GitHub privé](../docs/actualisation-automatique-privee.md). Il ne crée pas de route d'écriture : le bouton et la consultation restent en lecture seule, réservés au propriétaire exact/global. Un état absent ou invalide n'invalide pas la dernière publication lisible, mais ne permet pas d'attester une collecte automatique réussie.
+
+Le [contrat de planning privé](planning-prive.md) décrit les deux méthodes
+du nouvel endpoint PHP et leurs garanties. Le backend V1 statique est conservé
+dans l'historique ci-dessous ; la revue locale reste séparée.
+
+
+## Évolution demandée, sans API active
+
+Le besoin clients/projets et sauvegarde serveur est cadré dans
+[requirements.md](../requirements.md#projets-clients-et-enregistrement-serveur--besoin-demandé-non-implémenté).
+Aucun contrat de persistance ni endpoint n'est encore implémenté. Identité,
+droits par projet, validation et révisions doivent être définis avant une API
+métier. Le contrat de revue locale ci-dessous n'est pas réutilisable tel quel
+sur Internet : son identité est déclarative et son accès borné à la boucle locale.
 
 Le [contrat de revue locale](revue-locale.md) décrit les routes de lecture et
 d'écriture du serveur de développement sur le port 5190. Elles sont absentes

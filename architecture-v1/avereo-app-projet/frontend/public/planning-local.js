@@ -44,6 +44,13 @@ function applyProject(project) {
 function fillProjectSettings() {
     const fields = { 'project-name': 'name', 'project-start': 'startDate', 'project-target': 'targetDate', 'project-capacity': 'capacityPerWeek', 'project-mode': 'schedulingMode' };
     for (const [id, field] of Object.entries(fields)) document.getElementById(id).value = projectSettings[field] ?? '';
+    const periods = projectSettings.timelineMode === 'periods';
+    for (const id of ['project-start','project-target','project-capacity','project-mode']) {
+        const input=document.getElementById(id); input.disabled=periods; document.getElementById(id+'-field').hidden=periods;
+    }
+    document.getElementById('project-start').required=!periods;
+    document.getElementById('project-calendar-help').hidden=periods;
+
 }
 
 function persistProject(project, replacing = false) {
@@ -81,7 +88,7 @@ function commitProject(candidate, { replacing = false, message = 'Planning enreg
         if (replacing && (tasks.length || lastStoredRaw !== null) && !window.confirm('Remplacer le planning de cette session par le fichier sélectionné ? Exporte d’abord le JSON complet pour conserver les fiches et validations. Un CSV conserve les fiches actuelles uniquement pour les tâches de mêmes ID, nom et lot.')) return false;
         const saved = persistProject(normalized, replacing);
         applyProject(normalized);
-        showToast(saved ? message : 'Modification en mémoire — export JSON nécessaire', saved ? 'emerald' : 'amber');
+        showToast(window.ProjetOnline?.enabled ? 'Modification conservée — enregistrement en ligne en cours' : saved ? message : 'Modification en mémoire — export JSON nécessaire', saved ? 'emerald' : 'amber');
         return true;
     } catch (error) {
         window.alert(error.message);
@@ -96,8 +103,8 @@ function saveProjectSettings(event) {
     commitProject({
         ...currentProject(),
         name: document.getElementById('project-name').value.trim(),
-        startDate: document.getElementById('project-start').value,
-        targetDate: document.getElementById('project-target').value,
+        startDate: projectSettings.timelineMode === 'periods' ? null : document.getElementById('project-start').value,
+        targetDate: projectSettings.timelineMode === 'periods' ? null : document.getElementById('project-target').value,
         capacityPerWeek: Number(document.getElementById('project-capacity').value),
         schedulingMode: document.getElementById('project-mode').value,
     });
@@ -120,6 +127,7 @@ function exportProject() {
 }
 
 function exportCsv() {
+    if (projectSettings.timelineMode === 'periods') { window.alert('Utilisez Exporter le projet JSON pour conserver les périodes et les fiches.'); return; }
     try { downloadFile('avereo-projet-taches.csv', ProjetPlanning.tasksToCsv(tasks), 'text/csv;charset=utf-8'); }
     catch (error) { window.alert(error.message); }
 }
@@ -146,7 +154,7 @@ async function readImport(file) {
     if (!rows.length) throw new Error('Le fichier ne contient aucune tâche.');
     const importedTasks = ProjetPlanning.mapRows(rows).map(task => {
         const existing = tasks.find(current => current.id === task.id && current.name === task.name && current.lot === task.lot);
-        return existing ? { ...task, description: existing.description, checklist: existing.checklist, risks: existing.risks } : task;
+        return existing ? { ...(existing.subject ? { subject: existing.subject } : {}), ...(existing.priority ? { priority: existing.priority } : {}), ...task, description: existing.description, checklist: existing.checklist, risks: existing.risks } : task;
     });
     return { ...currentProject(), tasks: importedTasks };
 }

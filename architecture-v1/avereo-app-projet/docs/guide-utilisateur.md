@@ -5,12 +5,115 @@ title: Guide utilisateur de l'outil de suivi AVEREO Projet
 status: active
 version: git
 created: 2026-09-24
-updated: 2026-09-25
+updated: 2026-11-06
 owner: jpdandin
 tags: [projet, suivi, guide, local]
 ---
 
 # Guide utilisateur de l'outil de suivi AVEREO Projet
+
+## Version en préproduction après #114
+
+L’interface simplifiée est disponible sur Projet préproduction depuis le 6 novembre 2026. Recharger les anciens onglets avant utilisation. Une réserve concerne le menu Projet et fichiers dans certaines fenêtres intermédiaires : s’il déborde à gauche, élargir la fenêtre en attendant son correctif. Les données des deux projets sont conservées ; la validation humaine de cette version hébergée reste distincte de son installation.
+
+
+## Interface simple — nouveau candidat local
+
+Ces commandes appartiennent au candidat local du 6 novembre, pas encore à la préproduction #112.
+
+- **Résultats attendus** : cocher chaque résultat puis **Enregistrer**. Toutes les cases cochées affichent « Section validée » ; cela ne change ni le statut de la tâche ni son avancement. Une section vide n’est pas validée. Ajouter un résultat avec le champ dédié ; ouvrir **Action et détails** pour lire les sources ou modifier le texte.
+- Dans **Mon espace → Préférences**, **Vérification complémentaire des résultats** révèle preuve, vérificateur et confirmation. Toutes les vérifications donnent « Section vérifiée ». Désactiver cette option conserve les informations ; modifier un résultat vérifié impose une nouvelle vérification.
+- **Afficher « Ne pas démarrer avant »** révèle la saisie dans les paramètres de la fiche. Les dates existantes continuent à contraindre le calendrier ; un repère les signale si le champ est masqué. Les deux options avancées sont désactivées par défaut.
+- La recherche porte sur titre et description, sans distinction d’accents ou de casse. Sujet, statut et priorité se combinent ; retirer une pastille ou effacer les filtres retrouve la vue complète. Le calcul et les dépendances conservent toutes les tâches.
+- **Affichage** révèle durée, début et flèches de dépendance, ainsi que repli/dépli, annulation du déplacement et réinitialisation des colonnes. Les largeurs restent réglables. La densité Confortable/Compacte se règle dans les préférences.
+- **Jours / Semaines / Mois / Années**, **Aujourd’hui**, **Aller au** et **Adapter au projet** changent uniquement la vue. En Mois/Années, cliquer une barre ouvre la fiche ; cliquer une synthèse zoome. Revenir en Jours/Semaines pour déplacer les dates. Une date hors du projet est signalée sans étendre le planning.
+- Sur petit écran, faire défiler horizontalement la barre de commandes et le planning pour accéder au calendrier ; la fiche occupe toute la largeur et garde ses boutons de sauvegarde accessibles.
+
+En ligne, les préférences suivent le compte ; en mode local, elles restent dans ce navigateur. La fermeture d’une fiche modifiée ou de l’onglet demande de confirmer l’abandon. Les erreurs d’enregistrement restent visibles hors des menus. Les paramètres, copies de récupération et fichiers sont accessibles à la demande.
+
+
+## Filtrer les sujets et lire les intitulés — candidat du 6 novembre 2026
+
+Dans **Planning & Gantt**, choisir **Sujet** (Emploi, AVEREO, TC Longages, Transversal ou un sujet personnalisé) et éventuellement **Priorité**. **Effacer les filtres** retrouve toutes les actions. Le compteur indique la partie affichée ; les dates restent celles du planning complet, même lorsqu’un prédécesseur est masqué.
+
+Une ligne ambrée et **★ Haute** signalent une priorité haute. Un **?** indique une proposition : ouvrir la tâche, renseigner **Sujet** et **Priorité métier**, puis enregistrer pour la confirmer ou la corriger. Laisser les champs vides conserve le classement proposé sans l’enregistrer. Le classement n’est pas une validation de l’ordre des travaux.
+
+Glisser les séparateurs des en-têtes pour élargir les colonnes, ou la séparation bleue avec le calendrier pour agrandir la zone des tâches. Au clavier : Tab jusqu’au séparateur, flèches gauche/droite ; Début/Fin atteignent les limites. Échap annule le glissement en cours. **Réinitialiser les colonnes** restaure les largeurs initiales. Elles sont conservées dans ce navigateur ; les filtres sont temporaires.
+
+Le titre complet apparaît au survol ; cliquer sur son bouton ouvre la description et les actions. Pour réordonner ou déplacer un lot entier, effacer d’abord les filtres. Recharger les anciens onglets avant d’utiliser les nouveaux champs. Ce candidat est installé et vérifié en préproduction depuis le 6 novembre ; les filtres et colonnes ont ensuite été validés par le responsable, puis la PR #112 fusionnée.
+
+
+## Retrouver ses projets depuis le compte
+
+À l’arrivée sur Projet, **Mon espace** présente les projets enregistrés en ligne.
+On peut y revenir par **Mes projets**. Dans le candidat du menu de compte, le bloc **Mon espace** en bas à gauche ouvre un menu au-dessus : Mes projets, Préférences, Mon compte et **Se déconnecter**. Échap ou un clic extérieur le referme. Le bouton flottant de déconnexion disparaît ; les boutons des formulaires restent dégagés. La déconnexion n’est proposée que lorsque le service en ligne est actif.
+
+1. **Ouvrir** reprend le Gantt choisi et ses dernières données en ligne.
+2. **Nouveau projet** demande un nom, une date de début et une référence client
+   facultative. Il crée un dossier vide indépendant.
+3. **Importer un projet** accepte une sauvegarde JSON complète et crée un nouveau
+   dossier. Le bouton **Importer un planning** dans un Gantt remplace le contenu
+   de ce projet après confirmation ; ce sont deux actions différentes.
+4. **Client / référence** modifie le repère de classement. Pour renommer le projet,
+   l’ouvrir puis modifier son nom et appliquer les paramètres.
+5. **Archiver** conserve le dossier dans Archives ; **Restaurer** le rend à nouveau
+   actif. Aucune suppression définitive n’est proposée.
+6. **Préférences** mémorise jours/semaines et le repli des lots à l’ouverture.
+7. **Mon compte** ouvre CONNECT pour consulter le profil et les accès. Un
+   administrateur peut ensuite utiliser **Gérer les comptes** dans CONNECT.
+
+Si une sauvegarde échoue, le projet reste en attente dans ce navigateur et la
+bascule vers un autre est refusée. Revenir au Gantt, exporter le JSON de secours,
+puis réessayer ou charger explicitement la version en ligne. Une confirmation
+serveur datée reste le signe d’un enregistrement réussi. Le planning déjà présent
+est conservé comme un seul dossier ; ses lots ne sont pas des projets séparés.
+
+Limite actuelle : 100 projets, archives comprises ; un seul propriétaire autorisé.
+Les réglages et projets en ligne sont disponibles sur la préproduction configurée.
+Le mode Vite local conserve son fonctionnement V1.
+
+
+## Planning privé en ligne
+
+Ouvrir Projet depuis AVEREO CONNECT avec le compte propriétaire. La mention
+**Espace privé** et l'état sous l'en-tête indiquent la source et la sauvegarde.
+Après une modification, attendre **Enregistré en ligne**, avec sa date et sa version.
+Un autre navigateur retrouve cette version en ouvrant Projet avec le même compte.
+
+Au premier démarrage sans planning serveur, importer le JSON complet ou utiliser
+**Enregistrer en ligne / Réessayer** pour reprendre le planning affiché. L'ancien
+brouillon du navigateur reste exportable par **Ancien brouillon de ce navigateur**.
+La sauvegarde personnelle ne figure jamais dans les fichiers publics du site.
+
+En cas de panne, la copie locale reste en attente. Réessayer après reconnexion.
+Si une autre session a enregistré une version plus récente, exporter le JSON
+du travail local avant de choisir **Charger la version en ligne**. Ce bouton
+télécharge une copie du brouillon en attente avant remplacement. Il n'existe
+pas de fusion automatique des modifications concurrentes.
+
+**Copie précédente en ligne** télécharge le JSON de la sauvegarde antérieure.
+Pour la restaurer, importer ce JSON : la restauration devient une nouvelle version.
+Exporter régulièrement le JSON vers une sauvegarde indépendante.
+Si Chrome affiche encore « Pilotage de Chantier / Mode Local », recharger avec
+Ctrl + Maj + R après avoir conservé les éventuelles saisies en cours.
+
+
+## Planning enrichi et préproduction — 28 octobre 2026
+
+Dans Planning, cliquer un cartouche pour replier/déplier ses tâches. Sa synthèse
+reste visible. Le trait rouge daté marque aujourd'hui. Glisser une barre/losange
+ou la synthèse d'un projet pour proposer de nouvelles dates ; utiliser les
+poignées ⠿ pour réordonner les projets ou les sujets dans leur projet.
+Lire les impacts des dépendances avant **Appliquer le déplacement** ; **Annuler**
+ou Échap abandonne la proposition. Le dernier déplacement est annulable pendant
+la session, hors autre modification. Un différé reste En attente.
+
+La version hébergée du planning n'héberge pas les revues sur disque. À la première
+ouverture de [Projet préproduction](https://projet-preprod.avereo.fr/), passer par
+CONNECT avec son accès habituel puis importer le JSON exporté depuis le navigateur local.
+Avant remplacement, exporter tout brouillon déjà présent sur cette nouvelle origine.
+Chaque navigateur/profil possède son brouillon ; exporter régulièrement le JSON
+complet. Un changement d'adresse ne transporte pas automatiquement les données.
 
 ## À quoi sert l'outil ?
 
