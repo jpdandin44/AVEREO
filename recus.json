@@ -23,11 +23,11 @@
     "rapportPreproduction": {
       "application": "rapport",
       "cible": "preproduction",
-      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
-      "artifactSha256": "131365cbccb35d2c8153cc47dddeaf2d0df077910133f1b791eaeeb4ca42bf0b",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51769127171",
-      "observedAt": "2026-12-25T11:35:01Z",
-      "version": "1.0.0"
+      "sourceSha": "06448b8b35149f8110dddbe5b0460bca89678e5d",
+      "artifactSha256": "0405736e677a3ac4c90a3a754606adad828e0d94cf9584fb29f73118a3e5fd3e",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/52798724825",
+      "observedAt": "2026-12-30T17:08:57Z",
+      "version": "1.2.0"
     },
     "passeportImmoPreproduction": {
       "application": "passeport-immo",
