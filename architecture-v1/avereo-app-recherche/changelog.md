@@ -5,12 +5,16 @@ title: Historique
 status: active
 version: git
 created: 2026-11-06
-updated: 2026-12-10
+updated: 2026-12-30
 owner: jpdandin
 tags: [avereo, interface, fonctions-communes]
 ---
 
 # Historique
+
+## 30 décembre 2026 — Formations (1.1.0, candidat)
+
+Onglet « Formations » : recherche dans la base de Collector, sources filtrées par organisation CONNECT, documents ouverts par le serveur. Aucune livraison hébergée.
 
 ## 2026-12-10 — Identité de société après immatriculation (2.0.1)
 

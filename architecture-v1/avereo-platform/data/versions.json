@@ -1,11 +1,11 @@
 {
-  "connect": "1.0.0",
+  "connect": "1.1.0",
   "coupe": "1.0.0",
   "drone": "1.0.0",
   "passeport-immo": "1.0.0",
   "projet": "1.0.0",
   "rapport": "1.1.0",
-  "recherche": "1.0.0",
+  "recherche": "1.1.0",
   "saisie-unique": "1.0.0",
   "thermo": "1.0.0",
   "vision": "1.0.0"

@@ -76,6 +76,25 @@ class ContentTest(SendTestCase):
         for word in (b'capillaires', b'salpetre', b'module-1', b'video.example.org'):
             self.assertNotIn(word, text)
 
+    def test_access_date_stays_on_the_computer(self):
+        self.index_and_collect()
+        page = next(self.data.rglob('PAGES/*.html'))
+        mention = 'Cette formation est accessible jusqu’au <strong>1er Juin 2031 à 08h05</strong>'
+        page.write_text(page.read_text(encoding='utf-8').replace('</body>', f'<p>{mention}</p></body>'), encoding='utf-8')
+        conn = sqlite3.connect(indexer.db_path(self.data))
+        with conn:
+            conn.execute("UPDATE passages SET text = 'Cette formation est accessible jusqu''au 01 Juin 2031 à 08h05' "
+                         "|| char(10) || text")
+        conn.close()
+        files, sums, summary = self.prepare()
+        self.assertEqual(summary['pages sans la date d’accès'], 1)
+        self.assertNotIn(b'2031', files['index.sqlite'].read_bytes())
+        for name, path in files.items():
+            if name.endswith('.html'):
+                self.assertNotIn('accessible jusqu', path.read_text(encoding='utf-8'))
+            self.assertEqual(sums[name], envoyer_site._digest(path))
+        self.assertIn('2031', page.read_text(encoding='utf-8'))
+
     def test_windows_paths_become_relative(self):
         self.assertEqual(envoyer_site._relative('C:\\GED\\02_SITES\\PAGES\\00001_v1.html'), 'PAGES/00001_v1.html')
 

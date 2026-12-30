@@ -78,6 +78,7 @@ case "$application" in
     php "$A/avereo-platform/tests/connect-gate.php"
     fichiers=(index.html index.php .htaccess connect/entry.php connect/gate.php connect/logout.php)
     if [ "$application" = projet ]; then fichiers+=(legacy-app.html api/planning.php api/workspace.php); fi
+    if [ "$application" = recherche ]; then fichiers+=(api/index.php api/lib.php); fi
     for f in "${fichiers[@]}"; do
       test -s "$front/dist/$f" || { echo "Construction $application incomplète : $f" >&2; exit 1; }
     done
