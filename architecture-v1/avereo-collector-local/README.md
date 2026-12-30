@@ -60,23 +60,29 @@ Le module affiché est tiré du premier sous-dossier de la source.
 collecter_site.cmd 5
 ```
 
-- Les réglages du site sont dans `sites.json`, dans le dossier des données (modèle : `sites.exemple.json`) : `dossier` de rangement, `chemin` à lire, serveurs de `fichiers` autorisés et `paramètres` d'adresse qui désignent une leçon. Ils ne sont jamais versionnés.
+- Les réglages du site sont dans `sites.json`, dans le dossier des données (modèle : `sites.exemple.json`) : `dossier` de rangement, `chemins` à lire (tout autre est écarté : aide, statistiques, documents personnels…), `téléchargements` (chemins qui livrent un fichier), serveurs de `fichiers` autorisés et `paramètres` d'adresse qui désignent une leçon. Ils ne sont jamais versionnés.
 - La source doit être active dans la base (`sources.actif = 1`) et avoir une autorisation valide.
 - L'e-mail et le mot de passe sont demandés à l'écran. Sur accord, et seulement après une connexion réussie, ils sont gardés dans le coffre de Windows avec les noms à masquer. `collecter_site.cmd oublier` les efface. Un contrôle « êtes-vous humain » arrête la collecte.
 - Rythme : celui de la source pour les pages (2 par minute), 5 secondes entre deux fichiers ou images. `robots.txt` est respecté.
 - Les pages de compte, de messagerie, de quiz et les adresses à paramètres ne sont pas ouvertes, sauf celles qui désignent une leçon. Les vidéos sont signalées, pas téléchargées.
 - Les copies de pages sont nettoyées : sans scripts, menus, formulaires ni commentaires ; e-mails, téléphones et noms donnés sont masqués.
 - Un nouveau passage ne garde que les nouveautés et les changements. L'ancienne version d'un contenu reste sur le disque.
-- Arrêts : 2 Go pour le site, moins de 10 Go libres, 3 erreurs de suite, ou refus du site.
+- Arrêts : 2 Go pour le site, moins de 10 Go libres, 3 erreurs de suite, 10 pages introuvables de suite, ou refus du site.
 - Le bilan (`90_EXPORTS/bilan-collecte-*.json`) ne contient ni titre, ni texte, ni adresse de page.
 
 ## Copie en ligne d'un site collecté
 
-`envoyer_site.cmd` prépare une archive dans `90_EXPORTS/ENVOIS`, sans rien envoyer. `envoyer_site.cmd <alias SSH>` l'envoie ensuite, après confirmation, dans `~/private/collector-preprod` : dossier privé, hors des dossiers publiés.
+`envoyer_site.cmd` montre ce qui serait envoyé, sans rien envoyer. `envoyer_site.cmd <alias SSH>` envoie les nouveautés, après confirmation, dans `~/private/collector-preprod` : dossier privé, hors des dossiers publiés.
 
 - La base envoyée est neuve et ne contient que la source du site : ni les autres formations, ni les chemins du poste.
-- L'empreinte de l'archive et celle de chaque fichier sont contrôlées sur le serveur avant de basculer le lien `actuel`. Les versions précédentes restent en place.
+- Restent sur le poste : les documents déjà présents en local (doublons) et les chemins `non envoyés` de `sites.json`, avec les fichiers, images et liens trouvés sur leurs pages.
+- Sur le serveur, chaque fichier est gardé une seule fois, sous son empreinte, dans `objets/`. Une version (`versions/<date>/`) ne prend donc de la place que pour ses nouveautés.
+- Chaque lot et chaque version sont contrôlés par empreinte avant de basculer le lien `actuel`. Les versions précédentes restent en place. Un envoi interrompu reprend au lot suivant.
 - L'adresse du serveur et la clé restent dans la configuration SSH du poste, jamais dans ce dépôt public.
+
+## Sommaire d'un site collecté
+
+`sommaire_site.cmd` écrit `SOMMAIRE.html` dans le dossier du site : formations, modules, leçons, documents et images, avec un filtre. Il contient des titres de cours et ne doit jamais être versionné.
 
 ## Règles
 

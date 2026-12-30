@@ -9,6 +9,7 @@ import argparse
 import getpass
 import hashlib
 import json
+import mimetypes
 import re
 import shutil
 import sqlite3
@@ -38,6 +39,7 @@ MAX_FILE = 100 * 1024 ** 2
 MAX_PAGE = 10 * 1024 ** 2
 MIN_IMAGE_SIDE = 150            # en dessous : pictogramme ou logo
 MAX_ERRORS = 3                  # erreurs de suite avant arrêt
+MAX_MISSING = 10                # pages introuvables (404) de suite avant arrêt
 IMAGES = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg'}
 FILES = set(extract.KINDS) | {'.zip', '.doc', '.ppt', '.xls'}
 VIDEOS = {'.mp4', '.webm', '.mov', '.m4v', '.mp3', '.m4a'}
@@ -45,7 +47,7 @@ VIDEOS = {'.mp4', '.webm', '.mov', '.m4v', '.mp3', '.m4a'}
 FORBIDDEN = re.compile(r'(?<![a-z])(?:log-?out|d[ée]connexion|sign-?out|reset|delete|supprimer|terminer|termin[ée]e?|'
                        r'completed?|valider|validate|quiz|comment(?:s|er|aires?)?|unsubscribe|desinscription|profile?s?|'
                        r'accounts?|(?:mon-)?compte|messages?|messagerie|members?|membres?|communaut[ée]|community|'
-                       r'forums?|panier|cart|checkout|paiement)(?![a-z])', re.I)
+                       r'signaler|signalement|contact|forums?|panier|cart|checkout|paiement)(?![a-z])', re.I)
 
 
 class Stop(Exception):
@@ -60,8 +62,13 @@ def load_sites(data_dir):
     try:
         sites = json.loads(path.read_text(encoding='utf-8-sig'))
         for site in sites.values():
-            if not re.fullmatch(r'02_SITES/[A-Za-z0-9_-]+', site['dossier']) or not site['chemin'].startswith('/'):
+            if not re.fullmatch(r'02_SITES/[A-Za-z0-9_-]+', site['dossier']):
                 raise ValueError
+            for name in ('chemins', 'téléchargements'):
+                site[name] = tuple(site[name])
+                if not all(re.fullmatch(r'/.+/', prefix) for prefix in site[name]):
+                    raise ValueError
+            site['non envoyés'] = tuple(site.get('non envoyés', ()))
             site['fichiers'] = {host.lower() for host in site['fichiers']}
             site['paramètres'] = tuple(site['paramètres'])
     except (ValueError, KeyError, TypeError, AttributeError):
@@ -79,7 +86,7 @@ def pick_site(sites, code=None):
 
 
 class Limit(Exception):
-    """Fichier trop gros."""
+    """Fichier trop gros, vidéo ou son."""
 
 
 def _local(host):
@@ -90,7 +97,7 @@ def normalize(base, address):
     """Adresse absolue sans fragment, ou None si elle n'est pas une adresse web."""
     try:
         parts = urlsplit(urldefrag(urljoin(base, address.strip()))[0])
-        if parts.scheme not in ('http', 'https') or not parts.hostname:
+        if parts.scheme not in ('http', 'https') or not re.fullmatch(r'[a-z0-9.-]+', parts.hostname or ''):
             return None
         path = quote(parts.path or '/', safe="/%:@!$&'()*+,;=~-._")
         return urlunsplit((parts.scheme, parts.netloc.lower(), path, quote(parts.query, safe="=&%+:/?@!$'()*,;~-._"), ''))
@@ -171,6 +178,8 @@ class Client:
         limit = MAX_PAGE if kind == 'page' else MAX_FILE
         try:
             with self.opener.open(urllib.request.Request(url, data=body, headers=headers), timeout=60) as answer:
+                if kind == 'file' and answer.headers.get_content_maintype() in ('video', 'audio'):
+                    raise Limit()
                 content = answer.read(limit + 1)
                 if len(content) > limit:
                     raise Limit()
@@ -228,6 +237,19 @@ def login(client, url, email, password):
         raise Stop('Connexion non établie : e-mail ou mot de passe refusé, ou connexion par un autre moyen que le formulaire.')
 
 
+def file_name(url, headers, content):
+    """Nom d'un fichier : celui annoncé par le site, sinon celui de l'adresse ; l'extension est déduite au besoin."""
+    name = headers.get_filename() or urllib.request.unquote(urlsplit(url).path.rstrip('/').rsplit('/', 1)[-1])
+    try:
+        name = name.encode('latin-1').decode('utf-8')  # en-tête UTF-8 lu comme du latin-1
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        pass
+    name = re.split(r'[\\/]', name)[-1].strip()
+    if indexer.file_extension(name) in FILES:
+        return name
+    return name + (extract.sniff(content) or mimetypes.guess_extension(headers.get_content_type()) or '')
+
+
 def image_size(data, kind):
     """(largeur, hauteur) lue dans l'en-tête, ou (None, None)."""
     try:
@@ -279,7 +301,8 @@ class Collector:
     def __init__(self, conn, data_dir, source, grant, client, robots, mask, site, log=print):
         self.conn, self.source, self.grant, self.client = conn, source, grant, client
         self.robots, self.mask, self.log = robots, mask, log
-        self.scope, self.file_hosts, self.lesson = site['chemin'], site['fichiers'], site['paramètres']
+        self.scope, self.downloads = site['chemins'], site['téléchargements']
+        self.file_hosts, self.lesson = site['fichiers'], site['paramètres']
         self.host = urlsplit(source['url_base']).netloc.lower()
         self.data_dir, self.folder = data_dir, data_dir / site['dossier']
         self.used = sum(f.stat().st_size for f in self.folder.rglob('*') if f.is_file())
@@ -291,9 +314,11 @@ class Collector:
     def run(self, max_pages):
         base = normalize(self.source['url_base'], '')
         home = self._row(base, None, 'LEARNING_RESOURCE')
-        done, errors, queue = set(), 0, deque([home['id'], *self._to_read_again(home['id'])])
+        self._sort_known()
+        done, errors, missing, queue = set(), 0, 0, deque([home['id'], *self._to_read_again(home['id'])])
         reason = 'terminé'
         try:
+            self._waiting_files(base)
             while self.stats['pages vues'] < max_pages:
                 page_id = queue.popleft() if queue else self._next(done)
                 if page_id is None:
@@ -303,12 +328,15 @@ class Collector:
                 row = self.conn.execute('SELECT * FROM pages WHERE id = ?', (page_id,)).fetchone()
                 self.log(f'Page {self.stats["pages vues"] + 1}/{max_pages}…')
                 try:
-                    ok = self._page(row)
+                    result = self._page(row)
                 except (urllib.error.URLError, OSError, Limit) as error:
                     self._failed(row, None, type(error).__name__)
-                    ok = False
+                    result = 'erreur'
                 self.conn.commit()
-                errors = 0 if ok else errors + 1
+                errors = errors + 1 if result == 'erreur' else 0
+                missing = missing + 1 if result == 'introuvable' else 0
+                if missing >= MAX_MISSING:
+                    raise Stop(f'{MAX_MISSING} pages introuvables de suite : arrêt par prudence.')
                 if errors >= MAX_ERRORS:
                     raise Stop(f'{MAX_ERRORS} erreurs de suite : arrêt par prudence.')
             else:
@@ -319,6 +347,28 @@ class Collector:
             reason = 'arrêté par l’utilisateur'
         self.conn.commit()
         return reason
+
+    def _sort_known(self):
+        """Applique les chemins réglés aux adresses déjà connues : fichiers d'un côté, pages à écarter de l'autre."""
+        for row in self.conn.execute("SELECT id, url FROM pages WHERE source_id = ? AND type_unite = 'LEARNING_RESOURCE' "
+                                     "AND etat != 'SKIPPED'", (self.source['id'],)).fetchall():
+            path = urlsplit(row['url']).path
+            if path.startswith(self.downloads):
+                self.conn.execute("UPDATE pages SET type_unite = 'DOWNLOAD' WHERE id = ?", (row['id'],))
+            elif not path.startswith(self.scope) or FORBIDDEN.search(path):
+                self.conn.execute("UPDATE pages SET etat = 'SKIPPED' WHERE id = ?", (row['id'],))
+                self.stats['adresses connues écartées'] += 1
+        self.conn.commit()
+
+    def _waiting_files(self, base):
+        """Fichiers repérés lors d'un passage précédent et jamais reçus."""
+        rows = [row for row in self.conn.execute(
+            "SELECT * FROM pages WHERE source_id = ? AND type_unite = 'DOWNLOAD' AND vue_le IS NULL ORDER BY id",
+            (self.source['id'],)) if urlsplit(row['url']).path.startswith(self.downloads)]
+        for number, row in enumerate(rows, start=1):
+            self.log(f'Fichier en attente {number}/{len(rows)}…')
+            self._asset(row['url'], {'id': row['parent_id']}, base, self._file)
+            self.conn.commit()
 
     def _to_read_again(self, home):
         """Pages déjà lues, si les règles ont changé depuis : elles peuvent mener à des leçons ignorées jusque-là."""
@@ -390,14 +440,14 @@ class Collector:
 
     def _page(self, row):
         self.stats['pages vues'] += 1
-        errors = self.stats['erreurs'] + self.stats['disparus']
         answer = self._answer(row, row['url'], 'page')
         if answer is None:
-            return self.stats['erreurs'] + self.stats['disparus'] == errors
+            code = self.conn.execute('SELECT code_http FROM pages WHERE id = ?', (row['id'],)).fetchone()[0]
+            return 'lue' if code == 304 else 'introuvable' if code in (404, 410) else 'erreur'
         final, headers, content = answer
         if headers.get_content_type() not in ('text/html', 'application/xhtml+xml'):
             self._update(row, etat='REQUIRES_REVIEW', code_http=200)
-            return True
+            return 'lue'
         page = web_page.read(decode(headers, content), self.mask)
         if page.login_form:
             self._update(row, etat='REQUIRES_AUTH', code_http=200)
@@ -407,11 +457,13 @@ class Collector:
         digest = hashlib.sha256(page.text.encode('utf-8')).hexdigest()
         passages = extract._sections(page.paragraphs)
         self.stats['pages sans texte'] += 0 if passages else 1
-        doc_id = self._store(row, digest, page.html.encode('utf-8'), 'html', page.title or 'Page sans titre', 'Page web',
-                             passages, headers, len(passages), mark_duplicates=False)
+        module, lesson = web_page.lesson_titles(page.html)
+        doc_id = self._store(row, digest, page.html.encode('utf-8'), 'html', lesson or page.title or 'Page sans titre',
+                             'Page web', passages, headers, len(passages), mark_duplicates=False, page_title=page.title,
+                             module=' — '.join(filter(None, (page.title, module))) if module else '')
         self._links(row, final, page)
         self._images(row, final, page, doc_id)
-        return True
+        return 'lue'
 
     def _links(self, row, base, page):
         files = []
@@ -426,7 +478,8 @@ class Collector:
                 self.stats['adresses exclues'] += 1
             elif extension in VIDEOS:
                 page.videos.append(url)
-            elif extension in FILES and (on_site or parts.netloc in self.file_hosts):
+            elif (on_site and parts.path.startswith(self.downloads)) or (
+                    extension in FILES and (on_site or parts.netloc in self.file_hosts)):
                 files.append(url)
             elif not on_site:
                 self.hosts[parts.netloc] += 1
@@ -476,14 +529,21 @@ class Collector:
                 store(row, answer[1], answer[2])
         except Limit:
             self._update(row, etat='SKIPPED')
-            self.stats['fichiers trop gros'] += 1
+            self.stats['fichiers trop gros, vidéos ou sons'] += 1
         except (urllib.error.URLError, OSError) as error:
             self._failed(row, None, type(error).__name__)
 
     def _file(self, row, headers, content):
-        name = urlsplit(row['url']).path.rsplit('/', 1)[-1]
+        name = file_name(row['url'], headers, content)
         extension = indexer.file_extension(name)
-        if headers.get_content_type() in ('text/html', 'application/xhtml+xml'):
+        if headers.get_content_type() in IMAGES:
+            doc = self.conn.execute('SELECT id FROM documents WHERE page_id = ?', (row['parent_id'],)).fetchone()
+            if self.grant['illustrations']:
+                self._image(row, headers, content, self.mask(indexer.title_from(name)), doc['id'] if doc else None)
+            else:
+                self._update(row, etat='SKIPPED', code_http=200)
+            return
+        if extension not in FILES:
             self._update(row, etat='REQUIRES_REVIEW', code_http=200)
             self.stats['fichiers à vérifier'] += 1
             return
@@ -496,9 +556,12 @@ class Collector:
             except Exception as error:  # un document illisible est signalé, la collecte continue
                 self.stats['fichiers illisibles'] += 1
                 self.hosts[f'lecture : {type(error).__name__}'] += 1
-        title = self.mask(indexer.title_from(urllib.request.unquote(name)))
+        parent = self.conn.execute('SELECT d.title, d.module, d.path FROM documents d WHERE d.page_id = ?',
+                                   (row['parent_id'],)).fetchone()
+        html = Path(parent['path']).read_text(encoding='utf-8') if parent and Path(parent['path']).is_file() else ''
+        title = web_page.file_title(self.mask(indexer.title_from(name)), row['url'], parent['title'] if parent else '', html)
         self._store(row, hashlib.sha256(content).hexdigest(), content, extension.lstrip('.'), title, kind, passages,
-                    headers, units)
+                    headers, units, module=parent['module'] if parent else '')
         self.stats['fichiers reçus'] += 1
 
     def _image(self, row, headers, content, caption, doc_id):
@@ -541,7 +604,8 @@ class Collector:
                      chemin_brut=path, collectee_le=row['collectee_le'] if same else now)
         self.stats['inchangés' if same else 'modifiés' if changed else 'nouveaux'] += 1
 
-    def _store(self, row, digest, content, extension, title, kind, passages, headers, units, mark_duplicates=True):
+    def _store(self, row, digest, content, extension, title, kind, passages, headers, units, mark_duplicates=True,
+               page_title=None, module=''):
         """Inscrit une page ou un fichier ; une nouvelle version s'ajoute, l'ancienne reste sur le disque."""
         doc = self.conn.execute('SELECT * FROM documents WHERE page_id = ?', (row['id'],)).fetchone()
         if doc and row['empreinte'] == digest and not self._orphan(doc):
@@ -560,7 +624,7 @@ class Collector:
         now = indexer._now()
         values = {
             'path': str(path), 'source': self.source['code'], 'formation': self.source['nom'],
-            'rel_path': self.mask(urlsplit(row['url'])._replace(scheme='', netloc='').geturl()), 'title': title, 'kind': kind, 'size': len(content),
+            'rel_path': self.mask(urlsplit(row['url'])._replace(scheme='', netloc='').geturl()), 'module': module, 'title': title, 'kind': kind, 'size': len(content),
             'mtime': path.stat().st_mtime, 'sha256': digest, 'status': status, 'reason': reason,
             'duplicate_of': twin['id'] if twin else None, 'units': units, 'passage_count': len(passages),
             'rights': 'INTERNAL_REFERENCE_ONLY', 'client': 'INTERNAL_ONLY', 'indexed_at': now,
@@ -576,13 +640,13 @@ class Collector:
                                        f'({", ".join("?" * len(values))})', list(values.values())).lastrowid
         self.conn.executemany(
             'INSERT INTO passages (text, title, context, doc_id, loc, page) VALUES (?, ?, ?, ?, ?, ?)',
-            [(p.text, title, self.source['nom'], doc_id, p.loc, p.page) for p in passages])
+            [(p.text, title, f"{self.source['nom']} {module}".strip(), doc_id, p.loc, p.page) for p in passages])
         if not same:
             self.conn.execute(
                 'INSERT INTO versions (document_id, version, empreinte, chemin_brut, collectee_le, resume_changement) '
                 'VALUES (?, ?, ?, ?, ?, ?)',
                 (doc_id, version, digest, str(path), now, 'contenu modifié sur le site' if doc else 'première collecte'))
-        self._update(row, titre=title)
+        self._update(row, titre=page_title or title)
         self._seen(row, headers, digest, str(path), bool(doc))
         return doc_id
 
@@ -596,7 +660,8 @@ class Collector:
         """Bilan sans contenu : ni titre, ni texte, ni adresse de page."""
         ended = indexer._now()
         waiting = self.conn.execute(
-            "SELECT COUNT(*) FROM pages WHERE source_id = ? AND type_unite = 'LEARNING_RESOURCE' AND vue_le IS NULL",
+            "SELECT COUNT(*) FROM pages WHERE source_id = ? AND type_unite = 'LEARNING_RESOURCE' AND vue_le IS NULL "
+            "AND etat != 'SKIPPED'",
             (self.source['id'],)).fetchone()[0]
         sizes = self.page_sizes
         total = sum(len(text) * n for text, n in self.blocks.items())

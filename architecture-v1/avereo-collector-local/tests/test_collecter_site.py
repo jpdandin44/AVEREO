@@ -48,7 +48,7 @@ class Site(ThreadingHTTPServer):
 
     def __init__(self):
         super().__init__(('127.0.0.1', 0), Handler)
-        self.log, self.status = [], {}
+        self.log, self.status, self.names = [], {}, {}
         self.pages = {
             '/formation/home/': HOME, '/formation/module-1/': MODULE_1,
             '/formation/module-2/': '<html><head><title>Module 2</title></head><body><p>La ventilation.</p></body></html>',
@@ -88,7 +88,9 @@ class Handler(BaseHTTPRequestHandler):
             tag = f'"{zlib.crc32(data)}"'
             if self.headers.get('If-None-Match') == tag:
                 return self.reply(304)
-            return self.reply(200, data, kind, ETag=tag)
+            extra = {'Content_Disposition': self.server.names[path].encode('utf-8').decode('latin-1')} \
+                if path in self.server.names else {}
+            return self.reply(200, data, kind, ETag=tag, **extra)
         self.reply(404)
 
     def do_POST(self):
@@ -120,7 +122,8 @@ class CollectTestCase(unittest.TestCase):
         self.addCleanup(free.stop)
 
     def settings(self, **changes):
-        site = {'dossier': '02_SITES/TEST', 'chemin': '/formation/', 'fichiers': [],
+        site = {'dossier': '02_SITES/TEST', 'chemins': ['/formation/'], 'téléchargements': ['/formation/fichiers/'],
+                'fichiers': [],
                 'paramètres': ['idcours', 'idbloc', 'idlecon'], **changes}
         (self.data / cs.SITES_FILE).write_text(json.dumps({'SITE_TEST': site}), encoding='utf-8')
 
@@ -240,7 +243,44 @@ class CollectTest(CollectTestCase):
 
     def test_repeated_errors_stop_the_run(self):
         self.site.pages['/formation/home/'] = ''.join(f'<a href="/formation/m{n}/">x</a>' for n in range(9))
-        self.assertIn('erreurs de suite', self.collect()['arrêt'])
+        self.site.status = {f'/formation/m{n}/': 500 for n in range(9)}
+        self.assertIn('3 erreurs de suite', self.collect()['arrêt'])
+
+    def test_a_few_missing_pages_do_not_stop_the_run(self):
+        self.site.pages['/formation/home/'] = ''.join(f'<a href="/formation/m{n}/">x</a>' for n in range(20))
+        self.site.pages['/formation/m5/'] = '<html><title>M5</title><body><p>Presente.</p></body></html>'
+        summary = self.collect(pages=30)
+        self.assertIn('10 pages introuvables', summary['arrêt'])
+        self.assertEqual(len(self.sql("SELECT * FROM documents WHERE title = 'M5'")), 1)
+
+    def test_paths_outside_the_settings_are_never_read(self):
+        self.settings(chemins=['/formation/home/', '/formation/module-1/'])
+        self.collect()
+        self.assertNotIn('/formation/module-2/', self.requested())
+
+    def test_known_addresses_follow_the_new_settings(self):
+        self.site.files['/formation/fichiers/a1/'] = ('application/pdf', samples.pdf(['Guide sur la capillarite']))
+        self.site.pages['/formation/home/'] = HOME.replace('</body>', '<a href="/formation/fichiers/a1/">G</a></body>')
+        self.settings(**{'téléchargements': []})
+        self.collect(pages=1)
+        self.settings(chemins=['/formation/home/', '/formation/module-1/'])
+        summary = self.collect(pages=1)
+        self.assertEqual(self.sql("SELECT etat FROM pages WHERE url LIKE '%module-2/'"), [{'etat': 'SKIPPED'}])
+        self.assertEqual(summary['compteurs']['fichiers reçus'], 1)
+
+    def test_downloads_without_extension(self):
+        self.site.pages['/formation/home/'] = ''.join(f'<a href="/formation/fichiers/{n}/">x</a>' for n in 'abcd')
+        self.site.names = {'/formation/fichiers/a/': 'attachment; filename="Fiche salpêtre.pdf"'}
+        for n, item in zip('abcd', (('application/octet-stream', samples.pdf(['Fiche salpetre'])),
+                                    ('image/png', png(500, 300)), ('video/mp4', b'video'),
+                                    ('application/x-msdownload', b'MZ'))):
+            self.site.files[f'/formation/fichiers/{n}/'] = item
+        summary = self.collect()
+        documents = self.sql("SELECT title, kind FROM documents WHERE kind != 'Page web'")
+        self.assertEqual(documents, [{'title': 'Fiche salpêtre', 'kind': 'PDF'}])
+        self.assertEqual(len(self.sql('SELECT * FROM visuels')), 1)
+        self.assertEqual((summary['compteurs']['fichiers trop gros, vidéos ou sons'],
+                          summary['compteurs']['fichiers à vérifier']), (1, 1))
 
     def test_images_need_the_authorization(self):
         self.sql('UPDATE autorisations SET illustrations = 0')
@@ -426,6 +466,21 @@ class IndexerCoexistenceTest(CollectTestCase):
         self.assertEqual(self.sql("SELECT status FROM documents WHERE kind = 'PDF'"), [{'status': 'INDEXE'}])
 
 
+class TitleTest(CollectTestCase):
+    def test_lessons_and_their_documents_get_their_real_names(self):
+        self.site.pages['/formation/home/'] = '<a href="/formation/m/">M</a>'
+        self.site.pages['/formation/m/'] = (
+            '<html><title>Parcours</title><body><h3>2. Essai</h3><h1>2.1 La leçon témoin</h1><p>Texte.</p>'
+            '<a href="/formation/fichiers/a123456789abc/">Téléchargez le pdf du cours. <b>Retranscription</b> Faites un clic-droit '
+            'et cliquez</a></body></html>')
+        self.site.files['/formation/fichiers/a123456789abc/'] = ('application/pdf', samples.pdf(['Convection naturelle']))
+        self.collect()
+        found = self.sql("SELECT title, module FROM documents WHERE module != '' ORDER BY id")
+        self.assertEqual(found, [{'title': '2.1 La leçon témoin', 'module': 'Parcours — 2. Essai'},
+                                 {'title': '2.1 La leçon témoin — Pdf du cours. Retranscription', 'module': 'Parcours — 2. Essai'}])
+        self.assertEqual(self.sql("SELECT titre FROM pages WHERE url LIKE '%/m/'"), [{'titre': 'Parcours'}])
+
+
 class PageTest(unittest.TestCase):
     def test_robots_rules(self):
         robots = cs.Robots('User-agent: X\nDisallow: /\n\nUser-agent: *\nDisallow: /*id_product\nDisallow: /a\nAllow: /a/b$')
@@ -438,6 +493,7 @@ class PageTest(unittest.TestCase):
         self.assertEqual(web_page.masker()(text), text)
 
     def test_forbidden_words_do_not_catch_course_titles(self):
+        self.assertIsNotNone(cs.FORBIDDEN.search('/formation/aide/signaler/'))
         for path in ('/formation/determiner-le-risque/', '/formation/cartographie/', '/formation/validite-dtu/'):
             self.assertIsNone(cs.FORBIDDEN.search(path), path)
 

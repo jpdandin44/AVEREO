@@ -5,6 +5,7 @@ setlocal
 set "OUTIL=%~dp0"
 set "DONNEES=%~1"
 set "PY=%OUTIL%.venv\Scripts\python.exe"
+if not exist "%PY%" if exist "%OUTIL%..\..\..\AVEREO\architecture-v1\avereo-collector-local\.venv\Scripts\python.exe" set "PY=%OUTIL%..\..\..\AVEREO\architecture-v1\avereo-collector-local\.venv\Scripts\python.exe"
 if "%DONNEES%"=="" (
   echo Usage : lancer.cmd "dossier des donnees"
   exit /b 1

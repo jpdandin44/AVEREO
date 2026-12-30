@@ -1,7 +1,7 @@
 @echo off
 rem Copie en ligne des contenus d'un site collecte (et d'eux seuls).
-rem Usage : envoyer_site.cmd               prepare l'archive, sans rien envoyer
-rem         envoyer_site.cmd alias-ssh     prepare l'archive, demande confirmation, puis envoie
+rem Usage : envoyer_site.cmd               montre ce qui serait envoye, sans rien envoyer
+rem         envoyer_site.cmd alias-ssh     envoie les nouveautes, apres confirmation
 setlocal
 title AVEREO Collector - copie en ligne
 set "OUTIL=%~dp0"

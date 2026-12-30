@@ -1,10 +1,12 @@
-"""Prépare une copie des contenus d'UN site collecté, puis l'envoie dans un dossier privé en ligne.
+"""Copie privée en ligne des contenus d'UN site collecté, limitée aux nouveautés.
 
-    python envoyer_site.py --donnees "<dossier des données>"                       prépare l'archive seulement
-    python envoyer_site.py --donnees "<dossier des données>" --serveur <alias SSH>  prépare puis envoie
+    python envoyer_site.py --donnees "<dossier des données>"                       montre ce qui serait envoyé
+    python envoyer_site.py --donnees "<dossier des données>" --serveur <alias SSH>  envoie, après confirmation
 
 La base envoyée est neuve : elle ne contient que la source demandée, jamais les autres formations ni les
-chemins du poste. L'envoi utilise ssh et scp ; l'adresse et la clé restent dans la configuration SSH du poste.
+chemins du poste. Les fichiers déjà présents en local (doublons) et les chemins « non envoyés » de sites.json
+restent sur le poste. Sur le serveur, chaque fichier est gardé une seule fois, sous son empreinte.
+L'envoi utilise ssh et scp ; l'adresse et la clé restent dans la configuration SSH du poste.
 """
 import argparse
 import hashlib
@@ -18,12 +20,14 @@ import tarfile
 import tempfile
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import indexer
 import web_schema
 from collecter_site import Stop, load_sites, pick_site
 
 REMOTE = 'private/collector-preprod'  # sous le dossier personnel du compte, hors des dossiers publiés
+BATCH = 200 * 1024 ** 2                # taille visée d'un lot : un envoi interrompu reprend au lot suivant
 SSH = ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=30']
 
 
@@ -36,9 +40,16 @@ def _relative(path):
     return '/'.join(re.split(r'[\\/]', path)[-2:]) if path else path
 
 
-def export(data_dir, code, dossier, target):
+def _kept_back(origin, source_id, prefixes):
+    """Pages sous un chemin « non envoyé », avec les fichiers, images et liens trouvés sur elles."""
+    rows = origin.execute('SELECT id, url, parent_id, type_unite FROM pages WHERE source_id = ?', (source_id,)).fetchall()
+    kept = {row['id'] for row in rows if prefixes and urlsplit(row['url'])._replace(scheme='', netloc='').geturl().startswith(prefixes)}
+    return kept | {row['id'] for row in rows if row['type_unite'] != 'LEARNING_RESOURCE' and row['parent_id'] in kept}
+
+
+def export(data_dir, code, site, target):
     """Écrit la base réduite dans `target` ; renvoie les fichiers à joindre (nom relatif -> chemin)."""
-    folder = data_dir / dossier
+    folder = data_dir / site['dossier']
     origin = sqlite3.connect(indexer.db_path(data_dir).as_uri() + '?mode=ro', uri=True)
     origin.row_factory = sqlite3.Row
     copy = indexer.connect(target)
@@ -60,22 +71,32 @@ def export(data_dir, code, dossier, target):
         if source is None:
             raise Failure(f'Source inconnue : {code}')
         insert('sources', source, actif=0)  # la copie en ligne ne collecte pas
-        for table in ('autorisations', 'pages', 'runs'):
+        kept = _kept_back(origin, source['id'], site['non envoyés'])
+        for table in ('autorisations', 'runs'):
             for row in origin.execute(f'SELECT * FROM {table} WHERE source_id = ? ORDER BY id', (source['id'],)):
-                insert(table, row, **({'chemin_brut': attach(row['chemin_brut'])} if table == 'pages' else {}))
-        for doc in origin.execute('SELECT * FROM documents WHERE source_id = ? AND source = ? ORDER BY id',
-                                  (source['id'], code)).fetchall():
-            twin = doc['duplicate_of'] is not None
-            insert('documents', doc, path=attach(doc['path']), duplicate_of=None,
+                insert(table, row)
+        documents = [doc for doc in origin.execute(
+            'SELECT * FROM documents WHERE source_id = ? AND source = ? ORDER BY id', (source['id'], code))
+            if doc['page_id'] not in kept]
+        local = {doc['page_id'] for doc in documents if doc['status'] == 'DOUBLON'}
+        for row in origin.execute('SELECT * FROM pages WHERE source_id = ? ORDER BY id', (source['id'],)):
+            if row['id'] not in kept:
+                insert('pages', row, parent_id=None if row['parent_id'] in kept else row['parent_id'],
+                       chemin_brut=None if row['id'] in local else attach(row['chemin_brut']))
+        for doc in documents:
+            twin = doc['page_id'] in local
+            insert('documents', doc, path=_relative(doc['path']) if twin else attach(doc['path']), duplicate_of=None,
                    reason='identique à un document local non envoyé' if twin else doc['reason'])
             for row in origin.execute('SELECT * FROM versions WHERE document_id = ? ORDER BY id', (doc['id'],)):
-                insert('versions', row, chemin_brut=attach(row['chemin_brut']))
+                insert('versions', row, chemin_brut=None if twin else attach(row['chemin_brut']))
             for row in origin.execute('SELECT text, title, context, doc_id, loc, page FROM passages WHERE doc_id = ? '
                                       'ORDER BY rowid', (doc['id'],)):
                 insert('passages', row)
+        sent = {doc['id'] for doc in documents}
         for row in origin.execute('SELECT v.* FROM visuels v JOIN pages p ON p.id = v.page_id WHERE p.source_id = ? '
                                   'ORDER BY v.id', (source['id'],)):
-            insert('visuels', row, chemin=attach(row['chemin']))
+            if row['page_id'] not in kept and (row['document_id'] is None or row['document_id'] in sent):
+                insert('visuels', row, chemin=attach(row['chemin']))
         copy.commit()
         copy.execute('VACUUM')
         if copy.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
@@ -89,36 +110,35 @@ def export(data_dir, code, dossier, target):
     return files
 
 
-def prepare(data_dir, code=None):
-    """Crée l'archive dans 90_EXPORTS/ENVOIS ; renvoie (chemin, bilan)."""
-    data_dir = Path(data_dir).resolve()
+def prepare(data_dir, workspace, code=None):
+    """Base réduite et empreintes ; renvoie (fichiers, empreintes, bilan). Rien n'est écrit hors de `workspace`."""
+    data_dir, workspace = Path(data_dir).resolve(), Path(workspace)
     sites = load_sites(data_dir)
     code = pick_site(sites, code)
     if not indexer.db_path(data_dir).is_file():
         raise Failure('Base introuvable dans le dossier des données.')
-    stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-    folder = data_dir / '90_EXPORTS' / 'ENVOIS'
-    folder.mkdir(parents=True, exist_ok=True)
-    archive = folder / f'collector-{code.lower()}-{stamp}.tar.gz'
-    with tempfile.TemporaryDirectory() as temporary:
-        base = Path(temporary) / 'index.sqlite'
-        files = {**export(data_dir, code, sites[code]['dossier'], base), 'index.sqlite': base}
-        sums = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in sorted(files.items())}
-        manifest = ''.join(f'{value}  {name}\n' for name, value in sums.items()).encode('utf-8')
-        with tarfile.open(archive, 'x:gz') as tar:
-            for name, content in [('EMPREINTES.sha256', manifest)] + [(n, files[n].read_bytes()) for n in sums]:
-                info = tarfile.TarInfo(f'{stamp}/{name}')
-                info.size, info.mode, info.mtime = len(content), 0o600, int(datetime.now().timestamp())
-                tar.addfile(info, io.BytesIO(content))
-        conn = sqlite3.connect(base)
-        try:
-            counts = {table: conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]
-                      for table in ('documents', 'passages', 'visuels', 'versions')}
-            sources = [row[0] for row in conn.execute('SELECT DISTINCT source FROM documents')]
-        finally:
-            conn.close()
-    return archive, {'archive': archive.name, 'octets': archive.stat().st_size, 'fichiers': len(files), **counts,
-                     'sources présentes': sources}
+    base = workspace / 'index.sqlite'
+    files = {**export(data_dir, code, sites[code], base), 'index.sqlite': base}
+    if any(not re.fullmatch(r'[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+|index\.sqlite', name) for name in files):
+        raise Failure('Nom de fichier inattendu : rien n’est envoyé.')
+    sums = {name: _digest(path) for name, path in sorted(files.items())}
+    conn = sqlite3.connect(base)
+    try:
+        counts = {table: conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]
+                  for table in ('documents', 'passages', 'visuels', 'versions')}
+        sources = [row[0] for row in conn.execute('SELECT DISTINCT source FROM documents')]
+    finally:
+        conn.close()
+    return files, sums, {'fichiers': len(files), 'Mo': round(sum(p.stat().st_size for p in files.values()) / 1e6, 1),
+                         **counts, 'sources présentes': sources, 'chemins non envoyés': list(sites[code]['non envoyés'])}
+
+
+def _digest(path):
+    digest = hashlib.sha256()
+    with open(path, 'rb') as file:
+        for block in iter(lambda: file.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _run(command, step):
@@ -133,22 +153,68 @@ def _run(command, step):
     return done.stdout
 
 
-def send(archive, server):
-    """Envoi sous un nom provisoire, contrôle de l'empreinte et des fichiers, puis bascule du lien « actuel »."""
+def _batches(files):
+    """Lots d'environ BATCH octets : listes de (empreinte, chemin)."""
+    batch, size = [], 0
+    for digest, path in files:
+        weight = path.stat().st_size
+        if batch and size + weight > BATCH:
+            yield batch
+            batch, size = [], 0
+        batch.append((digest, path))
+        size += weight
+    if batch:
+        yield batch
+
+
+def check_server(server):
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', server):
         raise Failure('Le serveur se désigne par son alias dans la configuration SSH du poste.')
-    name, stamp = archive.name, re.search(r'(\d{8}-\d{6})\.tar\.gz$', archive.name)[1]
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    _run(['ssh', *SSH, server, f'umask 077 && mkdir -p {REMOTE}/archives {REMOTE}/versions && chmod 700 {REMOTE}'],
-         'Connexion au serveur')
-    _run(['scp', '-q', *SSH, str(archive), f'{server}:{REMOTE}/archives/{name}.partiel'], 'Envoi')
-    script = (f'set -e; umask 077; cd {REMOTE}; echo "{digest}  archives/{name}.partiel" | sha256sum -c --quiet -; '
-              f'test ! -e versions/{stamp}; mv archives/{name}.partiel archives/{name}; '
-              f'tar -xzf archives/{name} -C versions; (cd versions/{stamp} && sha256sum -c --quiet EMPREINTES.sha256); '
-              f'ln -sfn versions/{stamp} actuel; echo ENVOI_OK')
-    if 'ENVOI_OK' not in _run(['ssh', *SSH, server, script], 'Contrôle sur le serveur'):
-        raise Failure('Le serveur n’a pas confirmé l’envoi.')
+
+
+def missing_files(files, sums, server):
+    """Fichiers que le serveur n'a pas encore : liste de (empreinte, chemin)."""
+    check_server(server)
+    present = set(_run(['ssh', *SSH, server, f'umask 077 && mkdir -p {REMOTE}/objets {REMOTE}/versions && '
+                        f'chmod 700 {REMOTE} && ls {REMOTE}/objets'], 'Connexion au serveur').split())
+    return [(digest, files[name]) for digest, name in {digest: name for name, digest in sums.items()}.items()
+            if digest not in present]
+
+
+def send(files, sums, missing, server, workspace, log=print):
+    """Envoie les fichiers absents par lots contrôlés, assemble la version, la contrôle, puis bascule « actuel »."""
+    check_server(server)
+    stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+    batches = list(_batches(missing))
+    for number, batch in enumerate(batches, start=1):
+        log(f'Lot {number}/{len(batches)} : {sum(path.stat().st_size for _, path in batch) / 1e6:.0f} Mo…')
+        name = f'lot-{stamp}-{number}'
+        archive = Path(workspace) / f'{name}.tar'
+        with tarfile.open(archive, 'w') as tar:
+            manifest = ''.join(f'{digest}  {digest}\n' for digest, _ in batch).encode('ascii')
+            for item, path in [('LISTE', None), *batch]:
+                info = tarfile.TarInfo(f'{name}/{item}')
+                info.mode, info.size = 0o600, len(manifest) if path is None else path.stat().st_size
+                with (io.BytesIO(manifest) if path is None else open(path, 'rb')) as content:
+                    tar.addfile(info, content)
+        _run(['scp', '-q', *SSH, str(archive), f'{server}:{REMOTE}/{name}.tar'], 'Envoi')
+        archive.unlink()
+        _remote(server, f'tar -xf {name}.tar; rm {name}.tar; (cd {name} && sha256sum -c --quiet LISTE); rm {name}/LISTE; '
+                        f'mv {name}/* objets/; rmdir {name}')
+    listing = Path(workspace) / 'EMPREINTES.sha256'
+    listing.write_bytes(''.join(f'{digest}  {name}\n' for name, digest in sums.items()).encode('ascii'))
+    folder = f'versions/{stamp}'
+    _remote(server, f'mkdir {folder}')
+    _run(['scp', '-q', *SSH, str(listing), f'{server}:{REMOTE}/{folder}/EMPREINTES.sha256'], 'Envoi de la liste')
+    _remote(server, f'cd {folder}; mkdir PAGES VISUELS; while read -r h n; do ln ../../objets/$h $n; done < EMPREINTES.sha256; '
+                    f'sha256sum -c --quiet EMPREINTES.sha256; cd ../..; ln -sfn {folder} actuel')
     return f'~/{REMOTE}/actuel'
+
+
+def _remote(server, commands):
+    if 'ETAPE_OK' not in _run(['ssh', *SSH, server, f'set -e; umask 077; cd {REMOTE}; {commands}; echo ETAPE_OK'],
+                              'Contrôle sur le serveur'):
+        raise Failure('Le serveur n’a pas confirmé l’étape.')
 
 
 def main(argv=None):
@@ -160,15 +226,19 @@ def main(argv=None):
     parser.add_argument('--serveur', help='alias SSH ; sans lui, rien n’est envoyé')
     args = parser.parse_args(argv)
     try:
-        archive, summary = prepare(args.donnees, args.source)
-        print(json.dumps(summary, ensure_ascii=False, indent=2))
-        if not args.serveur:
-            print(f'Archive prête, rien n’a été envoyé : {archive}')
-            return
-        if input('Envoyer cette archive sur le serveur ? (o/n) : ').strip().lower() not in ('o', 'oui'):
-            print('Rien n’a été envoyé.')
-            return
-        print(f'Envoi réussi et contrôlé : {send(archive, args.serveur)}')
+        with tempfile.TemporaryDirectory() as workspace:
+            files, sums, summary = prepare(args.donnees, workspace, args.source)
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+            if not args.serveur:
+                print('Rien n’a été envoyé.')
+                return
+            missing = missing_files(files, sums, args.serveur)
+            size = sum(path.stat().st_size for _, path in missing) / 1e6
+            print(f'À envoyer : {len(missing)} fichiers, {size:.1f} Mo. Les autres sont déjà sur le serveur.')
+            if input('Envoyer ? (o/n) : ').strip().lower() not in ('o', 'oui'):
+                print('Rien n’a été envoyé.')
+                return
+            print(f'Envoi réussi et contrôlé : {send(files, sums, missing, args.serveur, workspace)}')
     except (Failure, Stop) as failure:
         raise SystemExit(f'Arrêt : {failure}')
 

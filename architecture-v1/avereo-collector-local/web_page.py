@@ -5,7 +5,7 @@ les mots donnés à masquer sont remplacés, pour ne garder aucune donnée perso
 """
 import re
 from dataclasses import dataclass, field
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
@@ -17,6 +17,12 @@ PERSONAL = re.compile(r'(?<![a-z])(comments?|commentaires?|profile?|avatar)(?![a
 CAPTCHA = re.compile(r'g-recaptcha|h-captcha|cf-turnstile', re.I)
 EMAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 PHONE = re.compile(r'(?<![\d.,])(?:(?:\+|00)33[\s.-]?(?:\(0\)[\s.-]?)?|0)[1-9](?:[\s.-]?\d{2}){4}(?![\d])')
+HEADING = re.compile(r'<h([1-6])[^>]*>(.*?)</h\1>', re.S)
+LINK = re.compile(r'<a [^>]*?href="([^"]+)"[^>]*>(.*?)</a>', re.S)
+CODE = re.compile(r'[0-9a-f]{10,}')  # nom de fichier sans signification
+# Consignes autour du nom d'un document : « Téléchargez le … Faites un clic-droit et … »
+BEFORE = re.compile(r'^(?:cliquez ici pour )?t[ée]l[ée]charge[rz]\s*:?\s*(?:(?:le|la|les)\s+|l[’\'])?', re.I)
+AFTER = re.compile(r'\s*faites un clic.*$', re.I)
 KEPT_ATTRIBUTES = {'href', 'src', 'alt', 'title', 'colspan', 'rowspan'}
 
 
@@ -146,6 +152,31 @@ class _Reader(HTMLParser):
         if text:
             self.page.paragraphs.append((text, self.heading))
         self.buffer, self.heading = [], False
+
+
+def _plain(html):
+    return ' '.join(unescape(re.sub(r'<[^>]+>', ' ', html)).split())
+
+
+def lesson_titles(html):
+    """(module, leçon) : le premier titre de niveau 1 nomme la leçon, celui qui le précède nomme le module."""
+    found = [(level, _plain(text)) for level, text in HEADING.findall(html)]
+    found = [(level, text) for level, text in found if text]
+    index = next((i for i, (level, _) in enumerate(found) if level == '1'), None)
+    if index is None:
+        return '', found[0][1] if found else ''
+    return found[index - 1][1] if index else '', found[index][1]
+
+
+def file_title(name, url, lesson, html):
+    """Titre d'un document : son nom, ou « leçon — texte du lien » si ce nom n'est qu'un code."""
+    if not CODE.fullmatch(name):
+        return name
+    key = strip_query(url).rstrip('/').rsplit('/', 1)[-1]
+    texts = (_plain(text) for address, text in LINK.findall(html) if address.rstrip('/').rsplit('/', 1)[-1] == key)
+    label = AFTER.sub('', BEFORE.sub('', next(filter(None, texts), ''))).strip(' .:')
+    label = label[:1].upper() + label[1:120]
+    return ' — '.join(part for part in (lesson, label) if part) or name
 
 
 def strip_query(address):
