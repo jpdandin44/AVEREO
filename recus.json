@@ -59,11 +59,11 @@
     "recherchePreproduction": {
       "application": "recherche",
       "cible": "preproduction",
-      "sourceSha": "9119c20088eb9d49f0a112289ce4eda624510459",
-      "artifactSha256": "a365a2c01a039c3e9dda2469d75d3a24df7903b1e63175f894f737671a16e685",
-      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/51769127171",
-      "observedAt": "2026-12-25T11:35:16Z",
-      "version": "1.0.0"
+      "sourceSha": "06448b8b35149f8110dddbe5b0460bca89678e5d",
+      "artifactSha256": "50e7e3b1f2161f9cff2d6a06c2b671cc0f5b2163a32c1f4e362dfa60e047d193",
+      "lancement": "https://github.com/jpdandin44/AVEREO/actions/runs/52801334587",
+      "observedAt": "2026-12-30T17:23:23Z",
+      "version": "1.1.0"
     },
     "projetPreproduction": {
       "application": "projet",
