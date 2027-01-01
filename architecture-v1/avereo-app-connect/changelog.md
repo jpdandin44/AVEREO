@@ -5,10 +5,14 @@ title: Évolutions CONNECT
 status: active
 version: git
 created: 2026-10-14
-updated: 2026-12-30
+updated: 2027-01-01
 owner: jpdandin
 tags: [connect, documentation, preproduction]
 ---
+
+## 1er janvier — Mentions légales complétées (1.1.1, candidat)
+
+Téléphone d'AVEREO, coordonnées des hébergeurs, adresses `service-client@avereo.fr` et `rgpd@avereo.fr`. La ligne TVA, sans objet, est retirée. Aucune migration.
 
 ## 30 décembre — Accès Recherche par organisation (1.1.0, candidat)
 
